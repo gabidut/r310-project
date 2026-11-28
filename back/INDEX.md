@@ -4,7 +4,7 @@ Bienvenue sur la documentation officielle du back-end du projet **R310**.
 
 Que vous soyez ici pour ajouter une route, brancher une table ou comprendre le flux de réponse JSON, ce guide rassemble l'ensemble des principes d'architecture et des conventions à suivre pour contribuer efficacement au projet.
 
-> **Pressé(e) ?** Pour accéder directement aux commandes, snippets essentiels et règles d'or sans explications détaillées, consultez le pense-bête : [ESSENTIALS.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/ESSENTIALS.md).
+> **Pressé(e) ?** Pour accéder directement aux commandes, snippets essentiels et règles d'or sans explications détaillées, consultez le pense-bête : [ESSENTIALS.md](ESSENTIALS.md).
 
 ---
 
@@ -91,7 +91,7 @@ DB_PASS=
 DB_AUTO_MIGRATE=true
 ```
 
-> Pour les détails pas-à-pas avec captures d'écran sur Laragon ou HeidiSQL, consultez [INIT_DB.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/INIT_DB.md).
+> Pour les détails pas-à-pas avec captures d'écran sur Laragon ou HeidiSQL, consultez [INIT_DB.md](INIT_DB.md).
 
 ### Étape 2 : Lancer le serveur local
 À la racine du projet, lancez le serveur intégré PHP :
@@ -663,7 +663,7 @@ L'endpoint est immédiatement fonctionnel sur `http://localhost:8000/back/vacata
 
 ## 9. Annexes et liens utiles
 
-- [ESSENTIALS.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/ESSENTIALS.md) : Pense-bête synthétique et snippets copier-coller.
-- [INIT_DB.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/INIT_DB.md) : Guide d'initialisation de MySQL et configuration de la base.
-- [AGENT.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/AGENT.md) : Spécifications techniques et invariants pour les agents IA.
+- [ESSENTIALS.md](ESSENTIALS.md) : Pense-bête synthétique et snippets copier-coller.
+- [INIT_DB.md](INIT_DB.md) : Guide d'initialisation de MySQL et configuration de la base.
+- [AGENT.md](AGENT.md) : Spécifications techniques et invariants pour les agents IA.
 - [Méthodes HTTP](docs/httpreq.png) : Aide-mémoire sur les verbes HTTP standards.

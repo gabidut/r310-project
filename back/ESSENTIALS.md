@@ -1,6 +1,6 @@
 # ⚡ Points Essentiels — Cheatsheet Back-end R310
 
-Ce document est un **pense-bête rapide** pour coder efficacement sur le back-end sans avoir à relire l'intégralité du guide complet [INDEX.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/INDEX.md).
+Ce document est un **pense-bête rapide** pour coder efficacement sur le back-end sans avoir à relire l'intégralité du guide complet [INDEX.md](INDEX.md).
 
 ---
 
@@ -231,4 +231,4 @@ $theme = $this->cookies->get('theme', 'light');
 
 ---
 
-📖 **Pour approfondir** : Consultez le guide complet et détaillé dans [INDEX.md](file:///C:/Users/gabidut/WebstormProjects/r310-project/back/INDEX.md).
+📖 **Pour approfondir** : Consultez le guide complet et détaillé dans [INDEX.md](INDEX.md).
