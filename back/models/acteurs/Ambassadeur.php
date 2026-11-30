@@ -2,8 +2,11 @@
 
 namespace models\acteurs;
 
+use models\poursuiteetude\Ambassade;
+use models\poursuiteetude\QuestionAmbassadeur;
+
 /**
- * Modèle représentant un étudiant ambassadeur (table AMBASSADEUR / TD_AMBASSADEUR).
+ * Modèle représentant un étudiant ambassadeur (table AMBASSADEUR).
  *
  * Spécialisation de Personne identifiant les personnes habilitées à représenter la formation.
  *
@@ -43,6 +46,21 @@ class Ambassadeur extends Personne
     public function getQuestions(): array
     {
         return QuestionAmbassadeur::getFromAmbassadeur($this);
+    }
+
+    /**
+     * Récupère tous les ambassadeurs enregistrés avec leurs informations civiles complètes.
+     *
+     * @return static[]
+     */
+    public static function findAll(): array
+    {
+        $stmt = \Database::getInstance()->query(
+            'SELECT p.* FROM TD_PERSONNE p INNER JOIN AMBASSADEUR a ON p.PER_ID = a.PER_ID'
+        );
+        $rows = $stmt->fetchAll();
+
+        return array_map(fn($row) => (new static())->hydrate($row), $rows);
     }
 }
 

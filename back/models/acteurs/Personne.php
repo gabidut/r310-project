@@ -77,9 +77,6 @@ class Personne extends Model
     public function getAsAmbassadeur(): ?Ambassadeur
     {
         $role = $this->fetchRole('AMBASSADEUR', Ambassadeur::class);
-        if ($role === null) {
-            $role = $this->fetchRole('TD_AMBASSADEUR', Ambassadeur::class);
-        }
         return $role;
     }
 
