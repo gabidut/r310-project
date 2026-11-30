@@ -14,8 +14,8 @@ use Database;
 class FicheParcoursup extends Model
 {
     public string $FPS_ANNEE;
-    public ?string $FPS_FICHE2;
-    public ?string $FPS_FICHE3;
+    public ?string $FPS_FICHE2 = null;
+    public ?string $FPS_FICHE3 = null;
 
     /**
      * Instancie et hydrate le modèle à partir d'un tableau associatif.
@@ -56,6 +56,18 @@ class FicheParcoursup extends Model
         return array_map(fn($row) => (new static())->hydrate($row), $rows);
     }
 
+
+    protected function hydrate(array $data): static
+    {
+        foreach ($data as $key => $value) {
+            $prop = property_exists($this, $key) ? $key : strtoupper($key);
+            if (property_exists($this, $prop)) {
+                $this->$prop = $value !== null ? (string) $value : null;
+            }
+        }
+
+        return $this;
+    }
 }
 
 if (!class_exists('models\FicheParcoursup', false)) {
