@@ -106,7 +106,7 @@ function createArray() {
 
                     r.addEventListener('click', async (e) => {
                         const { ok, error } = await window.apiHelper.safe(() => 
-                            window.apiHelper.post("acteurs/rolesperms/add/role", { id: line.getAttribute('dataId') }))
+                            window.apiHelper.post("acteurs/rolesperms/add/role", { pers_id: line.getAttribute('dataId'), role_id: role.id }))
                         if (!ok) {
                             if (!error) console.log("Problème d'asignation du rôle")
                             else console.error(`Error : ${error.message}`)
@@ -150,7 +150,7 @@ function createArray() {
             removeBtn.addEventListener('click', async (e) => {
                 if (removeBtn.style.opacity != 0) {
                     const { ok, error } = await window.apiHelper.safe(() => 
-                        window.apiHelper.post("acteurs/rolesperms/remove/role", { id: line.getAttribute('dataId') }))
+                        window.apiHelper.post("acteurs/rolesperms/remove/role", { pers_id: line.getAttribute('dataId'), role_id: role.id }))
                     if (!ok) {
                         if (!error) console.log("Problème de désasignation du rôle")
                         else console.error(`Error : ${error.message}`)
