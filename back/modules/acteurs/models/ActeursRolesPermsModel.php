@@ -3,17 +3,19 @@
 namespace modules\acteurs\models;
 
 use core\Model;
+use models\acteurs\Role;
+use DataBase;
 
 class ActeursRolesPermsModel extends Model
 {
-    public function getUnasignedRoles($id): array
+    public function getUnassignedRoles($id): array
     {
         $stmt = DataBase::getInstance()->prepare('SELECT * FROM TD_ROLE WHERE ROL_ID NOT IN (
-            SELECT ROL_ID FROM TD_ATTRIBUE WHERE PER_ID = ?))');
+            SELECT ROL_ID FROM TD_ATTRIBUE WHERE PER_ID = ?)');
         $stmt->execute([$id]);
         $rows = $stmt->fetchAll();
 
-        return array_map(fn($row) => (new static())->hydrate($row), $rows);
+        return array_map(fn($row) => Role::fromArray($row), $rows);
     }
 
     /*public function removeUser($id): void

@@ -8,12 +8,22 @@ class RolesPersonneResource extends Resource
 {
     public function toArray(): array
     {
-        return [
-            'id' => $this->$resource->$personnes->PER_ID,
-            'nom' => $this->$resource->$personnes->PER_NOM,
-            'prenom' => $this->$resource->$personnes->PER_PRENOM,
-            'mail' => $this->$resource->$personnes->PER_MAIL,
-            'roles' => $this->$resource->$rolesPerPersonne[$this->$resource->$personne->PER_ID]
-        ];
+        [$personnes, $rolesPerPersonne] = $this->resource;
+        $lignes = [];
+
+        foreach ($personnes as $p) {
+            $lignes[] = [
+                'id' => $p->PER_ID,
+                'nom' => $p->PER_NOM,
+                'prenom' => $p->PER_PRENOM,
+                'mail' => $p->PER_MAIL,
+                'roles' => array_map(fn($r) => [
+                    'id' => $r['ROL_ID'],
+                    'libelle' => $r['ROL_LIBELLE']
+                ], $rolesPerPersonne[$p->PER_ID] ?? [])
+            ];
+        }
+
+        return $lignes;
     }
 }

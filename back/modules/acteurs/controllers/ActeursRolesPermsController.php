@@ -4,6 +4,11 @@ namespace modules\acteurs\controllers;
 
 use core\Controller;
 use core\Resource;
+use models\acteurs\Role;
+use models\acteurs\Personne;
+use modules\acteurs\models\ActeursRolesPermsModel;
+use modules\acteurs\resources\RoleResource;
+use modules\acteurs\resources\RolesPersonneResource;
 use Database;
 
 class ActeursRolesPermsController extends Controller
@@ -20,24 +25,24 @@ class ActeursRolesPermsController extends Controller
 
         $rolesPerPersonne = [];
 
-        foreach ($personnes as $key => $p) {
+        foreach ($personnes as $p) {
             $rolesPerPersonne[$p->PER_ID] = $p->getRoles();
         }
 
         (new RolesPersonneResource([$personnes, $rolesPerPersonne]))->send(201);
     }
 
-    public function getUnasignedRoles(): void
+    public function getUnassignedRoles(): void
     {
-        $per_id = $this->getInput();
+        $per_id = $_GET['id'] ?? null;
 
-        if (empty($per_id)) {
+        if (!$per_id) {
             Resource::error("L'identifiant de la personne est manquante", 400);
         }
 
         $per_id = htmlspecialchars($per_id);
 
-        $roles = (new ActeurRolesPermsModel())->getUnasignedRoles($per_id);
+        $roles = (new ActeursRolesPermsModel())->getUnassignedRoles($per_id);
 
         (new RoleResource($roles))->send(201);
     }
