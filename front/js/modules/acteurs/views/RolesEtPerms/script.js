@@ -1,16 +1,17 @@
+import apiHelper from "../../../../api/index.js"
+
 const body = document.body
 
 const rolesListContainer = document.querySelector('#Roles-container div.array')
 
-const userInput = document.querySelector('#Asign-container input')
-const addUserBtn = document.querySelector('#Asign-container button')
-const usersListContainer = document.querySelector('#Asign-container div.array')
-const selecter = document.querySelector('#Asign-container div.selecter')
+const userInput = document.querySelector('#Assign-container input')
+const addUserBtn = document.querySelector('#Assign-container button')
+const usersListContainer = document.querySelector('#Assign-container div.array')
 
 async function addUser(name) {
     const { prenom, nom } = name.split(' ', 1)
-    const { ok, error } = await window.apiHelper.safe(() => 
-        window.apiHelper.post("acteurs/rolesperms/add/user", { prenom, nom }))
+    const { ok, error } = await apiHelper.safe(() => 
+        apiHelper.post("acteurs/rolesperms/add/user", { prenom, nom }))
     if (!ok) {
         if (!error) console.log("Problème d'insertion du nouvel utilisateur")
         else console.error(`Error : ${error.message}`)
@@ -19,12 +20,12 @@ async function addUser(name) {
 
 userInput.addEventListener('keydown', (e) => {
     e.preventDefault()
-    if (e.key === 'Enter') addUser(userInput.textContent)
+    if (e.key === 'Enter') addUser(userInput.value)
 })
 
 addUserBtn.addEventListener('click', (e) => {
     e.preventDefault()
-    addUser(userInput.textContent)
+    addUser(userInput.value)
 })
 
 function sortRoles(parent) {
@@ -47,22 +48,35 @@ const slugify = (s) => s.normalize('NFD')
                         .replace(/[^a-z0-9]+/g, '-')
                         .replace(/^-|-$/g, '')
 
-const { data: roles_that_exist } = await window.apiHelper.safe(() => 
-    window.apiHelper.get("acteurs/rolesperms/roles")) ?? []
+const { data: roles_that_exist = [] } = await apiHelper.safe(() => 
+    apiHelper.get("acteurs/rolesperms/roles"))
 
 roles_that_exist.forEach(role => {
     const r = document.createElement('div')
     r.classList.add('role', slugify(role.libelle))
     r.innerHTML = `<p>${role.libelle}</p>`
-    rolesListContainer.appendChild(r)
+    rolesListContainer.children[0].appendChild(r)
 })
 
 sortRoles(rolesListContainer.children[0])
 
-const { data: datas } = await window.apiHelper.safe(() =>
-    window.apiHelper.get("acteurs/rolesperms/lines")) ?? []
+function createAssignRole(role) {
+    const r = document.createElement('div')
+    r.classList.add('role', slugify(role.libelle))
+    r.dataset.roleId = role.id
+    r.innerHTML = `
+        <p>${role.libelle}</p>
+        <p class="remove-role">X</p>
+    `
+    return r
+}
+
+const { data: datas = [] } = await apiHelper.safe(() =>
+    apiHelper.get("acteurs/rolesperms/lines"))
 
 function createArray() {
+    const selecter = document.querySelector('#Assign-container div.selecter')
+
     datas.forEach(data => {
         const line = document.createElement('div')
         line.className = 'line'
@@ -74,16 +88,16 @@ function createArray() {
                 <p class="name">${data.prenom} ${data.nom.toUpperCase()}</p>
             </div>
             
-            <div class="roles-asigned">
+            <div class="roles-assigned">
                 <i class="bi bi-plus-lg"></i>
             </div>
         `
 
         const trashBtn = line.querySelector('.bi-trash')
         trashBtn.addEventListener('click', async (e) => {
-            if (window.confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur <strong>${data.prenom} ${data.nom.toUpperCase()}</strong> ?`)) {
-                const { ok, error } = await window.apiHelper.safe(() => 
-                    window.apiHelper.post("acteurs/rolesperms/remove/user", { id: line.getAttribute('dataId') }))
+            if (window.confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur ${data.prenom} ${data.nom.toUpperCase()} ?`)) {
+                const { ok, error } = await apiHelper.safe(() => 
+                    apiHelper.post("acteurs/rolesperms/remove/user", { id: line.getAttribute('dataId') }))
                 if (!ok) {
                     if (!error) console.log("Problème de suppression de l'utilisateur")
                     else console.error(`Error : ${error.message}`)
@@ -91,34 +105,45 @@ function createArray() {
             }
         })
 
-        const addRoleBtn = line.querySelector('.bi-plus-lg')
-        addRoleBtn.setAttribute('toggle', false)
-        addRoleBtn.addEventListener('click', async (e) => {
-            if (!addRoleBtn.getAttribute('toggle')){
-                const { data: rolesNotAsigned } = await window.apiHelper.safe(() =>
-                    window.apiHelper.get("acteurs/rolesperms/get/notasigned", { id: line.getAttribute('dataId') })) ?? []
+        const rolesContainer = line.querySelector('.roles-assigned')
 
-                rolesNotAsigned.forEach(role => {
+        const addRoleBtn = line.querySelector('.bi-plus-lg')
+        addRoleBtn.dataset.toggle = "false"
+
+        addRoleBtn.addEventListener('click', async (e) => {
+            if (addRoleBtn.dataset.toggle !== 'true'){
+                const { data: rolesNotAssigned = [] } = await apiHelper.safe(() =>
+                    apiHelper.get("acteurs/rolesperms/get/notassigned", { id: line.getAttribute('dataId') }))
+                
+                selecter.innerHTML = ''
+
+                rolesNotAssigned.forEach(role => {
                     const r = document.createElement('div')
                     r.classList.add('role', slugify(role.libelle))
                     r.innerHTML = `<p>${role.libelle}</p>`
                     r.style.cursor = "pointer"
 
                     r.addEventListener('click', async (e) => {
-                        const { ok, error } = await window.apiHelper.safe(() => 
-                            window.apiHelper.post("acteurs/rolesperms/add/role", { id: line.getAttribute('dataId') }))
+                        const { ok, error } = await apiHelper.safe(() => 
+                            apiHelper.post("acteurs/rolesperms/add/role", { pers_id: line.getAttribute('dataId'), role_id: role.id }))
                         if (!ok) {
-                            if (!error) console.log("Problème d'asignation du rôle")
+                            if (!error) console.log("Problème d'assignation du rôle")
                             else console.error(`Error : ${error.message}`)
                         }
+
+                        rolesContainer.appendChild(createAssignRole(role))
+                        selecter.removeChild(r)
+                        sortRoles(rolesContainer)
                     })
 
                     selecter.appendChild(r)
                 })
 
-                addRoleBtn.style.transform = "rotate(45deg)"
+                sortRoles(selecter)
 
-                usersListContainer.appendChild(selecter)
+                addRoleBtn.style.transform = "rotate(45deg)"
+                selecter.style.display = "grid"
+                
                 if (addRoleBtn.offsetLeft + selecter.offsetWidth > body.offsetLeft + body.offsetWidth) selecter.style.left = addRoleBtn.offsetLeft + addRoleBtn.offsetWidth - selecter.offsetWidth + "px"
                 else selecter.style.left = addRoleBtn.offsetLeft + "px"
                 if (addRoleBtn.offsetTop + addRoleBtn.offsetHeight + selecter.offsetHeight > body.offsetTop + body.offsetHeight) selecter.style.top = addRoleBtn.offsetTop - selecter.offsetHeight + "px"
@@ -126,44 +151,46 @@ function createArray() {
                 if (selecter.offsetLeft < body.offsetLeft) selecter.style.left = body.offsetLeft + "px"
                 if (selecter.offsetTop < body.offsetTop) selecter.style.top = body.offsetTop + "px"
 
-                addRoleBtn.setAttribute('toggle', true)
+                addRoleBtn.dataset.toggle = "true"
             }
             else {
-                addRoleBtn.style.transform = "none"
-
-                usersListContainer.removeChild(selecter)
-                addRoleBtn.setAttribute('toggle', false)
+                closeSelecter()
             }            
         })
 
-        const rolesContainer = line.querySelector('.roles-asigned')
-        
-        data.roles.forEach(role => {
-            const r = document.createElement('div')
-            r.classList.add('role', slugify(role.libelle))
-            r.innerHTML = `
-                <p>${role.libelle}</p>
-                <p class="remove-role">X</p>
-            `
+        function closeSelecter() {
+            addRoleBtn.style.transform = "rotate(0)"
+            selecter.style.display = "none"
+            addRoleBtn.dataset.toggle = "false"
+        }
 
-            const removeBtn = r.querySelector('.remove-role')
-            removeBtn.addEventListener('click', async (e) => {
-                if (removeBtn.style.opacity != 0) {
-                    const { ok, error } = await window.apiHelper.safe(() => 
-                        window.apiHelper.post("acteurs/rolesperms/remove/role", { id: line.getAttribute('dataId') }))
-                    if (!ok) {
-                        if (!error) console.log("Problème de désasignation du rôle")
-                        else console.error(`Error : ${error.message}`)
-                    }
-                }
-            })
-
-            rolesContainer.prepend(r)
+        document.addEventListener('click', (e) => {
+            if (!selecter.contains(e.target)) closeSelecter()
         })
 
+        rolesContainer.addEventListener('click', async (e) => {
+            const removeBtn = e.target.closest('.remove-role')
+            if (!removeBtn) return
+
+            const r = removeBtn.closest('.role')
+
+            const { ok, error } = await apiHelper.safe(() =>
+                apiHelper.post("acteurs/rolesperms/remove/role", { pers_id: line.getAttribute('dataId'), role_id: r.dataset.roleId }))
+
+            if (!ok) {
+                console.error(error ? `Error : ${error.message}` : "Problème de désassignation du rôle")
+                return
+            }
+
+            r.remove()
+        })
+        
+        data.roles.forEach(role => rolesContainer.prepend(createAssignRole(role)))
         sortRoles(rolesContainer)
 
         line.appendChild(rolesContainer)
         usersListContainer.appendChild(line)
-    });
+    })
 }
+
+createArray()

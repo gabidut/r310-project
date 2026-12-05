@@ -37,14 +37,14 @@ body {
     border-radius: 20px;
 }
 
-#Roles-container, #Asign-container {
+#Roles-container, #Assign-container {
     flex: 1;
     background-color: lightgrey;
     border-radius: 20px;
     padding: 10px;
 }
 
-#Asign-container {
+#Assign-container {
     display: flex;
     flex-direction: column;
     flex: 3;
@@ -73,6 +73,10 @@ body {
     border-radius: 9px;
 }
 
+#Roles-container .array {
+    border-radius: 0;
+}
+
 .line {
     display: flex;
     align-items: center;
@@ -86,13 +90,14 @@ body {
     margin: 0;
 }
 
-#Asign-container .line > div {
+#Assign-container .line > div {
     display: flex;
     width: 50%;
     inset: 0;
 }
 
 .line i {
+    cursor: pointer;
     margin: 0 10px;
 }
 
@@ -107,7 +112,7 @@ body {
     width: 50%;
 }
 
-.line .roles-asigned, #Roles-container .line {
+.line .roles-assigned, #Roles-container .line {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
@@ -120,21 +125,28 @@ body {
 
 #Roles-container .line {
     width: 100%;
-    gap: 0;
     padding: 0;
     border-left: none;
 }
 
 .selecter {
     position: absolute;
+    display: none;
+    grid-template-columns: 1fr;
     width: min-content;
     max-height: 300px;
+    padding: 2px;
     gap: 2px;
     overflow-y: auto;
     background-color: white;
+    z-index: 2;
     inset: 0;
     border: 1px solid black;
     border-radius: 5px;
+}
+
+.selecter .role p {
+    margin: 0;
 }
 
 .role {
@@ -159,6 +171,7 @@ body {
 }
 
 .role:hover .remove-role {
+    cursor: pointer;
     transition: opacity ease-in-out 0.2s;
     opacity: 100%;
 }
@@ -181,8 +194,8 @@ body {
     color: rgb(196, 23, 0);
 }
 
-.roles-asigned > i {
-    transition: transform ease-in-out 1s;
+.roles-assigned > i {
+    transition: transform ease-in-out 0.3s;
     margin: 0;
 }
 
@@ -212,4 +225,142 @@ body {
     .title > h1 {
         width: 90%;
     }
+}
+
+/* COULEURS */
+
+.role {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+/* Pilotage & administration */
+.role.administrateur-de-la-plateforme {
+    background-color: #ede9fe;
+    border-color: #a78bfa;
+    color: #5b21b6;
+}
+
+.role.resp-validation-des-heures {
+    background-color: #dbeafe;
+    border-color: #60a5fa;
+    color: #1e40af;
+}
+
+.role.chef-de-departement {
+    background-color: #ccfbf1;
+    border-color: #2dd4bf;
+    color: #115e59;
+}
+
+.role.personnel-administratif {
+    background-color: #e0f2fe;
+    border-color: #38bdf8;
+    color: #075985;
+}
+
+.role.personnel-de-la-dsi {
+    background-color: #cffafe;
+    border-color: #22d3ee;
+    color: #155e75;
+}
+
+.role.secretaire-de-departement {
+    background-color: #e4e4e7;
+    border-color: #a1a1aa;
+    color: #3f3f46;
+}
+
+.role.representant-des-vacataires {
+    background-color: #fef3c7;
+    border-color: #fbbf24;
+    color: #92400e;
+}
+
+.role.utilisateur-connecte {
+    background-color: #dcfce7;
+    border-color: #4ade80;
+    color: #166534;
+}
+
+/* Enseignement & direction */
+.role.directeur-des-etudes {
+    background-color: #d1fae5;
+    border-color: #34d399;
+    color: #065f46;
+}
+
+.role.enseignant-titulaire {
+    background-color: #ffedd5;
+    border-color: #fb923c;
+    color: #9a3412;
+}
+
+.role.enseignant-vacataire {
+    background-color: #fef9c3;
+    border-color: #facc15;
+    color: #854d0e;
+}
+
+.role.representant-de-stage-enseignant {
+    background-color: #ecfccb;
+    border-color: #a3e635;
+    color: #3f6212;
+}
+
+/* Étudiants */
+.role.etudiant {
+    background-color: #ffe4e6;
+    border-color: #fb7185;
+    color: #9f1239;
+}
+
+.role.etudiant-apprenti {
+    background-color: #fce7f3;
+    border-color: #f472b6;
+    color: #9d174d;
+}
+
+.role.etudiant-bde {
+    background-color: #fae8ff;
+    border-color: #e879f9;
+    color: #86198f;
+}
+
+.role.etudiant-elu {
+    background-color: #f3e8ff;
+    border-color: #c084fc;
+    color: #6b21a8;
+}
+
+.role.etudiant-ambassadeur {
+    background-color: #fee2e2;
+    border-color: #f87171;
+    color: #991b1b;
+}
+
+/* Partenaires & autres */
+.role.personnel-crous {
+    background-color: #e7e5e4;
+    border-color: #a8a29e;
+    color: #44403c;
+}
+
+.role.personnel-sse {
+    background-color: #e0e7ff;
+    border-color: #818cf8;
+    color: #3730a3;
+}
+
+.role.utilisateur-non-connecte {
+    background-color: #f3f4f6;
+    border-color: #d1d5db;
+    color: #4b5563;
+}
+
+.role.representant-entreprise-stage {
+    background-color: #e2e8f0;
+    border-color: #64748b;
+    color: #1e293b;
 }
