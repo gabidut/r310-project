@@ -16,6 +16,5 @@ $router->addRoute('','controllers\RootController@index','GET');
 $router->addRoute('auth/login','controllers\AuthController@login','POST');
 $router->addRoute('auth/me','controllers\AuthController@me','GET');
 $router->addRoute('auth/logout','controllers\AuthController@logout','POST');
-$router->addRoute('dev','controllers\AuthController@test','GET');
 
 $router->route($_SERVER['REQUEST_URI'] ?? '/');
