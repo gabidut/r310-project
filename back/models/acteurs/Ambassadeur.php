@@ -2,7 +2,9 @@
 
 namespace models\acteurs;
 
+use Database;
 use models\poursuiteetude\Ambassade;
+use models\poursuiteetude\EcoleSup;
 use models\poursuiteetude\QuestionAmbassadeur;
 
 /**
@@ -62,6 +64,39 @@ class Ambassadeur extends Personne
 
         return array_map(fn($row) => (new static())->hydrate($row), $rows);
     }
+
+    /**
+     * Nomme une personne existante en tant qu'ambassadeur et l'associe à une école supérieure et lui donne le rôle d'ambassadeur '701' si il ne la pas encore.
+     *
+     * @param string $perId   Identifiant unique de la personne à nommer (ex: `'PER_ETU_01'`).
+     * @param string $ecoleId Identifiant unique de l'école supérieure représentée (ex: `'ECO_01'`).
+     * @return static|null L'instance `Ambassadeur` hydratée si l'opération réussit, ou `null` si la personne ou l'école est introuvable.
+     * @throws \PDOException En cas d'erreur SQL durant la transaction (provoque un rollback automatique).
+     */
+    public static function addAmbassadeur(string $perId, string $ecoleId): ?static
+    {
+        $personne = Personne::findById($perId);
+        $ecole = EcoleSup::findById($ecoleId);
+
+        if ($personne === null || $ecole === null) {
+            return null;
+        }
+
+        $db = Database::getInstance();
+
+        $db->transaction(function ($db) use ($personne, $ecole) {
+            $db->prepare('INSERT IGNORE INTO AMBASSADEUR (PER_ID) VALUES (?)')
+                ->execute([$personne->PER_ID]);
+
+            $db->prepare('INSERT IGNORE INTO AMBASSADE (ECO_ID, PER_ID) VALUES (?, ?)')
+                ->execute([$ecole->ECO_ID, $personne->PER_ID]);
+
+            $personne->addRole('701');
+        });
+
+        return self::findById($personne->PER_ID);
+    }
+
 }
 
 if (!class_exists('models\Ambassadeur', false)) {
