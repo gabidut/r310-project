@@ -24,14 +24,14 @@ class ConvController extends Controller
         $ambassadeur = Ambassadeur::findById($user->PER_ID);
 
         if ($ambassadeur !== null) {
-            $conversations = QuestionAmbassadeur::getFromAmbassadeur($ambassadeur);
+            $conversations = $ambassadeur->getQuestions();
             (new ConvAmbaResource($conversations))->send();
         }
 
         $etudiant = Etudiant::findById($user->PER_ID);
 
         if ($etudiant !== null) {
-            $conversations = QuestionAmbassadeur::getFromEtudiant($etudiant);
+            $conversations = $etudiant->getQuestionsAmbassadeur();
             (new ConvAmbaResource($conversations))->send();
         }
 
