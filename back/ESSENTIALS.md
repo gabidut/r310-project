@@ -181,9 +181,9 @@ class PersonneResource extends Resource
 }
 ```
 
-### 6. Sessions & Cookies
+### 6. Sessions, Cookies & Mails (SMTP)
 
-Disponibles automatiquement dans n'importe quel contrôleur via `$this->session` et `$this->cookies` :
+Disponibles automatiquement dans n'importe quel contrôleur via `$this->session`, `$this->cookies` et `$this->smtp` :
 
 ```php
 // --- SESSION ---
@@ -198,6 +198,14 @@ $msg = $this->session->flash('info');
 // --- COOKIES ---
 $this->cookies->set('theme', 'dark', 30); // 30 jours, HttpOnly
 $theme = $this->cookies->get('theme', 'light');
+
+// --- MAILS (SMTP ou écriture automatique dans back/mails/ si SMTP_HOST est vide) ---
+$this->smtp->send(
+    'etudiant@unicaen.fr',
+    'Confirmation de dossier',
+    '<h1>Bonjour</h1><p>Votre dossier a bien été validé.</p>'
+);
+// Ou partout ailleurs via le Singleton : \core\SmtpClient::getInstance()->send(...)
 ```
 
 ---

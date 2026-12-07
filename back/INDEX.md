@@ -21,6 +21,7 @@ Que tu sois ici pour ajouter une route, brancher une table ou comprendre pourquo
    - [5.4 Les Migrations (Sans sueurs froides)](#54-les-migrations-sans-sueurs-froides)
    - [5.5 Resource (La reine du JSON)](#55-resource-la-reine-du-json)
    - [5.6 SessionManager & CookieManager](#56-sessionmanager--cookiemanager)
+   - [5.7 SmtpClient (Envoi d'e-mails & fallback local)](#57-smtpclient-envoi-de-mails--fallback-local)
 6. [Les modèles de données (`models/`)](#6-les-modèles-de-données-models)
    - [6.1 Organisation par domaines (8 dossiers)](#61-organisation-par-domaines-8-dossiers)
    - [6.2 Les super-pouvoirs POO (`findById` et relations)](#62-les-super-pouvoirs-poo-findbyid-et-relations)
@@ -130,7 +131,9 @@ back/
 │   ├── Model.php             # Modèle parent avec hydratation
 │   ├── Resource.php          # Réponses JSON formatées
 │   ├── SessionManager.php    # Sessions sécurisées
-│   └── CookieManager.php     # Cookies simplifiés
+│   ├── CookieManager.php     # Cookies simplifiés
+│   └── SmtpClient.php        # Client SMTP Singleton (avec fallback dans back/mails/)
+├── mails/                    # 📬 Mails .eml générés en local si SMTP non configuré (ignoré par Git)
 ├── db/                       # 🗄️ LA BASE DE DONNÉES
 │   ├── Database.php          # Singleton PDO + Transactions + Migrations
 │   └── migrations/           # Scripts SQL (001_MLR3.sql, etc.)
@@ -170,6 +173,13 @@ Le fichier `back/.env` est chargé automatiquement par `Database.php`. Il alimen
 | `DB_USER` | `root` | Nom d'utilisateur MySQL |
 | `DB_PASS` | `secret` | Mot de passe MySQL |
 | `DB_AUTO_MIGRATE` | `true` | Si `true`, vérifie les migrations à chaque requête sans impacter les perfs |
+| `SMTP_HOST` | `smtp.unicaen.fr` | Hôte SMTP (si vide ou absent, les mails sont écrits dans `back/mails/`) |
+| `SMTP_PORT` | `587` | Port SMTP (`587` pour STARTTLS, `465` pour SSL, `1025` pour Mailpit/MailHog) |
+| `SMTP_USER` | `user@domaine.fr` | Identifiant d'authentification SMTP (optionnel) |
+| `SMTP_PASS` | `secret` | Mot de passe SMTP (optionnel) |
+| `SMTP_ENCRYPTION` | `tls` | Chiffrement : `tls` (STARTTLS), `ssl` (implicite) ou `none` |
+| `SMTP_FROM` | `noreply@campus3.local` | Adresse expéditrice par défaut |
+| `SMTP_FROM_NAME` | `Campus 3` | Nom d'affichage de l'expéditeur par défaut |
 
 ---
 
@@ -192,6 +202,7 @@ $router->addRoute('utilisateurs/:id', 'utilisateurs/UserController@show', 'GET')
 Chaque contrôleur hérite de `core\Controller`. Dès l'instanciation, tu bénéficies gratuitement de :
 - `$this->session` : l'instance unique de `SessionManager`.
 - `$this->cookies` : l'instance unique de `CookieManager`.
+- `$this->smtp` : l'instance unique de `SmtpClient`.
 - `$this->getInput()` : tableau associatif contenant le JSON envoyé par le client (ou `$_POST` en secours).
 
 ```php
@@ -304,6 +315,35 @@ $this->cookies->set('theme', 'dark', 30);
 
 // Lire le cookie (décode même les tableaux JSON automatiquement !)
 $theme = $this->cookies->get('theme', 'light');
+```
+
+### 5.7 SmtpClient (Envoi d'e-mails & fallback local)
+
+La classe `core\SmtpClient` est un **Singleton** permettant d'envoyer des e-mails HTML ou texte (avec support UTF-8, `cc`, `bcc`, `replyTo` et pièces jointes).
+
+- **Serveur SMTP configuré** (`SMTP_HOST` renseigné dans `.env`) : l'e-mail est envoyé réellement en SMTP (`STARTTLS`, `SSL` ou en clair).
+- **Aucun setup SMTP** (`SMTP_HOST` vide ou absent) : le client écrit automatiquement chaque e-mail au format standard `.eml` dans le dossier `back/mails/` (ignoré par Git), directement ouvrable dans WebStorm ou un client mail.
+
+```php
+// Depuis un contrôleur :
+$this->smtp->send(
+    'jean.dupont@etu.unicaen.fr',
+    'Bienvenue sur Campus 3',
+    '<h1>Bonjour Jean !</h1><p>Ton compte est actif.</p>'
+);
+
+// Ou depuis n'importe où via le Singleton (avec options avancées) :
+\core\SmtpClient::getInstance()->send(
+    ['jean@unicaen.fr' => 'Jean Dupont'],
+    'Convocation réunion',
+    '<p>Veuillez trouver votre convocation ci-jointe.</p>',
+    true,
+    [
+        'cc'          => ['secretariat@unicaen.fr'],
+        'replyTo'     => 'contact@unicaen.fr',
+        'attachments' => ['/chemin/vers/convocation.pdf'],
+    ]
+);
 ```
 
 ---
