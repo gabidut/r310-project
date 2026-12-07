@@ -125,6 +125,16 @@ class Personne extends Model
     }
 
     /**
+     * Ajouter un role à la Personne courante
+     *
+     * @param string $roleId Identifiant du rôle
+     * @return Attribue|null L'instance Attribue créée
+     */
+    public function addRole(string $roleId): ?Attribue{
+        return Attribue::assignRole($this, $roleId);
+    }
+
+    /**
      * Retourne le hash du mot de passe de l'utilisateur pour la vérification lors du login.
      *
      * @return string Empreinte du mot de passe stockée en base.
