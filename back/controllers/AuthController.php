@@ -89,4 +89,16 @@ class AuthController extends Controller
             }
         })->send(200);
     }
+
+    /**
+     * Déconnecte l'utilisateur en détruisant sa session active.
+     *
+     * @return void
+     * @throws \Exception
+     */
+    public function test(): void
+    {
+        \SmtpClient::getInstance()->sendHtml("gabriel@duteurtre.eu", "Demo", "<p>salut</p>", []);
+        echo "ok";
+    }
 }

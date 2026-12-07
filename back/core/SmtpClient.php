@@ -26,6 +26,8 @@ class SmtpClient
     private string $fromEmail = 'noreply@campus3.local';
     private string $fromName = 'Campus 3';
     private int $timeout = 10;
+    private bool $verifySsl = false;
+    private string $caFile = '';
     private string $fallbackDir = '';
 
     private ?string $lastSavedFile = null;
@@ -117,6 +119,10 @@ class SmtpClient
         $this->timeout = ($timeoutRaw !== '' && ctype_digit($timeoutRaw) && (int) $timeoutRaw > 0)
             ? (int) $timeoutRaw
             : 10;
+
+        $verifyRaw = strtolower($this->readEnv('SMTP_VERIFY_SSL'));
+        $this->verifySsl = in_array($verifyRaw, ['true', '1', 'yes', 'on'], true);
+        $this->caFile = $this->readEnv('SMTP_CAFILE');
 
         $dirRaw = $this->readEnv('SMTP_MAILS_DIR');
         $backRoot = dirname(__DIR__);
@@ -346,27 +352,47 @@ class SmtpClient
         $scheme = $this->encryption === 'ssl' ? 'ssl' : 'tcp';
         $remote = sprintf('%s://%s:%d', $scheme, $this->host, $this->port);
 
+        while (function_exists('openssl_error_string') && openssl_error_string() !== false) {
+        }
+
+        $sslOptions = [
+            'verify_peer'       => $this->verifySsl,
+            'verify_peer_name'  => $this->verifySsl,
+            'allow_self_signed' => !$this->verifySsl,
+            'SNI_enabled'       => true,
+            'peer_name'         => $this->host,
+        ];
+
+        if ($this->caFile !== '' && is_file($this->caFile)) {
+            $sslOptions['cafile'] = $this->caFile;
+        }
+
         $errno = 0;
         $errstr = '';
-        $context = stream_context_create([
-            'ssl' => [
-                'verify_peer'       => true,
-                'verify_peer_name'  => true,
-                'allow_self_signed' => false,
-            ],
-        ]);
+        $capturedWarnings = [];
+        $context = stream_context_create(['ssl' => $sslOptions]);
 
-        $socket = @stream_socket_client(
-            $remote,
-            $errno,
-            $errstr,
-            $this->timeout,
-            STREAM_CLIENT_CONNECT,
-            $context
-        );
+        set_error_handler(static function (int $severity, string $message) use (&$capturedWarnings): bool {
+            $capturedWarnings[] = $message;
+            return true;
+        });
+
+        try {
+            $socket = stream_socket_client(
+                $remote,
+                $errno,
+                $errstr,
+                $this->timeout,
+                STREAM_CLIENT_CONNECT,
+                $context
+            );
+        } finally {
+            restore_error_handler();
+        }
 
         if (!is_resource($socket)) {
-            throw new Exception("Connexion au serveur SMTP '{$remote}' impossible ({$errno}) : {$errstr}");
+            $details = $this->collectSocketErrorDetails($errstr, $capturedWarnings);
+            throw new Exception("Connexion au serveur SMTP '{$remote}' impossible ({$errno}) : {$details}");
         }
 
         stream_set_timeout($socket, $this->timeout);
@@ -374,7 +400,7 @@ class SmtpClient
         try {
             $this->expectResponse($socket, [220], 'Accueil SMTP');
 
-            $ehloHost = $this->resolveEhloHostname();
+            $ehloHost = $this->resolveEhloHostname($fromEmail);
             $capabilities = $this->sendEhlo($socket, $ehloHost);
 
             if ($this->encryption === 'tls') {
@@ -383,8 +409,21 @@ class SmtpClient
                 $cryptoMethod = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT
                     | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0);
 
-                if (@stream_socket_enable_crypto($socket, true, $cryptoMethod) !== true) {
-                    throw new Exception('Échec de la négociation du chiffrement TLS (STARTTLS) avec le serveur SMTP.');
+                $tlsWarnings = [];
+                set_error_handler(static function (int $severity, string $message) use (&$tlsWarnings): bool {
+                    $tlsWarnings[] = $message;
+                    return true;
+                });
+
+                try {
+                    $cryptoOk = stream_socket_enable_crypto($socket, true, $cryptoMethod);
+                } finally {
+                    restore_error_handler();
+                }
+
+                if ($cryptoOk !== true) {
+                    $details = $this->collectSocketErrorDetails('', $tlsWarnings);
+                    throw new Exception("Échec de la négociation du chiffrement TLS (STARTTLS) avec le serveur SMTP : {$details}");
                 }
 
                 $capabilities = $this->sendEhlo($socket, $ehloHost);
@@ -654,6 +693,8 @@ class SmtpClient
             }
             $headers[] = $cleanName . ': ' . $this->encodeHeaderValue($this->sanitizeHeaderText((string) $headerVal));
         }
+
+        $body = $body . "Ce mail vous a été envoyé par le serveur de messagerie de l'application. Ce projet est un projet de cours et ce mail ne représente rien d'officiel.";
 
         if ($isHtml) {
             $altBoundary = 'alt_' . bin2hex(random_bytes(12));
@@ -1017,10 +1058,42 @@ class SmtpClient
         return substr($slug, 0, $maxLength);
     }
 
-    private function resolveEhloHostname(): string
+    private function collectSocketErrorDetails(string $errstr, array $warnings): string
     {
+        $parts = [];
+        if (trim($errstr) !== '') {
+            $parts[] = trim($errstr);
+        }
+
+        foreach ($warnings as $w) {
+            $clean = preg_replace('/^stream_socket_(?:client|enable_crypto)\(\):\s*/', '', trim($w)) ?? trim($w);
+            if ($clean !== '' && !in_array($clean, $parts, true)) {
+                $parts[] = $clean;
+            }
+        }
+
+        if (function_exists('openssl_error_string')) {
+            while (($sslErr = openssl_error_string()) !== false) {
+                if (!in_array($sslErr, $parts, true)) {
+                    $parts[] = $sslErr;
+                }
+            }
+        }
+
+        return !empty($parts) ? implode(' | ', $parts) : 'Erreur réseau ou SSL inconnue';
+    }
+
+    private function resolveEhloHostname(string $fromEmail = ''): string
+    {
+        if ($fromEmail !== '' && str_contains($fromEmail, '@')) {
+            $emailDomain = substr(strrchr($fromEmail, '@') ?: '', 1);
+            if (preg_match('/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $emailDomain)) {
+                return $emailDomain;
+            }
+        }
+
         $serverName = $_SERVER['SERVER_NAME'] ?? '';
-        if (is_string($serverName) && preg_match('/^[a-zA-Z0-9.-]+$/', $serverName)) {
+        if (is_string($serverName) && preg_match('/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $serverName)) {
             return $serverName;
         }
 
@@ -1029,7 +1102,7 @@ class SmtpClient
             return $hostName;
         }
 
-        return 'localhost';
+        return 'localhost.localdomain';
     }
 
     private function readEnv(string $key): string
