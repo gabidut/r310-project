@@ -3,6 +3,10 @@
 *.iml
 *.log
 *.tmp
+back/.env
+back/db/.migrations_cache
+back/mails/
+
 **/node_modules/
 **.migrations_cache
 **/dist

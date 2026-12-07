@@ -21,7 +21,7 @@ The back-end is a lightweight, zero-dependency RESTful JSON API written in moder
 AI agents MUST comply with the following invariants on every code generation or modification task:
 
 1. **NO MODIFICATION OF `core/` OR `db/`**:
-   - Unless explicitly tasked by the user, **NEVER** edit files inside `back/core/` (`Router.php`, `Controller.php`, `Model.php`, `Resource.php`, `SessionManager.php`, `CookieManager.php`) or `back/db/Database.php`.
+   - Unless explicitly tasked by the user, **NEVER** edit files inside `back/core/` (`Router.php`, `Controller.php`, `Model.php`, `Resource.php`, `SessionManager.php`, `CookieManager.php`, `SmtpClient.php`) or `back/db/Database.php`.
    - All domain features, new business logic, and endpoints must be placed exclusively under `back/modules/<module_name>/`.
 
 2. **ABSOLUTE SEPARATION OF CONCERNS**:
@@ -42,10 +42,10 @@ AI agents MUST comply with the following invariants on every code generation or 
    - **CRITICAL WARNING**: `Resource::respond` calls `exit;`. Any statements placed after `send()`, `collection()`, or `error()` are completely unreachable.
 
 5. **SINGLETON ACCESS**:
-   - `Database`, `SessionManager`, and `CookieManager` are strict singletons.
-   - **NEVER** instantiate via `new Database()`.
-   - **ALWAYS** retrieve via `\Database::getInstance()`, `\core\SessionManager::getInstance()`, `\core\CookieManager::getInstance()`.
-   - Inside Controllers: access via `$this->session` and `$this->cookies`.
+   - `Database`, `SessionManager`, `CookieManager`, and `SmtpClient` are strict singletons.
+   - **NEVER** instantiate via `new Database()` or `new SmtpClient()`.
+   - **ALWAYS** retrieve via `\Database::getInstance()`, `\core\SessionManager::getInstance()`, `\core\CookieManager::getInstance()`, `\core\SmtpClient::getInstance()`.
+   - Inside Controllers: access via `$this->session`, `$this->cookies`, and `$this->smtp`.
    - Inside Models: access PDO via `$this->db`.
 
 ---
@@ -65,7 +65,9 @@ back/
 │   ├── Model.php             # Abstract base model (PDO instance, reflection hydrator)
 │   ├── Resource.php          # Abstract base JSON response formatter
 │   ├── SessionManager.php    # Singleton session handler
-│   └── CookieManager.php     # Singleton cookie handler
+│   ├── CookieManager.php     # Singleton cookie handler
+│   └── SmtpClient.php        # Singleton SMTP mailer (with local file fallback in back/mails/)
+├── mails/                    # Local .eml fallback directory when SMTP is not configured (ignored in Git)
 ├── db/                       # Database layer
 │   ├── Database.php          # Singleton PDO connection & migration engine
 │   ├── .migrations_cache     # Fast filesystem cache for instant migration status check
