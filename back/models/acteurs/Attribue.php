@@ -112,6 +112,26 @@ class Attribue extends Model
         return Role::findById($this->ROL_ID);
     }
 
+    /**
+     * Attribue un rôle à une personne existante.
+     *
+     * @param Personne $personne Instance de la personne a qui donner un rôle
+     * @param string $rolId Identifiant du rôle
+     * @return static|null L'instance Attribue créée
+     */
+    public static function assignRole(Personne $personne, string $rolId): ?static
+    {
+        $role = Role::findById($rolId);
+        if ($role === null) {
+            return null;
+        }
+
+        $stmt = Database::getInstance()->prepare('INSERT IGNORE INTO TD_ATTRIBUE (PER_ID, ROL_ID) VALUES (?, ?)');
+        $stmt->execute([$personne->PER_ID, $rolId]);
+
+        return self::find($personne->PER_ID, $rolId);
+    }
+
 }
 
 if (!class_exists('models\Attribue', false)) {
