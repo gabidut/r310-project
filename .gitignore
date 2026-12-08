@@ -7,3 +7,4 @@
 **.migrations_cache
 **/dist
 **.env
+back/storage/uploads/phases/*
