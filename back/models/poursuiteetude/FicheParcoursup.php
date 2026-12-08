@@ -69,13 +69,30 @@ class FicheParcoursup extends Model
         return $this;
     }
 
-    public static function addFiche(string $documentName1,string $documentName2): ?FicheParcoursup
+
+    /**
+     * Enregistre ou met à jour les documents Parcoursup (fiches de phase 2 et 3) pour l'année en cours.
+     *
+     * @param string|null $documentName1 Nom du fichier PDF renommé sur le serveur pour la phase 1 (`FPS_FICHE2`),
+     *                                   ou `null` si non fourni lors de cet appel.
+     * @param string|null $documentName2 Nom du fichier PDF renommé sur le serveur pour la phase 2 (`FPS_FICHE3`),
+     *                                   ou `null` si non fourni lors de cet appel.
+     *
+     * @return FicheParcoursup|null L'instance `FicheParcoursup` hydratée pour l'année en cours,
+     *                              ou `null` si l'enregistrement n'a pas pu être relu.
+     *
+     * @throws \PDOException En cas d'erreur SQL lors de l'insertion ou de la mise à jour.
+     */
+    public static function addFiche(?string $documentName1 = null, ?string $documentName2 = null): ?FicheParcoursup
     {
-        $year = date('Y');
-        $now = new \DateTimeImmutable();
-        $longDate = $now->format('Y-m-d_H-i-s-u');
-        $fileName1 = "fiche2_{$year}_{$longDate}.pdf";
-        $fileName2 = "fiche3_{$year}_{$longDate}.pdf";
+        $year = date('Y') . '-01-01';
+        Database::getInstance()->prepare('INSERT INTO TD_FICHE_PARCOURSUP (FPS_ANNEE, FPS_FICHE2, FPS_FICHE3)
+            VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                FPS_FICHE2 = COALESCE(VALUES(FPS_FICHE2), FPS_FICHE2),
+                FPS_FICHE3 = COALESCE(VALUES(FPS_FICHE3), FPS_FICHE3)')->execute([$year, $documentName1, $documentName2]);
+
+        return self::findById($year);
     }
 
 
