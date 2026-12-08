@@ -1,4 +1,6 @@
 import apiHelper from "../../../../api/index.js"
+import { buildXlsx } from "./xlsx.js"
+import { buildWorkbookSheets, normalizeVacataires } from "./exportWorkbook.js"
 
 const BilanContainer = document.querySelector('#Bilan-container')
 
@@ -7,6 +9,10 @@ const selecter = document.querySelector('.selecter')
 
 const temp_text = document.querySelector('.temporal-text')
 const year = (new Date()).getFullYear()
+
+function academicStartYear() {
+    return (new Date()).getMonth() + 1 > 7 ? year : year - 1
+}
 
 let format = 'annuel'
 const MONTHS = ['Septembre', 'Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin']
@@ -162,8 +168,9 @@ async function addLine(resource, type) {
 }
 
 function monthKey(index) {
+    const start = academicStartYear()
     const month = index < 4 ? 9 + index : index - 3
-    const monthYear = index < 4 ? year : year + 1
+    const monthYear = index < 4 ? start : start + 1
     return `${monthYear}-${String(month).padStart(2, '0')}`
 }
 
@@ -183,6 +190,7 @@ async function persistHours(ressource, nature, month, value) {
             resource: ressource,
             type: nature,
             month,
+            periode: monthKey(month),
             value,
         })
     )
@@ -513,7 +521,7 @@ function renderMonthlyTable(datas) {
                 ensureEntry(row.ressource, cell.dataset.label).paiements[current_month] = value
                 updateMonthlyTotal(line)
             },
-            /* en mobile, les heures sont repliées : on les ouvre pour les éditer */
+
             onActivate: () => setMonthlyExpanded(line, true),
         })
 
@@ -595,4 +603,161 @@ ps.forEach(p => {
         format = p.textContent.toLowerCase()
         setFormat()
     })
+})
+
+/* -------------------------------------------------------------------------
+ * Export du bilan complet au format XLSX
+ * ---------------------------------------------------------------------- */
+
+const downloadBtn = document.querySelector('.download-btn')
+const sendBtn = document.querySelector('.send-btn')
+
+function academicYearLabel() {
+    const start = academicStartYear()
+    return `${start}-${start + 1}`
+}
+
+async function fetchAllVacataires() {
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/bilanhoraire/exportall')
+    )
+
+    if (error) {
+        console.warn("Erreur : " + errorMessage)
+        return null
+    }
+
+    return normalizeVacataires(data)
+}
+
+function downloadBytes(bytes, filename) {
+    const blob = new Blob([bytes], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/* base64 par blocs : étaler tout le tableau d'un coup ferait sauter la pile */
+function bytesToBase64(bytes) {
+    const chunk = 0x8000
+    let binary = ''
+
+    for (let offset = 0; offset < bytes.length; offset += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk))
+    }
+
+    return btoa(binary)
+}
+
+downloadBtn.addEventListener('pointerup', event => event.stopPropagation())
+
+downloadBtn.addEventListener('click', async () => {
+    if (downloadBtn.disabled) return
+    downloadBtn.disabled = true
+
+    try {
+        const vacataires = await fetchAllVacataires()
+
+        if (!vacataires) {
+            window.alert("Une erreur est survenue, le tableur n'a pas pu être généré.")
+            return
+        }
+
+        if (!vacataires.some(vacataire => vacataire.lignes.length > 0)) {
+            window.alert("Aucune heure à exporter.")
+            return
+        }
+
+        const sheets = buildWorkbookSheets(vacataires)
+        const bytes = buildXlsx(sheets)
+
+        downloadBytes(bytes, `bilan_horaire_${academicYearLabel()}.xlsx`)
+    } catch (error) {
+        console.warn(error)
+        window.alert("Une erreur est survenue, le tableur n'a pas pu être généré.")
+    } finally {
+        downloadBtn.disabled = false
+    }
+})
+
+/* -------------------------------------------------------------------------
+ * Envoi des bilans par mail
+ *
+ * Le front génère les classeurs et les transmet en base64 ; le back résout
+ * les adresses (chef de département + PER_MAIL de chaque vacataire) et se
+ * charge de l'envoi via SmtpClient.
+ * ---------------------------------------------------------------------- */
+
+sendBtn.addEventListener('pointerup', event => event.stopPropagation())
+
+sendBtn.addEventListener('click', async () => {
+    if (sendBtn.disabled) return
+
+    const vacataires = await fetchAllVacataires()
+
+    if (!vacataires) {
+        window.alert("Une erreur est survenue, les bilans n'ont pas pu être préparés.")
+        return
+    }
+
+    const destinataires = vacataires.filter(vacataire => vacataire.lignes.length > 0)
+
+    if (destinataires.length === 0) {
+        window.alert("Aucune heure à envoyer.")
+        return
+    }
+
+    if (destinataires.some(vacataire => !vacataire.id)) {
+        window.alert("Impossible d'identifier un vacataire : envoi annulé.")
+        return
+    }
+
+    const annee = academicYearLabel()
+    const cible = destinataires.length > 1
+        ? `${destinataires.length} vacataires`
+        : "1 vacataire"
+
+    if (!window.confirm(`Envoyer le bilan ${annee} au chef de département et à ${cible} ?`)) {
+        return
+    }
+
+    sendBtn.disabled = true
+
+    try {
+        const complet = bytesToBase64(buildXlsx(buildWorkbookSheets(vacataires)))
+        const parts = destinataires.map(vacataire => ({
+            id: vacataire.id,
+            fichier: bytesToBase64(buildXlsx(buildWorkbookSheets([vacataire]))),
+        }))
+
+        const { error, errorMessage } = await apiHelper.safe(() =>
+            apiHelper.post(
+                'acteurs/bilanhoraire/sendall',
+                { annee, complet, vacataires: parts },
+                /* l'envoi SMTP dépasse largement le timeout par défaut de 15 s */
+                { timeout: Math.min(300000, 60000 + parts.length * 5000) }
+            )
+        )
+
+        if (error) {
+            window.alert(errorMessage || "L'envoi des bilans a échoué.")
+            return
+        }
+
+        window.alert(`Les bilans ont été envoyés au chef de département et à ${cible}.`)
+    } catch (error) {
+        console.warn(error)
+        window.alert("L'envoi des bilans a échoué.")
+    } finally {
+        sendBtn.disabled = false
+    }
 })

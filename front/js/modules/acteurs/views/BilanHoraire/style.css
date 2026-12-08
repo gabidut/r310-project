@@ -12,6 +12,7 @@ button {
 }
 
 .title {
+    position: relative;
     display: grid;
     align-items: center;
 }
@@ -25,10 +26,20 @@ button {
     margin-left: 30px;
 }
 
-.title > button:last-child {
+.title-actions {
+    position: absolute;
+    top: 50%;
     right: 0;
-    margin-left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin-right: 30px;
+    transform: translateY(-50%);
+}
+
+.title-actions button[disabled] {
+    opacity: .6;
+    cursor: progress;
 }
 
 .h1 {
@@ -212,7 +223,6 @@ button {
     border-right: 1px solid rgb(58, 209, 159);
 }
 
-/* cellules éditables : contour pointillé, plein quand on saisit dedans */
 .line [contenteditable="true"] {
     outline: 1px dotted rgb(30, 82, 80);
     outline-offset: -2px;
@@ -274,6 +284,7 @@ button {
 
 .echeancier > .chrono-line {
     position: absolute;
+    display: none;
     left: 0;
     right: 0;
     top: 5px;
@@ -327,9 +338,15 @@ button {
     font-weight: bold;
 }
 
-@media (max-width: 1095px) {
-    .title > button:last-child > p:not(.icon) {
+@media (max-width: 1200px) {
+    .title-actions p:not(.icon) {
         display: none;
+    }
+}
+
+@media (max-width: 1000px) {
+    .title > h1 {
+        max-width: calc(100% - 220px);
     }
 }
 
@@ -338,13 +355,8 @@ button {
         margin-left: -5px;
     }
 
-    .title > button:last-child {
-        margin-left: 0;
+    .title-actions {
         margin-right: -5px;
-    }
-
-    .title > h1 {
-        width: 80%;
     }
 
     #Bilan-container {
@@ -390,7 +402,6 @@ button {
         padding: 5px;
     }
 
-    /* le bouton reste en bas, mais on remet code puis nature au-dessus */
     .add-line.mensuel button { order: 1; }
     .add-line.mensuel input.type { order: 2; }
     .add-line.mensuel input.resource { order: 3; }
@@ -418,12 +429,10 @@ button {
         overflow: hidden;
     }
 
-    /* le tableau ne garde qu'une légende : Ressources */
     .line.legend.monthly > p:not(:first-child) {
         display: none;
     }
 
-    /* lignes du tableau : X | ressource | + */
     .line.monthly {
         display: grid;
         grid-template-columns: 40px 1fr 40px;
