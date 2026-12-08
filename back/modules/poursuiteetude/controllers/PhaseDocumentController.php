@@ -58,9 +58,6 @@ class PhaseDocumentController extends Controller
         }
 
         $data = $this->getInput();
-        if (!is_array($data) || empty($data)) {
-            $data = $_POST;
-        }
 
         $documentName1 = $data['file_name_phase1'] ?? null;
         $documentName2 = $data['file_name_phase2'] ?? null;
