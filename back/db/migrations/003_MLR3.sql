@@ -1,19 +1,89 @@
-CREATE TABLE TMP_TD_FICHE_PARCOURSUP AS
-SELECT * FROM TD_FICHE_PARCOURSUP;
+-- =============================================================================
+--  MIGRATION 002 - Separation Conversation / Messages pour les questions Ambassadeur
+--  Permet plusieurs echanges (messages) par conversation entre un etudiant et un ambassadeur
+-- =============================================================================
 
-ALTER TABLE TD_FICHE_PARCOURSUP
-    MODIFY COLUMN FPS_FICHE2 VARCHAR(255) NULL,
-    MODIFY COLUMN FPS_FICHE3 VARCHAR(255) NULL;
+SET NAMES utf8mb4;
 
-ALTER TABLE TD_FICHE_PARCOURSUP ADD COLUMN FPS_ANNEE_TMP DATE NULL;
+-- -----------------------------------------------------------------------------
+--  1. CREATION DE LA TABLE DES MESSAGES (TD_MESSAGE_AMBASSADEUR)
+-- -----------------------------------------------------------------------------
 
-UPDATE TD_FICHE_PARCOURSUP t
-    JOIN TMP_TD_FICHE_PARCOURSUP tmp ON t.FPS_ANNEE = tmp.FPS_ANNEE
-    SET t.FPS_ANNEE_TMP = STR_TO_DATE(CONCAT(tmp.FPS_ANNEE, '-01-01'), '%Y-%m-%d');
+CREATE TABLE IF NOT EXISTS TD_MESSAGE_AMBASSADEUR
+(
+    MSG_ID CHAR(32) NOT NULL,
+    QUA_ID CHAR(32) NOT NULL,
+    PER_ID CHAR(32) NOT NULL,
+    MSG_CONTENU TEXT NOT NULL,
+    MSG_DATE DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MSG_ID)
+    ) comment = "";
 
-ALTER TABLE TD_FICHE_PARCOURSUP DROP COLUMN FPS_ANNEE;
-ALTER TABLE TD_FICHE_PARCOURSUP
-    CHANGE COLUMN FPS_ANNEE_TMP FPS_ANNEE DATE NOT NULL FIRST,
-    ADD PRIMARY KEY (FPS_ANNEE);
+CREATE INDEX I_FK_TD_MESSAGE_AMBASSADEUR_TD_QUESTION_AMBASSADEUR
+    ON TD_MESSAGE_AMBASSADEUR (QUA_ID ASC);
 
-DROP TABLE TMP_TD_FICHE_PARCOURSUP;
+CREATE INDEX I_FK_TD_MESSAGE_AMBASSADEUR_TD_PERSONNE
+    ON TD_MESSAGE_AMBASSADEUR (PER_ID ASC);
+
+ALTER TABLE TD_MESSAGE_AMBASSADEUR
+    ADD CONSTRAINT FK_TD_MESSAGE_AMBASSADEUR_TD_QUESTION_AMBASSADEUR
+        FOREIGN KEY (QUA_ID) REFERENCES TD_QUESTION_AMBASSADEUR (QUA_ID)
+            ON DELETE CASCADE,
+    ADD CONSTRAINT FK_TD_MESSAGE_AMBASSADEUR_TD_PERSONNE
+        FOREIGN KEY (PER_ID) REFERENCES TD_PERSONNE (PER_ID);
+
+-- -----------------------------------------------------------------------------
+--  2. MIGRATION DES DONNEES EXISTANTES VERS TD_MESSAGE_AMBASSADEUR
+-- -----------------------------------------------------------------------------
+
+-- Migration des questions initiales (envoyees par l'etudiant PER_ID)
+INSERT IGNORE INTO TD_MESSAGE_AMBASSADEUR (MSG_ID, QUA_ID, PER_ID, MSG_CONTENU, MSG_DATE)
+SELECT
+    CONCAT('MSG_', SUBSTRING(QUA_ID, 5), '_01'),
+    QUA_ID,
+    PER_ID,
+    QUA_MESSAGE,
+    '2026-11-20 10:00:00'
+FROM TD_QUESTION_AMBASSADEUR
+WHERE QUA_MESSAGE IS NOT NULL;
+
+
+INSERT IGNORE INTO TD_MESSAGE_AMBASSADEUR (MSG_ID, QUA_ID, PER_ID, MSG_CONTENU, MSG_DATE)
+SELECT
+    CONCAT('MSG_', SUBSTRING(QUA_ID, 5), '_02'),
+    QUA_ID,
+    PER_ID_1,
+    QUA_REPONSE,
+    '2026-11-20 14:30:00'
+FROM TD_QUESTION_AMBASSADEUR
+WHERE QUA_REPONSE IS NOT NULL;
+
+-- -----------------------------------------------------------------------------
+--  3. NETTOYAGE ET EVOLUTIONS DE TD_QUESTION_AMBASSADEUR (CONVERSATION)
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE TD_QUESTION_AMBASSADEUR
+    MODIFY COLUMN QUA_OBJET VARCHAR(100) NOT NULL,
+    ADD COLUMN QUA_DATE_CREATION DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER QUA_OBJET,
+    ADD COLUMN QUA_STATUT CHAR(32) NOT NULL DEFAULT 'Ouverte' AFTER QUA_DATE_CREATION,
+DROP COLUMN QUA_MESSAGE,
+    DROP COLUMN QUA_REPONSE;
+
+-- Mise a jour du statut des conversations existantes selon presence de reponse
+UPDATE TD_QUESTION_AMBASSADEUR q
+SET q.QUA_STATUT = CASE
+                       WHEN EXISTS (
+                           SELECT 1 FROM TD_MESSAGE_AMBASSADEUR m
+                           WHERE m.QUA_ID = q.QUA_ID AND m.PER_ID = q.PER_ID_1
+                       ) THEN 'Repondue'
+                       ELSE 'En attente'
+    END;
+
+-- -----------------------------------------------------------------------------
+--  4. AJOUT DE MESSAGES SUPPLEMENTAIRES DE TEST (MULTI-MESSAGES DANS UNE CONV)
+-- -----------------------------------------------------------------------------
+
+INSERT IGNORE INTO TD_MESSAGE_AMBASSADEUR (MSG_ID, QUA_ID, PER_ID, MSG_CONTENU, MSG_DATE) VALUES
+('MSG_01_03', 'QUA_01', 'PER_ETU_01', 'Merci pour ta reponse ! Est-ce que les projets personnels et stages comptent beaucoup dans le dossier ?', '2026-11-21 09:15:00'),
+('MSG_01_04', 'QUA_01', 'PER_AMB_01', 'Oui enormement, surtout lors de l entretien de motivation. Mets bien en avant ton projet de BUT.', '2026-11-21 11:40:00'),
+('MSG_03_03', 'QUA_03', 'PER_ETU_03', 'D accord merci, et les entretiens avec les entreprises commencent des octobre ?', '2026-11-22 16:05:00');
