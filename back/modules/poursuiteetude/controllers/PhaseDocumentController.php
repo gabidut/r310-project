@@ -41,14 +41,13 @@ class PhaseDocumentController extends Controller
 
         if ($chef === null) {
             Resource::error('Accès réservé aux membres de l\'administration', 403);
-            return;
         }
 
         $chefRoles = $chef->getRoles();
         $hasRole = false;
 
         foreach ($chefRoles as $role) {
-            if ($role->ROL_ID === '301') {
+            if ($role['ROL_ID'] === '301') {
                 $hasRole = true;
                 break;
             }
@@ -59,52 +58,82 @@ class PhaseDocumentController extends Controller
         }
 
         $data = $this->getInput();
-
-        (string) $documentName1 = $data['file_name_phase1'] ?? null;
-        (string) $documentName2 = $data['file_name_phase2'] ?? null;
-
-        $file1  = $_FILES['file1'] ?? null;
-        $file2  = $_FILES['file2'] ?? null;
-
-        if (empty($documentName1) || $file1 === null || $file1['error'] !== UPLOAD_ERR_OK || empty($documentName2) || $file2 === null || $file2['error'] !== UPLOAD_ERR_OK) {
-            Resource::error('Les champs file_name_phase1,file_name_phase2,file1 et file2 sont obligatoires', 400);
+        if (!is_array($data) || empty($data)) {
+            $data = $_POST;
         }
 
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mimeType1 = $finfo->file($file1['tmp_name']);
-        $mimeType2 = $finfo->file($file2['tmp_name']);
+        $documentName1 = $data['file_name_phase1'] ?? null;
+        $documentName2 = $data['file_name_phase2'] ?? null;
 
-        if ($mimeType1 !== 'application/pdf' || $mimeType2 !== 'application/pdf') {
-            Resource::error('Seuls les fichiers PDF sont autorisés', 415);
+        $file1 = $_FILES['file1'] ?? null;
+        $file2 = $_FILES['file2'] ?? null;
+
+        $hasFile1 = ($file1 !== null && $file1['error'] !== UPLOAD_ERR_NO_FILE);
+        $hasFile2 = ($file2 !== null && $file2['error'] !== UPLOAD_ERR_NO_FILE);
+
+        if (!$hasFile1 && !$hasFile2) {
+            Resource::error('Au moins un fichier (file1 ou file2) avec son nom est obligatoire', 400);
             return;
         }
 
-        $nomPropre1 = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($documentName1, PATHINFO_FILENAME));
-        $nomPropre2 = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($documentName2, PATHINFO_FILENAME));
-        $longDate  = (new \DateTimeImmutable())->format('Y-m-d_H-i-s-u');
+        if ($hasFile1 && (empty($documentName1) || $file1['error'] !== UPLOAD_ERR_OK)) {
+            Resource::error('Le champ file_name_phase1 et un fichier file1 valide sont obligatoires', 400);
+            return;
+        }
 
-        $nouveauNomFichier1 = "{$nomPropre1}_{$longDate}.pdf";
-        $nouveauNomFichier2 = "{$nomPropre2}_{$longDate}.pdf";
+        if ($hasFile2 && (empty($documentName2) || $file2['error'] !== UPLOAD_ERR_OK)) {
+            Resource::error('Le champ file_name_phase2 et un fichier file2 valide sont obligatoires', 400);
+            return;
+        }
 
-        $uploadDir = __DIR__ . '/../../../storage/uploads/phases/';//todo a voir selon le fichier creer pour cette effet
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+
+        if ($hasFile1 && $finfo->file($file1['tmp_name']) !== 'application/pdf') {
+            Resource::error('Le fichier file1 doit être au format PDF', 415);
+            return;
+        }
+
+        if ($hasFile2 && $finfo->file($file2['tmp_name']) !== 'application/pdf') {
+            Resource::error('Le fichier file2 doit être au format PDF', 415);
+            return;
+        }
+
+        $uploadDir = __DIR__ . '/../../../storage/uploads/phases/';
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0775, true);
         }
 
-        $destination_file1 = $uploadDir . $nouveauNomFichier1;
-        $destination_file2 = $uploadDir . $nouveauNomFichier2;
+        $longDate = (new \DateTimeImmutable())->format('Y-m-d_H-i-s-u');
+        $nouveauNomFichier1 = null;
+        $nouveauNomFichier2 = null;
+        $destination_file1 = null;
 
-        if (!move_uploaded_file($file1['tmp_name'], $destination_file1)) {
-            Resource::error('Erreur lors de l\'enregistrement du fichier '.$destination_file1.' sur le serveur', 500);
-            return;
+        if ($hasFile1) {
+            $nomPropre1 = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo((string) $documentName1, PATHINFO_FILENAME));
+            $nouveauNomFichier1 = "{$nomPropre1}_{$longDate}.pdf";
+            $destination_file1 = $uploadDir . $nouveauNomFichier1;
+
+            if (!move_uploaded_file($file1['tmp_name'], $destination_file1)) {
+                Resource::error('Erreur lors de l\'enregistrement du fichier 1 sur le serveur', 500);
+                return;
+            }
         }
 
-        if (!move_uploaded_file($file2['tmp_name'], $destination_file2)) {
-            Resource::error('Erreur lors de l\'enregistrement du fichier '.$destination_file2.' sur le serveur', 500);
-            return;
+        if ($hasFile2) {
+            $nomPropre2 = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo((string) $documentName2, PATHINFO_FILENAME));
+            $nouveauNomFichier2 = "{$nomPropre2}_{$longDate}.pdf";
+            $destination_file2 = $uploadDir . $nouveauNomFichier2;
+
+            if (!move_uploaded_file($file2['tmp_name'], $destination_file2)) {
+                if ($destination_file1 !== null && file_exists($destination_file1)) {
+                    @unlink($destination_file1);
+                }
+                Resource::error('Erreur lors de l\'enregistrement du fichier 2 sur le serveur', 500);
+                return;
+            }
         }
 
-        $document = FicheParcoursup::addFiche($nouveauNomFichier1,$nouveauNomFichier2);
+        $document = FicheParcoursup::addFiche($nouveauNomFichier1, $nouveauNomFichier2);
 
         (new PhaseDocumentResource([$document]))->send(201);
     }
