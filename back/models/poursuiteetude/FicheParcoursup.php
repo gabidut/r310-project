@@ -68,6 +68,17 @@ class FicheParcoursup extends Model
 
         return $this;
     }
+
+    public static function addFiche(string $documentName1,string $documentName2): ?FicheParcoursup
+    {
+        $year = date('Y');
+        $now = new \DateTimeImmutable();
+        $longDate = $now->format('Y-m-d_H-i-s-u');
+        $fileName1 = "fiche2_{$year}_{$longDate}.pdf";
+        $fileName2 = "fiche3_{$year}_{$longDate}.pdf";
+    }
+
+
 }
 
 if (!class_exists('models\FicheParcoursup', false)) {

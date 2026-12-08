@@ -48,10 +48,6 @@ class AmbController extends Controller
 
         $data = $this->getInput();
 
-        if (!is_array($data) || empty($data)) {
-            $data = $_POST;
-        }
-
         $ecoId = $data['ecole_id'] ?? null;
 
         if (empty($ecoId)) {
