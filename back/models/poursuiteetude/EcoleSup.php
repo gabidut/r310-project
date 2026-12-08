@@ -91,6 +91,43 @@ class EcoleSup extends Model
         return Inclus::getFromEcoleSup($this);
     }
 
+    /**
+     * Génère le prochain identifiant unique d'école supérieure au format `ECO_XX`.
+     *
+     * @return string Le nouvel identifiant formaté (ex: `'ECO_01'`, `'ECO_12'`, `'ECO_105'`).
+     *
+     * @throws \PDOException En cas d'erreur lors de l'exécution de la requête SQL.
+     */
+    public static function generateNextId(): string
+    {
+        $stmt = Database::getInstance()->query("SELECT MAX(CAST(SUBSTRING(ECO_ID, 5) AS UNSIGNED)) AS max_id FROM TD_ECOLE_SUP WHERE ECO_ID LIKE 'ECO_%'");
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $nextNumber = ($row && $row['max_id'] !== null) ? ((int) $row['max_id'] + 1) : 1;
+        return 'ECO_' . str_pad((string) $nextNumber, 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Crée et enregistre un nouvel établissement d'enseignement supérieur en base de données.
+     *
+     * @param array $data
+     *
+     * @return static|null L'instance `EcoleSup` nouvellement créée et hydratée,
+     *                     ou `null` si l'enregistrement n'a pas pu être relu après insertion.
+     *
+     * @throws \Throwable En cas d'erreur SQL ou d'exception durant la transaction (provoque un rollback automatique).
+     */
+    public static function addEcoleSup(array $data,array $keywordList): ?EcoleSup{
+        $newId = null;
+        $db = Database::getInstance();
+        $db->transaction(function ($db) use ($data,&$newId,$keywordList){
+            $newId = self::generateNextId();
+            $db->prepare('insert into TD_ECOLE_SUP (ECO_ID, ECO_NOM, ECO_VILLE, ECO_ADRESSE, ECO_CODE_POSTAL, ECO_MAIL, ECO_TELEPHONE, ECO_DESCRIPTION) VALUE (?,?,?,?,?,?,?,?)')
+                ->execute([$newId,$data['nom'], $data['ville'], $data['adresse'],$data['code'],$data['mail'],$data['tel'],$data['desc']]);
+            Inclus::addInclusKeywordList($keywordList,$newId);
+        });
+        return self::findById($newId);
+    }
+
 }
 
 if (!class_exists('models\EcoleSup', false)) {
