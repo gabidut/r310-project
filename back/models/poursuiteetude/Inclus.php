@@ -3,6 +3,7 @@
 namespace models\poursuiteetude;
 
 use core\Model;
+use core\Resource;
 use Database;
 use models\decision\Keyword;
 
@@ -111,6 +112,65 @@ class Inclus extends Model
             return null;
         }
         return Keyword::findById($this->KEY_ID);
+    }
+
+    /**
+     * Associe une liste de mots-clés existants à une école supérieure.
+     *
+     * @param array<int, string> $keywordList Liste des identifiants de mots-clés (ex: ['KEY_01', 'KEY_02']).
+     * @param string             $ecoleId     Identifiant de l'école supérieure (ex: 'ECO_01').
+     *
+     * @return Inclus[] Liste des associations créées ou déjà existantes.
+     *
+     * @throws \InvalidArgumentException Si l'école ou l'un des mots-clés n'existe pas.
+     */
+    public static function addInclusKeywordList(array $keywordList, string $ecoleId): array
+    {
+        $ecole = EcoleSup::findById($ecoleId);
+        if ($ecole === null) {
+            throw new \InvalidArgumentException("L'école supérieure '{$ecoleId}' n'existe pas.");
+        }
+
+        $uniqueKeywords = array_unique(array_filter(array_map('trim', $keywordList)));
+        $created = [];
+
+        foreach ($uniqueKeywords as $keywordId) {
+            $inclus = self::addInclusKeyword((string) $keywordId, $ecoleId);
+            if ($inclus !== null) {
+                $created[] = $inclus;
+            }
+        }
+
+        return $created;
+    }
+
+    /**
+     * Associe un mot-clé existant à une école supérieure dans la table `INCLUS`.
+     *
+     * @param string $keywordId Identifiant du mot-clé (ex: 'KEY_01').
+     * @param string $ecoleId   Identifiant de l'école supérieure (ex: 'ECO_01').
+     *
+     * @return Inclus|null L'association hydratée.
+     *
+     * @throws \InvalidArgumentException Si le mot-clé ou l'école n'existe pas.
+     */
+    public static function addInclusKeyword(string $keywordId, string $ecoleId): ?Inclus
+    {
+        $key = Keyword::findById($keywordId);
+        if ($key === null) {
+            throw new \InvalidArgumentException("Le mot-clé '{$keywordId}' n'existe pas.");
+        }
+
+        $ecole = EcoleSup::findById($ecoleId);
+        if ($ecole === null) {
+            throw new \InvalidArgumentException("L'école supérieure '{$ecoleId}' n'existe pas.");
+        }
+
+        Database::getInstance()
+            ->prepare('INSERT IGNORE INTO INCLUS (ECO_ID, KEY_ID) VALUES (?, ?)')
+            ->execute([$ecole->ECO_ID, $key->KEY_ID]);
+
+        return self::find($ecole->ECO_ID, $key->KEY_ID);
     }
 
 }
