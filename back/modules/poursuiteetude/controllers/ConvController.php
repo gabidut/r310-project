@@ -37,4 +37,70 @@ class ConvController extends Controller
 
         Resource::error('Accès réservé aux étudiants et aux ambassadeurs', 403);
     }
+
+    public function postConv(): void
+    {
+        $user = $this->session->all();
+
+        if ($user === null) {
+            Resource::error('Non authentifié', 401);
+        }
+
+        $etudiant = Etudiant::findById($user->PER_ID);
+        $ambassadeur = Ambassadeur::findById($user->PER_ID);
+
+        if ($etudiant === null && $ambassadeur === null) {
+            Resource::error('Accès réservé aux étudiants et aux ambassadeurs', 403);
+        }
+
+        $data = $this->getInput();
+
+        $discussionId = $data['discussionId'] ?? null;
+        $destinataireId = $data['destinataireId'] ?? null;
+        $contenu        = $data['contenu'] ?? null;
+
+        if (empty($destinataireId) || !is_string($destinataireId)) {
+            Resource::error('Le champ destinataireId est obligatoire', 400);
+        }
+
+        if (empty($contenu) || !is_string($contenu) || trim($contenu) === '') {
+            Resource::error('Le contenu du message est obligatoire', 400);
+        }
+
+        if (empty($discussionId) || !is_string($discussionId) || trim($discussionId) === '') {
+            Resource::error('Le champ discussionId est obligatoire', 400);
+        }
+
+        if ($destinataireId === $user->PER_ID) {
+            Resource::error('Impossible de vous envoyer un message à vous-même', 400);
+        }
+
+        $questionAmb = QuestionAmbassadeur::findById($discussionId);
+
+        if($questionAmb === null){
+            Resource::error("Impossible d'envoyer un message à une discussion qui n'existe pas", 400);
+        }
+
+        if ($user->PER_ID !== $questionAmb->PER_ID && $user->PER_ID !== $questionAmb->PER_ID_1) {
+            Resource::error('Vous n\'êtes pas autorisé à participer à cette discussion', 403);
+        }
+
+        if (isset($data['destinataireId'])) {
+            $expectedDestinataire = ($user->PER_ID === $questionAmb->PER_ID)
+                ? $questionAmb->PER_ID_1
+                : $questionAmb->PER_ID;
+
+            if ($data['destinataireId'] !== $expectedDestinataire) {
+                Resource::error('Le destinataire ne correspond pas à cette discussion', 400);
+            }
+        }
+
+        $message=$questionAmb->sendMessage($user,$contenu);
+
+        if ($message === null) {
+            Resource::error('Erreur lors de l\'enregistrement du message', 500);
+        }
+
+        (new ConvAmbaResource([$questionAmb]))->send(201);
+    }
 }
