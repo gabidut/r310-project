@@ -6,6 +6,7 @@ use core\Model;
 use Database;
 use models\acteurs\Ambassadeur;
 use models\acteurs\Etudiant;
+use models\Personne;
 
 /**
  * Modèle représentant une conversation / sujet d'échange entre un étudiant et un ambassadeur (table TD_QUESTION_AMBASSADEUR).
@@ -125,6 +126,48 @@ class QuestionAmbassadeur extends Model
     public function getMessages(): array
     {
         return MessageAmbassadeur::getFromQuestion($this);
+    }
+
+    /**
+     * Créer un nouveau message dans le fils de conversation de la discussion
+     *
+     * @param Personne $author auteur du message
+     * @param string $content contenu du message
+     * @see Personne
+     * @return MessageAmbassadeur|null revoie le file de discussion avec le nouveau message ajouter
+     */
+    public function sendMessage(Personne $author, string $content): ?MessageAmbassadeur
+    {
+        return MessageAmbassadeur::addMessage($this, $author,$content);
+    }
+
+    /**
+     * Créer une nouvelle discussion entre un étudiant et un ambassadeur
+     *
+     * @param Personne $user
+     * @param Personne $destinataire
+     * @param string $object raison de la discution
+     * @see Personne
+     * @return QuestionAmbassadeur
+     */
+    public static function createQuestionAmbassadeur(Personne $user,Personne $destinataire,string $object): QuestionAmbassadeur
+    {
+        $newId=self::generateNextId();
+        Database::getInstance()->prepare("INSERT IGNORE INTO TD_QUESTION_AMBASSADEUR (QUA_ID, PER_ID, PER_ID_1, QUA_OBJET) VALUE (?,?,?,?)")->execute([$newId,$user->PER_ID,$destinataire->PER_ID,$object]);
+        return self::findById($newId);
+    }
+
+    /**
+     * Génère l'id suivant pour la table TD_QUESTION_AMBASSADEUR
+     *
+     * @return string nouvelle id créer
+     */
+    public static function generateNextId(): string
+    {
+        $stmt = Database::getInstance()->query("SELECT MAX(CAST(SUBSTRING(QUA_ID, 5) AS UNSIGNED)) AS max_id FROM TD_QUESTION_AMBASSADEUR WHERE QUA_ID LIKE 'QUA_%'");
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $nextNumber = ($row && $row['max_id'] !== null) ? ((int) $row['max_id'] + 1) : 1;
+        return 'QUA_' . str_pad((string) $nextNumber, 2, '0', STR_PAD_LEFT);
     }
 }
 
