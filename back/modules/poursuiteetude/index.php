@@ -10,8 +10,9 @@ return [
         ['POST','pse/amb', 'modules\poursuiteetude\controllers\AmbController@postAmb'],
         ['POST','pse/doc/phase', 'modules\poursuiteetude\controllers\PhaseDocumentController@postPhase'],
         ['POST','pse/ecole', 'modules\poursuiteetude\controllers\EcoleSupController@postEcole'],
-
-        //todo enchange de message
         ['POST','pse/conv', 'modules\poursuiteetude\controllers\ConvController@postConv'],
+
+        //todo pour la creation d'une nouvelle conversation entre un etudiant et un ambassadeur
+        ['POST','pse/conv/new', 'modules\poursuiteetude\controllers\ConvController@postNewConv'],
     ],
 ];
