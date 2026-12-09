@@ -5,7 +5,7 @@ export default class ModuleActeurs extends Module {
     constructor() {
         super("ActeursModule");
         this.routes = [
-            new Route("/acteurs/rolesperms", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/RolesEtPerms.html`, ['navbar', 'footer']),
+            new Route("/acteurs/bilanhoraire", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/BilanHoraire/BilanHoraire.html`, ['navbar', 'footer']),
         ];
         this.defineApi({});
     }
