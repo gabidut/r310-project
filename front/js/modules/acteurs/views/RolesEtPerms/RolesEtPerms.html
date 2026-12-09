@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="../../../../../css/buttons.css">
+    <title>Campus 3 - Rôles et permissions</title>
+</head>
+<body>
+    <div class="title">
+        <button class="btn-icon btn-primary btn-sm">
+            <i class="bi bi-arrow-left"></i>
+        </button>
+        <h1 class="h1">Gestion des rôles et permissions</h1>
+    </div>
+    
+
+    <div id="Role-Perm-container">
+        <div id="Roles-container">
+            <h3>Liste des rôles</h3>
+
+            <div class="array">
+                <div class="line">
+                </div>
+            </div>
+        </div>
+
+        <div id="Assign-container">
+            <div class="top-of-container">
+                <input type="text" placeholder="Saisir le nom du nouvel utilisateur">
+
+                <button type="button" class="btn-primary">
+                    <span>Ajouter un utilisateur</span>
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+
+            <div class="array">
+                <div class="selecter"></div>
+
+                <div class="legend line">
+                    <p><strong>Utilisateur</strong></p>
+                    <p><strong>Rôles</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module" src="./script.js"></script>
+</body>
+</html>
