@@ -119,6 +119,41 @@ class MessageAmbassadeur extends Model
 
         return $row ? Personne::fromArray($row) : null;
     }
+
+
+    /**
+     * Génère l'id suivant pour la table TD_MESSAGE_AMBASSADEUR
+     *
+     * @return string nouvelle id créer
+     */
+    public static function generateNextId(): string
+    {
+        $stmt = Database::getInstance()->query("SELECT MAX(CAST(SUBSTRING(MSG_ID, 5) AS UNSIGNED)) AS max_id FROM TD_MESSAGE_AMBASSADEUR WHERE MSG_ID LIKE 'MSG_%'");
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $nextNumber = ($row && $row['max_id'] !== null) ? ((int) $row['max_id'] + 1) : 1;
+        return 'MSG_' . str_pad((string) $nextNumber, 2, '0', STR_PAD_LEFT);
+    }
+
+
+    /**
+     * Ajoute un message lié à une discussion entre un étudiant et un ambassadeur dans la table
+     *
+     * @param QuestionAmbassadeur $discussion
+     * @param Personne $author
+     * @param string $content
+     * @see QuestionAmbassadeur
+     * @see Personne
+     * @return MessageAmbassadeur|null nouveau message ajouter dans la table
+     */
+    public static function addMessage(QuestionAmbassadeur $discussion, Personne $author, string $content): ?MessageAmbassadeur
+    {
+        $newId = self::generateNextId();
+        Database::getInstance()
+            ->prepare('INSERT INTO TD_MESSAGE_AMBASSADEUR (MSG_ID, QUA_ID, PER_ID, MSG_CONTENU) VALUES (?, ?, ?, ?)')
+            ->execute([$newId, $discussion->QUA_ID, $author->PER_ID, $content]);
+
+        return self::findById($newId);
+    }
 }
 
 if (!class_exists('models\MessageAmbassadeur', false)) {
