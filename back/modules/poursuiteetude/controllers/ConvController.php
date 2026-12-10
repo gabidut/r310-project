@@ -11,7 +11,6 @@ use modules\poursuiteetude\resources\ConvAmbaResource;
 
 class ConvController extends Controller
 {
-
     public function getConv():void
     {
         $user = $this->session->all();
@@ -40,14 +39,14 @@ class ConvController extends Controller
 
     public function postConv(): void
     {
-        $user = $this->session->all();
-
-        if ($user === null) {
+        if (!$this->session->isAuthenticated()) {
             Resource::error('Non authentifié', 401);
         }
 
-        $etudiant = Etudiant::findById($user->PER_ID);
-        $ambassadeur = Ambassadeur::findById($user->PER_ID);
+        $user = $this->session->all();
+
+        $etudiant = $user->getAsStudent();
+        $ambassadeur = $user->getAsAmbassadeur();
 
         if ($etudiant === null && $ambassadeur === null) {
             Resource::error('Accès réservé aux étudiants et aux ambassadeurs', 403);
@@ -99,6 +98,43 @@ class ConvController extends Controller
 
         if ($message === null) {
             Resource::error('Erreur lors de l\'enregistrement du message', 500);
+        }
+
+        (new ConvAmbaResource([$questionAmb]))->send(201);
+    }
+
+    public function postNewConv(): void
+    {
+        if (!$this->session->isAuthenticated()) {
+            Resource::error('Non authentifié', 401);
+        }
+
+        $user = $this->session->all();
+
+        $etudiant = $user->getAsStudent();
+
+        if ($etudiant === null) {
+            Resource::error('Accès réservé aux étudiants', 403);
+        }
+
+        $data = $this->getInput();
+
+        $ambassadeurId = $data['ambassadeurId'] ?? null;
+        $object = $data["object"] ?? null;
+
+        if (empty($ambassadeurId) || !is_string($ambassadeurId)) {
+            Resource::error('Le champ ambassadeurId est obligatoire', 400);
+        }
+
+        if (empty($object) || !is_string($object) || trim($object) === '') {
+            Resource::error('L\'objet du message est obligatoire', 400);
+        }
+
+        $ambassadeur = Ambassadeur::findById($ambassadeurId);
+        $questionAmb=QuestionAmbassadeur::createQuestionAmbassadeur($user,$ambassadeur,$object);
+
+        if ($questionAmb === null) {
+            Resource::error('Erreur lors de l\'enregistrement de la nouvelle discussion', 500);
         }
 
         (new ConvAmbaResource([$questionAmb]))->send(201);
