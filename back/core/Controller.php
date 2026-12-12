@@ -19,16 +19,25 @@ abstract class Controller
 {
     protected SessionManager $session;
     protected CookieManager $cookies;
-    protected SmtpClient $smtp;
+    private ?SmtpClient $smtp = null;
 
     /**
-     * Initialise le contrôleur en récupérant les instances uniques de gestion des sessions, des cookies et du client SMTP
+     * Initialise le contrôleur en récupérant les instances uniques de gestion des sessions et des cookies.
+     * Le client SMTP est chargé paresseusement via smtp() afin qu'une erreur dans SmtpClient
+     * ne bloque pas les routes qui n'envoient pas de mail.
      */
     public function __construct()
     {
         $this->session = SessionManager::getInstance();
         $this->cookies = CookieManager::getInstance();
-        $this->smtp = SmtpClient::getInstance();
+    }
+
+    /**
+     * Retourne le client SMTP, instancié au premier appel
+     */
+    protected function smtp(): SmtpClient
+    {
+        return $this->smtp ??= SmtpClient::getInstance();
     }
 
     /**
