@@ -16,6 +16,8 @@ class Enseigner extends Model
 {
     public string $MAT_ID;
     public string $PER_ID;
+    public string $TYP_COU_ID;
+    public string $ANNEE;
     public ?string $ENS_NB_HEURE_PREVU;
     public ?string $NB_HEURE_EFFECTUE;
 
@@ -31,16 +33,18 @@ class Enseigner extends Model
     }
 
     /**
-     * Recherche un enregistrement par sa clé composite (MAT_ID, PER_ID).
+     * Recherche un enregistrement par sa clé composite (MAT_ID, PER_ID, TYP_COU_ID, ANNEE).
      *
      * @param string $mat_id
      * @param string $per_id
+     * @param string $typ_cou_id
+     * @param string $annee
      * @return static|null
      */
-    public static function find(string $mat_id, string $per_id): ?static
+    public static function find(string $mat_id, string $per_id, string $typ_cou_id, string $annee): ?static
     {
-        $stmt = Database::getInstance()->prepare('SELECT * FROM ENSEIGNER WHERE MAT_ID = ? AND PER_ID = ? LIMIT 1');
-        $stmt->execute([$mat_id, $per_id]);
+        $stmt = Database::getInstance()->prepare('SELECT * FROM ENSEIGNER WHERE MAT_ID = ? AND PER_ID = ? AND TYP_COU_ID = ? AND ANNEE = ? LIMIT 1');
+        $stmt->execute([$mat_id, $per_id, $typ_cou_id, $annee]);
         $row = $stmt->fetch();
 
         return $row ? (new static())->hydrate($row) : null;
@@ -113,6 +117,34 @@ class Enseigner extends Model
             return null;
         }
         return Matiere::findById($this->MAT_ID);
+    }
+
+    /**
+     * Récupère les instances Enseigner associées à un objet TypeCours.
+     *
+     * @param TypeCours $source
+     * @return static[]
+     */
+    public static function getFromTypeCours(TypeCours $source): array
+    {
+        $stmt = Database::getInstance()->prepare('SELECT * FROM ENSEIGNER WHERE TYP_COU_ID = ?');
+        $stmt->execute([$source->TYP_COU_ID]);
+        $rows = $stmt->fetchAll();
+
+        return array_map(fn($row) => (new static())->hydrate($row), $rows);
+    }
+
+    /**
+     * Navigue vers l'objet TypeCours parent lié à cet enregistrement.
+     *
+     * @return TypeCours|null
+     */
+    public function getTypeCours(): ?TypeCours
+    {
+        if (!isset($this->TYP_COU_ID)) {
+            return null;
+        }
+        return TypeCours::findById($this->TYP_COU_ID);
     }
 
 }

@@ -1535,17 +1535,17 @@ INSERT IGNORE INTO TD_ROLE (ROL_ID, ROL_LIBELLE) VALUES
 ('704', 'Utilisateur non connecté'),
 ('705', 'Representant entreprise stage');
 
--- PRO_ID = BUINFO[annee 1 a 3]A
+-- PRO_ID = annee de la promo (4 = 26-27, 5 = 27-28, 6 = 28-29)
 INSERT IGNORE INTO TD_PROMO (PRO_ID, PRO_DATE_DEBUT, PRO_DATE_FIN) VALUES
-('BUINFO1A', '2026-09-01', '2027-06-30'),
-('BUINFO2A', '2026-09-01', '2027-06-30'),
-('BUINFO3A', '2026-09-01', '2027-06-30');
+('4', '2026-09-01', '2027-06-30'),
+('5', '2027-09-01', '2028-06-30'),
+('6', '2028-09-01', '2029-06-30');
 
 -- GRP_ID = TD[numero de TD][numero de TP], ex. TD21 = TD 2, TP 1
 INSERT IGNORE INTO TD_GROUPE (GRP_ID, PRO_ID, GRP_LIBELLE) VALUES
-('TD11', 'BUINFO1A', 'TD1 - TP1'),
-('TD12', 'BUINFO1A', 'TD1 - TP2'),
-('TD21', 'BUINFO1A', 'TD2 - TP1');
+('TD11', '4', 'TD1 - TP1'),
+('TD12', '4', 'TD1 - TP2'),
+('TD21', '4', 'TD2 - TP1');
 
 INSERT IGNORE INTO TD_ENTREPRISE (ENT_ID, ENT_NOM, ENT_TELEPHONE, ENT_VILLE, ENT_ADRESSE, ENT_CODE_POSTAL, ENT_REGLEMENT_INTERIEUR) VALUES
 ('ENT_01', 'Norman Tech', '0231000001', 'Caen', '12 rue des Quais', '14000', 'reglement_norman_tech.pdf'),
@@ -2043,16 +2043,16 @@ INSERT IGNORE INTO TD_HEURE (HEU_NUM, MAT_ID, HEU_STATUT, HEU_DATE_DEBUT, HEU_DA
 
 -- EVA_01 a EVA_06 passees (avec resultats), EVA_07 a EVA_10 a venir
 INSERT IGNORE INTO TD_EVALUATION (EVA_ID, PRO_ID, MAT_ID, TYE_ID, EVA_DATE, EVA_SALLE) VALUES
-('EVA_01', 'BUINFO1A', 'MAT_01', 'TYE_01', '2026-10-05 09:00:00', 'Amphi A'),
-('EVA_02', 'BUINFO1A', 'MAT_02', 'TYE_03', '2026-10-12 10:15:00', 'Salle TP 1'),
-('EVA_03', 'BUINFO1A', 'MAT_03', 'TYE_01', '2026-10-19 13:30:00', 'Salle 204'),
-('EVA_04', 'BUINFO1A', 'MAT_04', 'TYE_04', '2026-10-26 08:00:00', 'Salle TP 2'),
-('EVA_05', 'BUINFO1A', 'MAT_01', 'TYE_02', '2026-11-09 09:00:00', 'Amphi B'),
-('EVA_06', 'BUINFO1A', 'MAT_06', 'TYE_05', '2026-11-16 14:00:00', 'Salle 110'),
-('EVA_07', 'BUINFO1A', 'MAT_05', 'TYE_01', '2026-12-07 10:00:00', 'Salle 204'),
-('EVA_08', 'BUINFO1A', 'MAT_07', 'TYE_04', '2026-12-14 13:30:00', 'Salle 110'),
-('EVA_09', 'BUINFO1A', 'MAT_02', 'TYE_02', '2027-01-11 09:00:00', 'Amphi A'),
-('EVA_10', 'BUINFO1A', 'MAT_08', 'TYE_03', '2027-01-18 10:15:00', 'Salle TP 1');
+('EVA_01', '4', 'MAT_01', 'TYE_01', '2026-10-05 09:00:00', 'Amphi A'),
+('EVA_02', '4', 'MAT_02', 'TYE_03', '2026-10-12 10:15:00', 'Salle TP 1'),
+('EVA_03', '4', 'MAT_03', 'TYE_01', '2026-10-19 13:30:00', 'Salle 204'),
+('EVA_04', '4', 'MAT_04', 'TYE_04', '2026-10-26 08:00:00', 'Salle TP 2'),
+('EVA_05', '4', 'MAT_01', 'TYE_02', '2026-11-09 09:00:00', 'Amphi B'),
+('EVA_06', '4', 'MAT_06', 'TYE_05', '2026-11-16 14:00:00', 'Salle 110'),
+('EVA_07', '4', 'MAT_05', 'TYE_01', '2026-12-07 10:00:00', 'Salle 204'),
+('EVA_08', '4', 'MAT_07', 'TYE_04', '2026-12-14 13:30:00', 'Salle 110'),
+('EVA_09', '4', 'MAT_02', 'TYE_02', '2027-01-11 09:00:00', 'Amphi A'),
+('EVA_10', '4', 'MAT_08', 'TYE_03', '2027-01-18 10:15:00', 'Salle TP 1');
 
 -- Notes sur 20, 'ABS' = absent
 INSERT IGNORE INTO TD_RESULTAT (PER_ID, EVA_ID, RES_NOTE) VALUES

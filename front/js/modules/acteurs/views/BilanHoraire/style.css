@@ -1,0 +1,517 @@
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+button {
+    cursor: pointer;
+}
+
+.title {
+    position: relative;
+    display: grid;
+    align-items: center;
+}
+
+.title > h1 {
+    justify-self: center;
+}
+
+.title > button {
+    position: absolute;
+    margin-left: 30px;
+}
+
+.title-actions {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-right: 30px;
+    transform: translateY(-50%);
+}
+
+.title-actions button[disabled] {
+    opacity: .6;
+    cursor: progress;
+}
+
+.h1 {
+    text-align: center;
+    font-weight: 700;
+}
+
+#Bilan-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+    margin: 0 30px 30px 30px;
+    padding: 10px;
+    background-color: grey;
+    border-radius: 20px;
+}
+
+#Bilan-container > div:not(.echeancier) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+    align-items: center;
+    overflow: hidden;
+}
+
+#Bilan-container p {
+    margin: 0;
+    height: min-content;
+}
+
+.top-of-container {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: min-content;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.select_pers {
+    position: relative;
+    display: flex;
+    width: 300px;
+    max-width: 100%;
+    height: min-content;
+    text-align: center;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+    justify-content: center;
+}
+
+.select_pers .picker-icon {
+    position: absolute;
+    right: 5px;
+    transform: rotate(90deg);
+    user-select: none;
+}
+
+.select_pers:hover {
+    opacity: 75%;
+}
+
+.selecter {
+    position: absolute;
+    display: none;
+    width: 300px;
+    max-width: 100%;
+    max-height: 300px;
+    z-index: 2;
+    overflow-y: scroll;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+}
+
+.selecter p:hover {
+    background-color: #00000050;
+}
+
+.temporal-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-weight: bold;
+    pointer-events: none;
+}
+
+.format {
+    display: flex;
+    height: min-content;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.choice-format {
+    display: flex;
+    height: min-content;
+    width: 200px;
+    max-width: 100%;
+    min-width: 0;
+    background-color: white;
+    border-radius: 5px;
+    margin-left: 10px;
+}
+
+.choice-format > p {
+    flex: 1;
+    text-align: center;
+    inset: 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+.choice-format > p:first-child {
+    border-right: 1px solid black;
+    border-bottom-left-radius: 5px;
+    border-top-left-radius: 5px;
+}
+
+.choice-format > p:last-child {
+    border-bottom-right-radius: 5px;
+    border-top-right-radius: 5px;
+}
+
+.array-scroll {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.array {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background-color: white;
+    border-radius: 10px;
+}
+
+.line {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    border-top: 1px solid rgb(75, 206, 162);
+}
+
+.legend {
+    display: flex;
+    flex: 1;
+    font-weight: bold;
+    background-color: aquamarine;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-top: none;
+}
+
+.line .suppr {
+    position: absolute;
+    left: 10px;
+    color: red;
+    cursor: pointer;
+}
+
+.line > p:not(.suppr, .add-line > p) {
+    flex: 1;
+    text-align: center;
+    padding: 2px;
+    inset: 0;
+}
+
+.line:not(.legend) > p:not(.suppr, :last-child) {
+    border-right: 1px solid rgb(58, 209, 159);
+}
+
+.line [contenteditable="true"] {
+    outline: 1px dotted rgb(30, 82, 80);
+    outline-offset: -2px;
+    border-radius: 4px;
+    cursor: text;
+}
+
+.line [contenteditable="true"]:focus {
+    outline: 2px solid rgb(30, 82, 80);
+}
+
+.legend > div {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+}
+
+.legend > div > div, .line > div {
+    display: flex;
+    width: 400px;
+}
+
+.legend > div > div p, .line:not(.legend) > div > p {
+    width: 10%;
+    text-align: center;
+}
+
+.add-line {
+    position: relative;
+    padding: 5px;
+    gap: 5px;
+}
+
+.add-line button {
+    border-radius: 5px;
+}
+
+.add-line input {
+    width: 220px;
+}
+
+.add-line input:last-of-type {
+    width: 110px;
+}
+
+.add-line p {
+    position: absolute;
+    right: 5px;
+}
+
+.echeancier {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 50px;
+    justify-content: center;
+}
+
+.echeancier > .chrono-line {
+    position: absolute;
+    display: none;
+    left: 0;
+    right: 0;
+    top: 5px;
+    height: 10px;
+    background-color: darkgrey;
+}
+
+.echeancier .echeancier-month {
+    position: absolute;
+    display: flex;
+    top: 0;
+    left: var(--pos);
+    flex-direction: column;
+    align-items: center;
+    transform: translateX(-50%);
+}
+
+.echeancier .pastille {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: aquamarine;
+    cursor: pointer;
+}
+
+.echeancier .current-month .pastille {
+    background-color: aqua;
+}
+
+.line.legend.monthly {
+    display: flex;
+}
+
+.line.legend.monthly > p:first-child {
+    flex: 2;
+    text-align: center;
+    padding-left: 10px;
+}
+
+.line.monthly > .ressource {
+    flex: 2;
+    text-align: left;
+    padding-left: 35px;
+}
+
+.line.monthly > .toggle {
+    display: none;
+}
+
+.line.monthly > [data-label="TOTAL"] {
+    font-weight: bold;
+}
+
+@media (max-width: 1200px) {
+    .title-actions p:not(.icon) {
+        display: none;
+    }
+}
+
+@media (max-width: 1000px) {
+    .title > h1 {
+        max-width: calc(100% - 220px);
+    }
+}
+
+@media (max-width: 835px) {
+    .title > button {
+        margin-left: -5px;
+    }
+
+    .title-actions {
+        margin-right: -5px;
+    }
+
+    #Bilan-container {
+        flex-direction: row-reverse;
+    }
+
+    #Bilan-container > div:not(.echeancier) {
+        flex-direction: column;
+        align-items: center;
+        justify-content: start;
+        gap: 10px;
+    }
+
+    .temporal-text {
+        position: relative;
+    }
+
+    .top-of-container {
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .format {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .format > p:first-child {
+        display: none;
+    }
+
+    .choice-format {
+        width: 100%;
+        max-width: 200px;
+        margin-left: 0;
+    }
+
+    .add-line.mensuel {
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: 5px;
+        padding: 5px;
+    }
+
+    .add-line.mensuel button { order: 1; }
+    .add-line.mensuel input.type { order: 2; }
+    .add-line.mensuel input.resource { order: 3; }
+    .add-line.mensuel p { order: 4; }
+
+    .add-line.mensuel p {
+        position: static;
+        margin-top: 2px;
+        font-size: 12px;
+        opacity: 0.7;
+    }
+
+    .add-line.mensuel input {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .array:not(.view-monthly) {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .array.view-monthly {
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .line.legend.monthly > p:not(:first-child) {
+        display: none;
+    }
+
+    .line.monthly {
+        display: grid;
+        grid-template-columns: 40px 1fr 40px;
+        align-items: center;
+        flex: none;
+    }
+
+    .line.monthly > .suppr,
+    .line.monthly > .ressource,
+    .line.monthly > .toggle {
+        grid-row: 1;
+    }
+
+    .line.monthly > .suppr {
+        position: static;
+        grid-column: 1;
+        padding: 5px 0;
+        text-align: center;
+    }
+
+    .line.monthly > .ressource {
+        grid-column: 2;
+        padding: 5px 0;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .line.monthly > .toggle {
+        display: block;
+        grid-column: 3;
+        padding: 5px 0;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .line.monthly > p[data-label],
+    .line.monthly > p.ressource {
+        border-right: none;
+    }
+
+    .line.monthly > [data-label] {
+        display: none;
+        grid-column: 1 / -1;
+        grid-template-columns: 1fr 1fr;
+        padding: 3px 10px;
+        text-align: left;
+    }
+
+    .line.monthly[data-expanded="true"] > [data-label] {
+        display: grid;
+    }
+
+    .line.monthly > [data-label]::before {
+        content: attr(data-label);
+        font-weight: bold;
+    }
+
+    .echeancier {
+        flex: 0 0 70px;
+        width: 70px;
+        height: 100%;
+    }
+
+    .echeancier > .chrono-line {
+        top: 0;
+        bottom: 0;
+        left: auto;
+        right: 5px;
+        width: 10px;
+        height: 100%;
+    }
+
+    .echeancier .echeancier-month {
+        right: 0;
+        left: 0;
+        top: var(--pos);
+        flex-direction: row-reverse;
+        gap: 5px;
+        transform: translateX(0) translateY(-50%);
+    }
+}
