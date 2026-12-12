@@ -43,6 +43,19 @@ class TypeCours extends Model
     }
 
     /**
+     * Recherche un enregistrement par son nom (TYP_COU_LIBELLE).
+     *
+     * @param string $name
+     * @return static|null
+     */
+    public static function getId(string $name): ?string
+    {
+        $stmt = Database::getInstance()->prepare('SELECT TYP_COU_ID FROM TD_TYPE_COURS WHERE TYP_COU_LIBELLE = ? LIMIT 1');
+        $stmt->execute([$name]);
+        return $stmt->fetchColumn() ?: null;
+    }
+
+    /**
      * Récupère tous les enregistrements de la table.
      *
      * @return static[]

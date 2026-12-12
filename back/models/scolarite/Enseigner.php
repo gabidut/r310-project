@@ -18,8 +18,9 @@ class Enseigner extends Model
     public string $PER_ID;
     public string $TYP_COU_ID;
     public string $ANNEE;
-    public ?string $ENS_NB_HEURE_PREVU;
-    public ?string $NB_HEURE_EFFECTUE;
+    public string $SEM_ID;
+    public ?float $ENS_NB_HEURE_PREVU;
+    public ?float $NB_HEURE_EFFECTUE;
 
     /**
      * Instancie et hydrate le modèle à partir d'un tableau associatif.
@@ -33,18 +34,31 @@ class Enseigner extends Model
     }
 
     /**
-     * Recherche un enregistrement par sa clé composite (MAT_ID, PER_ID, TYP_COU_ID, ANNEE).
+     * Recherche un enregistrement par sa clé composite
+     * (MAT_ID, PER_ID, TYP_COU_ID, ANNEE, SEM_ID).
      *
-     * @param string $mat_id
-     * @param string $per_id
-     * @param string $typ_cou_id
-     * @param string $annee
+     * SEM_ID est optionnel pour rester compatible avec les appels existants :
+     * sans lui, la première affectation correspondante est renvoyée.
+     *
+     * @param string      $mat_id
+     * @param string      $per_id
+     * @param string      $typ_cou_id
+     * @param string      $annee
+     * @param string|null $sem_id
      * @return static|null
      */
-    public static function find(string $mat_id, string $per_id, string $typ_cou_id, string $annee): ?static
+    public static function find(string $mat_id, string $per_id, string $typ_cou_id, string $annee, ?string $sem_id = null): ?static
     {
-        $stmt = Database::getInstance()->prepare('SELECT * FROM ENSEIGNER WHERE MAT_ID = ? AND PER_ID = ? AND TYP_COU_ID = ? AND ANNEE = ? LIMIT 1');
-        $stmt->execute([$mat_id, $per_id, $typ_cou_id, $annee]);
+        $sql = 'SELECT * FROM ENSEIGNER WHERE MAT_ID = ? AND PER_ID = ? AND TYP_COU_ID = ? AND ANNEE = ?';
+        $params = [$mat_id, $per_id, $typ_cou_id, $annee];
+
+        if ($sem_id !== null) {
+            $sql .= ' AND SEM_ID = ?';
+            $params[] = $sem_id;
+        }
+
+        $stmt = Database::getInstance()->prepare($sql . ' LIMIT 1');
+        $stmt->execute($params);
         $row = $stmt->fetch();
 
         return $row ? (new static())->hydrate($row) : null;
@@ -89,6 +103,19 @@ class Enseigner extends Model
             return null;
         }
         return Enseignant::findById($this->PER_ID);
+    }
+
+    /**
+     * Navigue vers le semestre parent lié à cet enregistrement.
+     *
+     * @return Semestre|null
+     */
+    public function getSemestre(): ?Semestre
+    {
+        if (!isset($this->SEM_ID)) {
+            return null;
+        }
+        return Semestre::findById($this->SEM_ID);
     }
 
     /**
