@@ -1,6 +1,7 @@
 # -----------------------------------------------------------------------------
 #       002_cours_type
 # -----------------------------------------------------------------------------
+/*
 # Ajoute la nature de cours (CM / TD / TP) et l'annee (ANNEE au format YYYY-MM)
 # aux heures enseignees, puis elargit la cle primaire de ENSEIGNER en
 # consequence.
@@ -8,6 +9,7 @@
 # Cette migration est idempotente : elle peut etre rejouee sur une base deja
 # patchee a la main sans echouer (les ALTER sont conditionnes a l'existence
 # des colonnes / index / contraintes).
+*/
 # -----------------------------------------------------------------------------
 
 # -----------------------------------------------------------------------------

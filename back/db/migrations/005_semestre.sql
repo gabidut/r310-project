@@ -1,6 +1,7 @@
 # -----------------------------------------------------------------------------
 #       005_semestre
 # -----------------------------------------------------------------------------
+/*
 # Ajoute la notion de semestre d'enseignement.
 #
 # Un BUT se déroule sur 3 ans, soit 6 semestres (3 paires) :
@@ -20,6 +21,7 @@
 # sont rattachees au semestre 1 de leur annee.
 #
 # Cette migration est idempotente : elle peut etre rejouee sans echouer.
+*/
 # -----------------------------------------------------------------------------
 
 # -----------------------------------------------------------------------------

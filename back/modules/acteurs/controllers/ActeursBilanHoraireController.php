@@ -11,6 +11,19 @@ use modules\acteurs\resources\VacataireResource;
 use DateTimeImmutable;
 use Database;
 
+/**
+ * Contrôleur du bilan horaire des enseignants vacataires.
+ *
+ * Regroupe la consultation des vacataires, de leurs heures et des matières,
+ * l'ajout / suppression de lignes d'enseignement, la modification des heures
+ * mensuelles ainsi que l'export et l'envoi des classeurs XLSX.
+ *
+ * Toutes les actions sont réservées aux rôles admin (101), secrétaire (304)
+ * et représentant des vacataires (305).
+ *
+ * @author  joang
+ * @version 1.0
+ */
 class ActeursBilanHoraireController extends Controller
 {
     use RequiresRole;
@@ -23,11 +36,22 @@ class ActeursBilanHoraireController extends Controller
     private const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     private const MAX_WORKBOOK_BYTES = 25 * 1024 * 1024;
 
+    /**
+     * Initialise le contrôleur et fixe l'année universitaire courante.
+     *
+     * L'année universitaire démarre en septembre : de janvier à août, on
+     * conserve l'année de début (année civile précédente).
+     */
     public function __construct() {
         parent::__construct();
         $this->annee = (int) date('n') >= 9 ? (int) date('Y') : (int) date('Y') - 1;
     }
 
+    /**
+     * Renvoie la liste des enseignants vacataires.
+     *
+     * @return void
+     */
     public function getAllPers(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -36,6 +60,16 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['vacataires' => $rows]))->send(200);
     }
 
+    /**
+     * Formate les lignes ENSEIGNER d'un vacataire pour la réponse API.
+     *
+     * Chaque ligne reçoit le semestre, la ressource, la nature, le HETD, le
+     * total d'heures et le détail mensuel des dix mois de l'année universitaire.
+     *
+     * @param array<int, array<string, mixed>> $rows  Lignes brutes issues du modèle.
+     * @param string                           $id    Identifiant de la personne (PER_ID).
+     * @return array<int, array<string, mixed>> Lignes prêtes pour VacataireResource.
+     */
     private function rowsToLignes($rows, $id): array
     {
         $lignes = [];
@@ -54,6 +88,17 @@ class ActeursBilanHoraireController extends Controller
         return $lignes;
     }
 
+    /**
+     * Détermine le numéro de semestre (1 à 6) à partir des données reçues.
+     *
+     * Accepte un entier, une chaîne numérique ou la forme « S3 ». À défaut,
+     * retombe sur le mois fourni (ou le mois courant) : février à juin = S2,
+     * sinon S1.
+     *
+     * @param array<string, mixed> $inputs Données de la requête.
+     * @param int|null             $mois   Mois de référence (1 à 12), facultatif.
+     * @return int Numéro de semestre retenu.
+     */
     private function getSemestre(array $inputs, ?int $mois = null): int
     {
         $s = $inputs['semestre'] ?? null;
@@ -69,6 +114,16 @@ class ActeursBilanHoraireController extends Controller
         return ($mois >= 2 && $mois <= 6) ? 2 : 1;
     }
 
+    /**
+     * Décode et valide un classeur XLSX transmis en base64.
+     *
+     * Vérifie la présence de la pièce, sa taille (plafonnée) et sa signature
+     * ZIP (`PK\x03\x04`) propre au format XLSX.
+     *
+     * @param mixed  $b64   Contenu encodé en base64.
+     * @param string $label Libellé utilisé dans les messages d'erreur.
+     * @return string Contenu binaire du classeur.
+     */
     private function decodeWorkbook(mixed $b64, string $label): string
     {
         if (!is_string($b64) || $b64 === '') Resource::error("Pièce manquante : $label", 400);
@@ -82,6 +137,13 @@ class ActeursBilanHoraireController extends Controller
         return $bytes;
     }
 
+    /**
+     * Renvoie les lignes d'enseignement d'un vacataire.
+     *
+     * L'identifiant est attendu en paramètre de requête `id`.
+     *
+     * @return void
+     */
     public function getFromVac(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -94,6 +156,13 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(200);
     }
 
+    /**
+     * Renvoie tous les vacataires avec leurs lignes d'enseignement.
+     *
+     * Sert de source à l'export XLSX et à l'envoi des bilans par mail.
+     *
+     * @return void
+     */
     public function exportAll(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -111,6 +180,11 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['vacataires' => $vacs, 'lignes' => $lignesPerVac]))->send(200);
     }
 
+    /**
+     * Renvoie la liste des matières utilisables comme ressources.
+     *
+     * @return void
+     */
     public function getMaterials(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -123,6 +197,14 @@ class ActeursBilanHoraireController extends Controller
         ], $rows));
     }
 
+    /**
+     * Ajoute une ligne d'enseignement (ressource + nature) pour un vacataire.
+     *
+     * La ressource peut être désignée par son identifiant (MAT_ID) ou son nom
+     * (MAT_NOM). Refuse les doublons et renvoie les lignes à jour.
+     *
+     * @return void
+     */
     public function addLine(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -156,6 +238,14 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(201);
     }
 
+    /**
+     * Supprime une ligne d'enseignement d'un vacataire.
+     *
+     * La ligne est identifiée par la ressource, la nature et le semestre.
+     * Une erreur 400 est renvoyée si elle n'existe pas.
+     *
+     * @return void
+     */
     public function deleteLine(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -178,14 +268,20 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(200);
     }
 
+    /**
+     * Met à jour le nombre d'heures effectuées sur un mois donné.
+     *
+     * La période est attendue au format AAAA-MM et doit appartenir à l'année
+     * universitaire en cours ; juillet et août sont refusés.
+     *
+     * @return void
+     */
     public function updateHours(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
 
         $inputs = $this->getInput();
-
         if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource']) || empty($inputs['periode'])) Resource::error("Identifiant vacataire, resource, nature et période requis", 400);
-
         if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $inputs['periode'], $m)) Resource::error("Période invalide, format attendu AAAA-MM", 400);
     
         $value = $inputs['value'] ?? null;
@@ -207,6 +303,16 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(200);
     }
 
+    /**
+     * Envoie les bilans horaires du mois par e-mail.
+     *
+     * Reçoit les classeurs déjà générés par le front (classeur complet + un
+     * classeur par vacataire, encodés en base64), vérifie l'année universitaire
+     * et le mois, puis transmet un exemplaire au chef de département et à
+     * chaque vacataire concerné via SmtpClient.
+     *
+     * @return void
+     */
     public function sendAll(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
@@ -225,7 +331,6 @@ class ActeursBilanHoraireController extends Controller
 
         $moisFr = [1=>'Janvier',2=>'Février',3=>'Mars',4=>'Avril',5=>'Mai',6=>'Juin',
                     7=>'Juillet',8=>'Août',9=>'Septembre',10=>'Octobre',11=>'Novembre',12=>'Décembre'];
-
         $libelle = $moisFr[$mois] . ' ' . $anneeMois;
         $slug = sprintf('%04d-%02d', $anneeMois, $mois);
         $anneeUniv = $mois >= 9 ? $anneeMois : $anneeMois - 1;
@@ -319,17 +424,8 @@ class ActeursBilanHoraireController extends Controller
 
         if ($envoyes === 0) {
             /* On remonte le motif réel (SMTP, adresse…) au lieu d'un message muet. */
-            $details = array_map(
-                static fn(array $echec): string => trim(
-                    ($echec['id'] ?? '?') . ' : ' . ($echec['motif'] ?? 'motif inconnu')
-                ),
-                array_slice($echecs, 0, 2)
-            );
-
-            Resource::error(
-                "Aucun bilan n'a pu être envoyé — " . implode(' | ', $details),
-                502
-            );
+            $details = array_map(static fn(array $echec): string => trim(($echec['id'] ?? '?') . ' : ' . ($echec['motif'] ?? 'motif inconnu')), array_slice($echecs, 0, 2));
+            Resource::error("Aucun bilan n'a pu être envoyé — " . implode(' | ', $details), 502);
         }
 
         Resource::success(200, ['envoyes' => $envoyes, 'echecs' => $echecs]);

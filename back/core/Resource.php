@@ -10,6 +10,7 @@ namespace core;
  * l'envoi des réponses HTTP JSON (élément unique, collection ou erreur).
  *
  * @author  Noah Quaghebeur
+ * @author  joang
  * @version 1.2
  */
 abstract class Resource

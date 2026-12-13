@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Manifeste des routes du module Acteurs.
+ *
+ * Chaque entrée associe une méthode HTTP, un chemin et l'action du contrôleur
+ * correspondante. Les routes « Roles et Permissions » sont réservées au rôle
+ * administrateur (101) ; celles du bilan horaire aux rôles 101, 304 et 305.
+ * Ce contrôle est effectué par le contrôleur (trait RequiresRole), pas ici.
+ *
+ * @author  joang
+ * @version 1.0
+ */
+
 return [
     'routes' => [
         // Roles et Permissions

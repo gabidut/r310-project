@@ -1,7 +1,15 @@
 import Route from "../../router/route.js"
 import Module from "../module.js";
 
+/**
+ * Module « Acteurs ».
+ *
+ * Déclare les vues Rôles & Permissions et Bilan Horaire ainsi que les rôles
+ * autorisés à y accéder. Le contrôle effectif reste assuré par le back et par
+ * guardViewAccess dans chaque script de vue.
+ */
 export default class ModuleActeurs extends Module {
+    /** Enregistre les routes du module. */
     constructor() {
         super("ActeursModule");
         this.routes = [

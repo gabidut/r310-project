@@ -34,16 +34,19 @@ export const MONTHS = [
 const MONTH_HEADERS = ['Sept.', 'Oct.', 'Nov.', 'Déc.', 'Janv.', 'Fév.', 'Mars', 'Avril', 'Mai', 'Juin']
 const NATURES = ['CM', 'TD', 'TP']
 
+/** Convertit une valeur en texte (chaîne vide si absente). */
 function text(value) {
     if (value === null || value === undefined) return ''
     return String(value)
 }
 
+/** Convertit une valeur en nombre fini (0 par défaut). */
 function number(value) {
     const result = Number(value)
     return Number.isFinite(result) ? result : 0
 }
 
+/** Normalise une nature de cours (CM, TD, TP) ; chaîne vide si inconnue. */
 function nature(value) {
     const normalized = text(value).trim().toUpperCase()
     return NATURES.includes(normalized) ? normalized : ''
@@ -55,6 +58,7 @@ function semestre(value) {
     return Number.isInteger(num) && num >= 1 && num <= 6 ? num : text(value)
 }
 
+/** Normalise le détail mensuel en dix nombres (septembre à juin). */
 function payments(value) {
     if (Array.isArray(value)) {
         return MONTHS.map((_, index) => number(value[index]))
@@ -67,6 +71,7 @@ function payments(value) {
     return MONTHS.map(() => 0)
 }
 
+/** Normalise une ligne d'enseignement (clés en minuscules ou majuscules). */
 function normalizeLine(line) {
     return {
         ressource: text(line.ressource ?? line.RESSOURCE ?? line.matiere ?? line.MATIERE),
@@ -78,6 +83,7 @@ function normalizeLine(line) {
     }
 }
 
+/** Normalise un vacataire et ses lignes. */
 function normalizeVacataire(vacataire) {
     const lines = vacataire.lignes ?? vacataire.LIGNES ?? vacataire.enseignements ?? []
 
@@ -89,6 +95,14 @@ function normalizeVacataire(vacataire) {
     }
 }
 
+/**
+ * Normalise la réponse de l'API en tableau de vacataires.
+ *
+ * Accepte un tableau direct ou un objet `{ vacataires }` / `{ data }`.
+ *
+ * @param {Array|object} data Réponse brute de `exportall`.
+ * @returns {Array} Vacataires normalisés.
+ */
 export function normalizeVacataires(data) {
     const list = Array.isArray(data)
         ? data
@@ -101,16 +115,19 @@ export function normalizeVacataires(data) {
     return list.map(normalizeVacataire)
 }
 
+/** Compare deux valeurs en français, sans tenir compte de la casse. */
 function compare(left, right) {
     return String(left).localeCompare(String(right), 'fr', { sensitivity: 'base' })
 }
 
+/** Trie les vacataires par nom puis par prénom. */
 function sortVacataires(vacataires) {
     return [...vacataires].sort((left, right) =>
         compare(left.nom, right.nom) || compare(left.prenom, right.prenom)
     )
 }
 
+/** Trie les lignes par semestre, ressource puis nature. */
 function sortLines(lines) {
     return [...lines].sort((left, right) =>
         compare(left.semestre, right.semestre)
@@ -119,6 +136,7 @@ function sortLines(lines) {
     )
 }
 
+/** Agrège les heures d'un mois par ressource (CM / TD / TP et total). */
 function monthlyRows(lines, monthIndex) {
     const rows = new Map()
 
@@ -140,6 +158,12 @@ function monthlyRows(lines, monthIndex) {
         .sort((left, right) => compare(left.ressource, right.ressource))
 }
 
+/**
+ * Construit la feuille « Annuel » (une ligne par enseignement).
+ *
+ * @param {Array} vacataires Vacataires normalisés.
+ * @returns {Array} Feuilles prêtes pour buildXlsx.
+ */
 export function buildAnnualSheets(vacataires) {
     const rows = []
 
@@ -174,6 +198,12 @@ export function buildAnnualSheets(vacataires) {
     }]
 }
 
+/**
+ * Construit une feuille par mois (septembre à juin).
+ *
+ * @param {Array} vacataires Vacataires normalisés.
+ * @returns {Array} Feuilles mensuelles prêtes pour buildXlsx.
+ */
 export function buildMonthlySheets(vacataires) {
     const sorted = sortVacataires(vacataires)
 
@@ -210,6 +240,12 @@ export function buildMonthlySheets(vacataires) {
     })
 }
 
+/**
+ * Assemble toutes les feuilles du classeur d'export.
+ *
+ * @param {Array} vacataires Vacataires normalisés.
+ * @returns {Array} Feuille annuelle suivie des feuilles mensuelles.
+ */
 export function buildWorkbookSheets(vacataires) {
     return [
         ...buildAnnualSheets(vacataires),

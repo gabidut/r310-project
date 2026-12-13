@@ -5,6 +5,17 @@ import { buildWorkbookSheets, normalizeVacataires } from "./exportWorkbook.js"
 
 await guardViewAccess(['101', '304', '305'])
 
+/**
+ * Vue « Bilan horaire des vacataires ».
+ *
+ * Deux modes d'affichage : annuel (une ligne par ressource / nature / semestre,
+ * heures réparties sur les dix mois) et mensuel (heures CM / TD / TP du mois).
+ * Permet d'ajouter ou de supprimer des lignes, de saisir les heures au clic,
+ * d'exporter le bilan en XLSX et de l'envoyer par mail.
+ *
+ * Accès : admin (101), secrétaire (304), représentant des vacataires (305).
+ */
+
 const BilanContainer = document.querySelector('#Bilan-container')
 
 const select_pers = document.querySelector('.select_pers')
@@ -13,6 +24,7 @@ const selecter = document.querySelector('.selecter')
 const temp_text = document.querySelector('.temporal-text')
 const year = (new Date()).getFullYear()
 
+/** Année de début de l'année universitaire (septembre à août). */
 function academicStartYear() {
     return (new Date()).getMonth() + 1 >= 9 ? year : year - 1
 }
@@ -40,6 +52,11 @@ let datas = []
 let materials = []
 let materialsLoaded = false
 
+/**
+ * Charge la liste des matières proposées par le back (une seule fois).
+ *
+ * @returns {Promise<Array>} Matières disponibles.
+ */
 async function loadMaterials() {
     if (materialsLoaded) return materials
 
@@ -123,6 +140,7 @@ select_pers.addEventListener('pointerdown', () => {
     click = true
 })
 
+/** Ouvre ou referme la liste de sélection des vacataires. */
 function openSelecter() {
     selecter.style.display = opened ? "none" : "block"
     if (!opened) {
@@ -131,6 +149,7 @@ function openSelecter() {
     }
 }
 
+/** Applique le mode d'affichage courant (annuel ou mensuel) et redessine. */
 function setFormat() {
     if (format === 'annuel') {
         ps[0].style.backgroundColor = '#00000050'
@@ -152,6 +171,7 @@ function setFormat() {
     if (current_vac) renderTable()
 }
 
+/** Charge les lignes d'enseignement du vacataire sélectionné. */
 async function loadDatas() {
     if (!current_vac) return
 
@@ -162,6 +182,7 @@ async function loadDatas() {
     if (!error && Array.isArray(data)) datas = data
 }
 
+/** Redessine le tableau selon le mode d'affichage courant. */
 function renderTable() {
     if (format === 'annuel') renderAnnualTable(datas)
     else renderMonthlyTable(datas)
@@ -169,6 +190,7 @@ function renderTable() {
 
 const NATURES = ['CM', 'TD', 'TP']
 
+/** Normalise la nature de cours (CM, TD, TP) ; renvoie null si inconnue. */
 function normalizeNature(value) {
     const nature = String(value ?? '').trim().toUpperCase()
     return NATURES.includes(nature) ? nature : null
@@ -188,6 +210,7 @@ function semestreMonths(value) {
     return semestre % 2 === 0 ? [5, 6, 7, 8, 9] : [0, 1, 2, 3, 4]
 }
 
+/** Indique si un mois (0 = septembre) appartient au semestre donné. */
 function isMonthInSemestre(value, month) {
     const months = semestreMonths(value)
     return months === null || months.includes(month)
@@ -198,6 +221,7 @@ function setDatas(lines) {
     if (Array.isArray(lines)) datas = lines
 }
 
+/** Semestre d'un mois (0 = septembre) : S1 de septembre à janvier, S2 ensuite. */
 function semestreFromMonth(month) {
     return month <= 4 ? 1 : 2
 }
@@ -218,6 +242,7 @@ function semestreForMonth(ressource, nature, month) {
     return normalizeSemestre(line?.semestre) ?? semestreFromMonth(month)
 }
 
+/** Convertit une valeur en nombre fini (0 par défaut). */
 function toNumber(value) {
     const result = Number(value)
     return Number.isFinite(result) ? result : 0
@@ -228,6 +253,7 @@ function formatHours(value) {
     return String(Math.round(toNumber(value) * 100) / 100)
 }
 
+/** Normalise les paiements sur dix mois (septembre à juin). */
 function normalizePaiements(value) {
     const source = Array.isArray(value) ? value : []
     return Array.from({ length: 10 }, (_, index) => toNumber(source[index]))
@@ -252,6 +278,17 @@ function lineKey(entry) {
     return `${entry.ressource}|${String(entry.nature ?? '').toUpperCase()}|${normalizeSemestre(entry.semestre)}`
 }
 
+/**
+ * Ajoute une ligne d'enseignement pour le vacataire courant.
+ *
+ * Les arguments peuvent être fournis dans n'importe quel ordre : si la nature
+ * est saisie à la place de la ressource (ou inversement), les deux sont
+ * permutés. Le back renvoie les lignes à jour et la ligne créée est retournée.
+ *
+ * @param {string} resource Identifiant ou nom de la ressource.
+ * @param {string} type     Nature du cours (CM, TD, TP).
+ * @returns {Promise<object|null>} Ligne ajoutée, ou null en cas d'échec.
+ */
 async function addLine(resource, type) {
     let code = String(resource ?? '').trim()
     let nature = normalizeNature(type)
@@ -367,6 +404,7 @@ function bindAddLine() {
     })
 }
 
+/** Clé AAAA-MM du mois correspondant à un index (0 = septembre). */
 function monthKey(index) {
     const start = academicStartYear()
     const month = index < 4 ? 9 + index : index - 3
@@ -374,6 +412,7 @@ function monthKey(index) {
     return `${monthYear}-${String(month).padStart(2, '0')}`
 }
 
+/** Lit une saisie d'heures ; renvoie null si la valeur est invalide. */
 function parseHours(text) {
     const raw = String(text ?? '').replace(/\s+/g, '').replace(',', '.')
     if (raw === '') return 0
@@ -381,6 +420,16 @@ function parseHours(text) {
     return Number(raw)
 }
 
+/**
+ * Enregistre un nombre d'heures pour un mois donné.
+ *
+ * @param {string} ressource Ressource de la ligne.
+ * @param {string} nature    Nature du cours (CM, TD, TP).
+ * @param {number} month     Index du mois (0 = septembre).
+ * @param {number} value     Nombre d'heures saisi.
+ * @param {number} semestre  Semestre de la ligne.
+ * @returns {Promise<Array|boolean|null>} Lignes à jour, true, ou null en cas d'échec.
+ */
 async function persistHours(ressource, nature, month, value, semestre) {
     if (!current_vac) return null
 
@@ -404,6 +453,7 @@ async function persistHours(ressource, nature, month, value, semestre) {
     return data ?? true
 }
 
+/** Quitte le mode édition de toutes les lignes sauf `except`. */
 function deactivateRows(except) {
     array.querySelectorAll('.line.editing').forEach(line => {
         if (line === except) return
@@ -418,6 +468,19 @@ function deactivateRows(except) {
     })
 }
 
+/**
+ * Rend une ligne éditable au clic et gère la saisie des cellules.
+ *
+ * Active `contenteditable` sur les cellules fournies, valide la saisie au
+ * blur (Entrée valide, Échap annule) puis enregistre la valeur via
+ * `persistHours`. Les callbacks `identify`, `commit` et `onActivate`
+ * permettent d'adapter le comportement au mode annuel ou mensuel.
+ *
+ * @param {HTMLElement}          line   Ligne concernée.
+ * @param {Iterable<HTMLElement>} cells Cellules éditables.
+ * @param {{identify: Function, commit: Function, onActivate?: Function}} hooks Callbacks.
+ * @returns {void}
+ */
 function enableCellEditing(line, cells, { identify, commit, onActivate }) {
     const editable = Array.from(cells)
 
@@ -485,6 +548,14 @@ function enableCellEditing(line, cells, { identify, commit, onActivate }) {
     })
 }
 
+/**
+ * Supprime une ou plusieurs lignes d'enseignement après confirmation.
+ *
+ * @param {Array<{resource: string, type: string, semestre?: number}>} targets Lignes à supprimer.
+ * @param {string} [label]  Libellé affiché dans la confirmation.
+ * @param {Function} [remove] Nettoyage local à exécuter après suppression.
+ * @returns {Promise<void>}
+ */
 async function deleteRow(targets, label, remove) {
     if (!current_vac) {
         window.alert("Sélectionnez d'abord un vacataire.")
@@ -528,6 +599,7 @@ async function deleteRow(targets, label, remove) {
     renderTable()
 }
 
+/** Déplie ou replie une ligne mensuelle. */
 function setMonthlyExpanded(line, expanded) {
     line.dataset.expanded = expanded ? 'true' : 'false'
 
@@ -539,6 +611,7 @@ function setMonthlyExpanded(line, expanded) {
     }
 }
 
+/** Retourne (en la créant au besoin) la ligne de données correspondante. */
 function ensureEntry(ressource, nature, semestre) {
     let entry = datas.find(data =>
         data.ressource === ressource
@@ -563,12 +636,14 @@ function ensureEntry(ressource, nature, semestre) {
     return entry
 }
 
+/** Retire de `datas` toutes les entrées satisfaisant le prédicat. */
 function removeEntries(predicate) {
     for (let i = datas.length - 1; i >= 0; i--) {
         if (predicate(datas[i])) datas.splice(i, 1)
     }
 }
 
+/** Recalcule le total d'une ligne mensuelle puis le total général. */
 function updateMonthlyTotal(line) {
     const totalCell = line.querySelector('[data-label="TOTAL"]')
     if (!totalCell) return
@@ -610,6 +685,7 @@ function refreshMonthlyTotals() {
     }
 }
 
+/** Met à jour la ligne de total annuel (HETD et heures brutes). */
 function refreshAnnualTotals() {
     const totals = annualTotals(datas)
     const totalLine = array.querySelector('.total-line')
@@ -622,6 +698,7 @@ function refreshAnnualTotals() {
     if (totalCell) totalCell.textContent = formatHours(totals.brutes)
 }
 
+/** Construit le tableau annuel (lignes, totaux et formulaire d'ajout). */
 function renderAnnualTable(datas) {
     array.classList.remove('view-monthly')
     array.innerHTML = `
@@ -748,6 +825,7 @@ function renderAnnualTable(datas) {
     bindAddLine()
 }
 
+/** Construit le tableau mensuel (lignes CM / TD / TP et total). */
 function renderMonthlyTable(datas) {
     array.classList.add('view-monthly')
     array.innerHTML = `
@@ -869,6 +947,7 @@ function renderMonthlyTable(datas) {
     bindAddLine()
 }
 
+/** Agrège les lignes par ressource pour le mois courant. */
 function getMonthlyRows(datas) {
     const rows = new Map()
 
@@ -894,6 +973,7 @@ function getMonthlyRows(datas) {
     return Array.from(rows.values())
 }
 
+/** Vide l'échéancier mensuel. */
 function clearEcheancier() {
     Array.from(chrono_line.parentNode.children).forEach(child => {
         if (child !== chrono_line) chrono_line.parentNode.removeChild(child)
@@ -902,6 +982,7 @@ function clearEcheancier() {
     chrono_line.style.display = "none"
 }
 
+/** Construit l'échéancier (pastilles de septembre à juin). */
 function setEcheancier() {
     clearEcheancier()
     chrono_line.style.display = "flex"
@@ -947,6 +1028,7 @@ ps.forEach(p => {
 const downloadBtn = document.querySelector('.download-btn')
 const sendBtn = document.querySelector('.send-btn')
 
+/** Libellé de l'année universitaire, par exemple « 2026-2027 ». */
 function academicYearLabel() {
     const start = academicStartYear()
     return `${start}-${start + 1}`
@@ -966,11 +1048,17 @@ function bilanMonth(date = new Date()) {
     return { month: ref.getMonth() + 1, annee: ref.getFullYear() }
 }
 
+/** Libellé du mois du bilan, par exemple « Novembre 2026 ». */
 function bilanMonthLabel(date = new Date()) {
     const { month, annee } = bilanMonth(date)
     return `${MOIS_FR[month - 1]} ${annee}`
 }
 
+/**
+ * Récupère tous les vacataires et leurs lignes pour l'export.
+ *
+ * @returns {Promise<Array|null>} Vacataires normalisés, ou null en cas d'erreur.
+ */
 async function fetchAllVacataires() {
     const { data, error, errorMessage } = await apiHelper.safe(() =>
         apiHelper.get('acteurs/bilanhoraire/exportall')
@@ -984,6 +1072,13 @@ async function fetchAllVacataires() {
     return normalizeVacataires(data)
 }
 
+/**
+ * Propose le téléchargement d'un fichier binaire.
+ *
+ * @param {Uint8Array} bytes    Contenu du fichier.
+ * @param {string}     filename Nom proposé au téléchargement.
+ * @returns {void}
+ */
 function downloadBytes(bytes, filename) {
     const blob = new Blob([bytes], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1014,6 +1109,7 @@ function bytesToBase64(bytes) {
 
 downloadBtn.addEventListener('pointerup', event => event.stopPropagation())
 
+/* Génère le classeur complet et déclenche le téléchargement. */
 downloadBtn.addEventListener('click', async () => {
     if (downloadBtn.disabled) return
     downloadBtn.disabled = true
@@ -1053,6 +1149,8 @@ downloadBtn.addEventListener('click', async () => {
 
 sendBtn.addEventListener('pointerup', event => event.stopPropagation())
 
+/* Prépare un classeur global et un classeur par vacataire, puis délègue
+   l'envoi au back (résolution des adresses et SMTP). */
 sendBtn.addEventListener('click', async () => {
     if (sendBtn.disabled) return
 

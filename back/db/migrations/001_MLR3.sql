@@ -1,4 +1,22 @@
 # -----------------------------------------------------------------------------
+#       001_MLR3
+# -----------------------------------------------------------------------------
+/*
+# Jeu de donnees initial du projet R310 : creation du schema (tables, cles,
+# index) et insertion des donnees de reference (roles, personnes, matieres,
+# promotions, groupes, entreprises...).
+#
+# Les identifiants de promotion suivent l'annee d'etude (4 = 2026-2027,
+# 5 = 2027-2028, 6 = 2028-2029) et les heures enseignees portent l'annee au
+# format AAAA-MM.
+#
+# Les tables sont creees avec IF NOT EXISTS et les donnees inserees avec
+# INSERT IGNORE ; les ALTER TABLE en fin de fichier ne sont en revanche pas
+# rejouables tels quels sur une base deja migree.
+*/
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
 #       TABLE : TD_CHECKLIST
 # -----------------------------------------------------------------------------
 

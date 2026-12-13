@@ -32,6 +32,7 @@ const CRC_TABLE = (() => {
     return table
 })()
 
+/** Calcule le CRC-32 d'un tableau d'octets (requis par le format ZIP). */
 function crc32(bytes) {
     let crc = 0xffffffff
 
@@ -42,6 +43,7 @@ function crc32(bytes) {
     return (crc ^ 0xffffffff) >>> 0
 }
 
+/** Concatène plusieurs tableaux d'octets en un seul. */
 function concat(chunks) {
     const size = chunks.reduce((total, chunk) => total + chunk.length, 0)
     const result = new Uint8Array(size)
@@ -55,6 +57,15 @@ function concat(chunks) {
     return result
 }
 
+/**
+ * Assemble les fichiers fournis en une archive ZIP non compressée.
+ *
+ * Écrit les en-têtes locaux, le répertoire central et l'enregistrement de fin
+ * conformément au format ZIP.
+ *
+ * @param {Array<{name: string, data: Uint8Array}>} files Fichiers à inclure.
+ * @returns {Uint8Array} Archive ZIP.
+ */
 function zip(files) {
     const parts = []
     const central = []
@@ -129,6 +140,7 @@ function zip(files) {
     return concat([...parts, ...central, end])
 }
 
+/** Échappe les caractères réservés XML (et retire les caractères interdits). */
 function escapeXml(value) {
     return String(value)
         .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
@@ -139,6 +151,7 @@ function escapeXml(value) {
         .replace(/'/g, '&apos;')
 }
 
+/** Convertit un index de colonne (0-based) en lettre Excel (A, B, ..., AA). */
 function columnName(index) {
     let name = ''
     let value = index + 1
@@ -152,6 +165,14 @@ function columnName(index) {
     return name
 }
 
+/**
+ * Produit un nom de feuille valide et unique (31 caractères maximum).
+ *
+ * @param {string} raw    Nom demandé.
+ * @param {number} index  Index de la feuille.
+ * @param {Set<string>} taken Noms déjà utilisés (minuscules).
+ * @returns {string}
+ */
 function sheetName(raw, index, taken) {
     let name = String(raw ?? `Feuille ${index + 1}`)
         .replace(/[[\]:*?/\\]/g, ' ')
@@ -169,6 +190,7 @@ function sheetName(raw, index, taken) {
     return candidate
 }
 
+/** Sérialise une cellule (nombre ou texte) en XML. */
 function cellXml(value, reference, style) {
     if (value === null || value === undefined || value === '') return ''
 
@@ -179,6 +201,7 @@ function cellXml(value, reference, style) {
     return `<c r="${reference}"${style} t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`
 }
 
+/** Génère le XML d'une feuille (en-tête figé, largeurs de colonnes, lignes). */
 function sheetXml(sheet) {
     const headers = sheet.columns.map(column => column.header)
     const rows = [headers, ...sheet.rows]
@@ -206,6 +229,7 @@ function sheetXml(sheet) {
         + '</worksheet>'
 }
 
+/** Génère la feuille de styles (police normale et en-tête en gras). */
 function buildStyles() {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -226,6 +250,7 @@ function buildStyles() {
         + '</styleSheet>'
 }
 
+/** Génère le manifeste des types de contenu du classeur. */
 function buildContentTypes(sheets) {
     const overrides = sheets.map((sheet, index) =>
         `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" `
@@ -244,6 +269,7 @@ function buildContentTypes(sheets) {
         + '</Types>'
 }
 
+/** Génère les relations racine du paquet OOXML. */
 function buildRootRels() {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
@@ -253,6 +279,7 @@ function buildRootRels() {
         + '</Relationships>'
 }
 
+/** Génère le classeur (liste des feuilles). */
 function buildWorkbook(sheets) {
     const entries = sheets.map((sheet, index) =>
         `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`
@@ -265,6 +292,7 @@ function buildWorkbook(sheets) {
         + '</workbook>'
 }
 
+/** Génère les relations entre le classeur, ses feuilles et les styles. */
 function buildWorkbookRels(sheets) {
     const entries = sheets.map((sheet, index) =>
         `<Relationship Id="rId${index + 1}" `
@@ -281,6 +309,13 @@ function buildWorkbookRels(sheets) {
         + '</Relationships>'
 }
 
+/**
+ * Génère un classeur XLSX complet à partir d'une description de feuilles.
+ *
+ * @param {Array<{name: string, columns: Array<{header: string, width?: number}>, rows: Array<Array>}>} sheets Feuilles à écrire.
+ * @returns {Uint8Array} Contenu binaire du fichier .xlsx.
+ * @throws {Error} Si aucune feuille n'est fournie.
+ */
 export function buildXlsx(sheets) {
     if (!Array.isArray(sheets) || sheets.length === 0) {
         throw new Error('Aucune feuille à exporter.')

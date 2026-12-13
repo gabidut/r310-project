@@ -220,7 +220,6 @@ button {
 }
 
 .line:not(.legend) > p:not(.suppr, :last-child) {
-    /* trait dessiné sans bordure : aucune largeur ajoutée, colonnes alignées avec l'en-tête */
     border-right: none;
     box-shadow: inset -1px 0 0 rgb(58, 209, 159);
 }
@@ -348,7 +347,6 @@ button {
     display: flex;
 }
 
-/* En-tête et lignes partagent les mêmes paddings : les colonnes restent alignées. */
 .line.legend.monthly > p:first-child,
 .line.monthly > .ressource {
     flex: 2;
@@ -361,7 +359,7 @@ button {
 
 .line.monthly > .ressource {
     text-align: left;
-    text-indent: 28px; /* décale le nom sans élargir la colonne (l'X reste à gauche) */
+    text-indent: 28px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -539,7 +537,6 @@ button {
         font-weight: bold;
     }
 
-    /* La ligne de total reste toujours dépliée. */
     .line.monthly.total-line > [data-label] {
         display: grid;
         grid-column: 1 / -1;

@@ -11,6 +11,7 @@ use models\communication\PieceJointe;
  *
  *
  * @author  gabidut
+ * @author  joang
  * @version 1.0
  */
 class SmtpClient
@@ -741,6 +742,8 @@ class SmtpClient
                 ? '=?UTF-8?B?' . base64_encode($cleanAttachmentName) . '?='
                 : addcslashes($cleanAttachmentName, '"\\');
 
+            /* Découpage base64 en lignes de 76 caractères (RFC 2045) puis
+               assemblage de la partie MIME de la pièce jointe. */
             $encoded = base64_encode($attachment['content']);
             $encoded = chunk_split($encoded, 76, "\r\n");
             $encoded = rtrim($encoded, "\r\n");

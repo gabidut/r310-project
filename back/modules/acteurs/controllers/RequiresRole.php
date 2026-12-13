@@ -10,7 +10,7 @@ use core\Resource;
  * Vérifie qu'un utilisateur authentifié possède au moins un des rôles autorisés.
  * À appeler au début de chaque action exposée par une route protégée.
  *
- * @author  Noah Quaghebeur
+ * @author  joang
  * @version 1.0
  */
 trait RequiresRole
@@ -26,17 +26,13 @@ trait RequiresRole
     {
         $user = $this->session->getUser();
 
-        if ($user === null) {
-            Resource::error('Authentification requise', 401);
-        }
+        if ($user === null) Resource::error('Authentification requise', 401);
 
         $rolesUtilisateur = array_map(
             static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''),
             $user->getRoles()
         );
 
-        if (array_intersect($roleIds, $rolesUtilisateur) === []) {
-            Resource::error('Accès refusé', 403);
-        }
+        if (array_intersect($roleIds, $rolesUtilisateur) === []) Resource::error('Accès refusé', 403);
     }
 }

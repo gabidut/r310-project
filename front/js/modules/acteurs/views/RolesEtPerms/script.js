@@ -3,6 +3,14 @@ import { guardViewAccess } from "../../access.js"
 
 await guardViewAccess(['101'])
 
+/**
+ * Vue « Rôles et permissions ».
+ *
+ * Affiche les rôles existants, la liste des utilisateurs avec leurs rôles et
+ * le formulaire de création. Permet d'assigner ou de retirer un rôle et de
+ * supprimer un utilisateur. Accès réservé au rôle administrateur (101).
+ */
+
 const body = document.body
 
 const rolesListContainer = document.querySelector('#Roles-container div.array')
@@ -13,6 +21,7 @@ const createUserBtn = createUserForm.querySelector('button[type="submit"]')
 
 const usersListContainer = document.querySelector('#Assign-container div.array')
 
+/** Échappe les caractères HTML avant insertion dans le DOM. */
 function escapeHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -21,12 +30,19 @@ function escapeHtml(value) {
         .replace(/"/g, '&quot;')
 }
 
+/** Transforme un libellé en nom de classe CSS (minuscules, sans accents). */
 const slugify = (s) => String(s ?? '').normalize('NFD')
                         .replace(/[\u0300-\u036f]/g, '')
                         .toLowerCase()
                         .replace(/[^a-z0-9]+/g, '-')
                         .replace(/^-|-$/g, '')
 
+/**
+ * Trie les blocs `.role` d'un conteneur par libellé (ordre alphabétique français).
+ *
+ * @param {Element} parent Conteneur des rôles.
+ * @returns {void}
+ */
 function sortRoles(parent) {
     const roles = Array.from(parent.querySelectorAll('.role'))
     roles.sort((a, b) => {
@@ -68,6 +84,12 @@ const defaultRoleId = roles_that_exist.find(role => String(role.id) === '601')
 
 if (defaultRoleId !== '') roleSelect.value = defaultRoleId
 
+/**
+ * Construit le bloc d'un rôle assigné (libellé + bouton de retrait).
+ *
+ * @param {{id: string|number, libelle: string}} role Rôle à afficher.
+ * @returns {HTMLDivElement}
+ */
 function createAssignRole(role) {
     const r = document.createElement('div')
     r.classList.add('role', slugify(role.libelle))
@@ -81,6 +103,16 @@ function createAssignRole(role) {
 
 const selecter = document.querySelector('#Assign-container div.selecter')
 
+/**
+ * Construit la ligne d'un utilisateur et câble ses actions.
+ *
+ * La ligne affiche le nom complet, ses rôles et un bouton d'ajout de rôle.
+ * Elle gère la suppression de l'utilisateur, l'ouverture du sélecteur de rôles
+ * disponibles, l'assignation et le retrait de rôle.
+ *
+ * @param {{id: string, nom: string, prenom: string, roles?: Array}} data Utilisateur.
+ * @returns {HTMLDivElement}
+ */
 function createUserLine(data) {
     const line = document.createElement('div')
     line.className = 'line'
@@ -230,6 +262,8 @@ function sortUserLines(container) {
 
 sortUserLines(usersListContainer)
 
+/* Création d'un utilisateur : validation locale, appel API puis insertion
+   triée de la ligne renvoyée (surlignage temporaire). */
 createUserForm.addEventListener('submit', async (event) => {
     event.preventDefault()
     if (createUserBtn.disabled) return

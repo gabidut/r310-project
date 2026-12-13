@@ -6,6 +6,16 @@ use core\Model;
 use models\acteurs\Role;
 use DataBase;
 
+/**
+ * Modèle de la gestion des utilisateurs, rôles et permissions.
+ *
+ * Centralise les accès SQL liés aux comptes : lecture des rôles, création et
+ * suppression d'une personne, génération d'identifiants et gestion de la table
+ * d'attribution TD_ATTRIBUE.
+ *
+ * @author  joang
+ * @version 1.0
+ */
 class ActeursRolesPermsModel extends Model
 {
     /**
@@ -59,6 +69,12 @@ class ActeursRolesPermsModel extends Model
         'td_evenement', 'td_compte_rendu', 'td_attribue',
     ];
 
+    /**
+     * Renvoie les rôles qu'une personne ne possède pas encore.
+     *
+     * @param string $id Identifiant de la personne (PER_ID).
+     * @return array<int, Role> Rôles disponibles.
+     */
     public function getUnassignedRoles($id): array
     {
         $stmt = DataBase::getInstance()->prepare('SELECT * FROM TD_ROLE WHERE ROL_ID NOT IN (
@@ -92,6 +108,12 @@ class ActeursRolesPermsModel extends Model
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Indique si une personne existe déjà.
+     *
+     * @param string $id Identifiant de la personne (PER_ID).
+     * @return bool
+     */
     public function userExists(string $id): bool
     {
         $stmt = DataBase::getInstance()->prepare(
@@ -212,19 +234,38 @@ class ActeursRolesPermsModel extends Model
         return $deleted;
     }
 
+    /**
+     * Attribue un rôle à une personne (insertion dans TD_ATTRIBUE).
+     *
+     * @param string $per_id  Identifiant de la personne.
+     * @param string $role_id Identifiant du rôle.
+     * @return void
+     */
     public function addRole($per_id, $role_id): void
     {
         $stmt = DataBase::getInstance()->prepare('INSERT INTO TD_ATTRIBUE(PER_ID, ROL_ID) VALUES (?, ?)');
         $stmt->execute([$per_id, $role_id]);
     }
 
+    /**
+     * Retire un rôle à une personne (suppression dans TD_ATTRIBUE).
+     *
+     * @param string $per_id  Identifiant de la personne.
+     * @param string $role_id Identifiant du rôle.
+     * @return void
+     */
     public function removeRole($per_id, $role_id): void
     {
         $stmt = DataBase::getInstance()->prepare('DELETE FROM TD_ATTRIBUE WHERE PER_ID = ? AND ROL_ID = ?');
         $stmt->execute([$per_id, $role_id]);
     }
 
-    /** Vérifie l'existence d'une table (toutes les migrations ne créent pas les mêmes tables). */
+    /**
+     * Vérifie l'existence d'une table (toutes les migrations ne créent pas les mêmes tables).
+     *
+     * @param string $table Nom de la table.
+     * @return bool
+     */
     private function tableExists(string $table): bool
     {
         $stmt = DataBase::getInstance()->prepare(

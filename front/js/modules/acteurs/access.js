@@ -18,10 +18,18 @@ function halt() {
     return new Promise(() => {})
 }
 
+/** Élément racine dans lequel le message de refus est affiché. */
 function container() {
     return document.getElementById('app') ?? document.body
 }
 
+/**
+ * Affiche un message plein écran avec un lien de retour à l'accueil.
+ *
+ * @param {string} titre Titre du message (ex. « Accès refusé »).
+ * @param {string} texte Explication affichée sous le titre.
+ * @returns {void}
+ */
 function renderMessage(titre, texte) {
     container().innerHTML = `
         <div style="max-width: 640px; margin: 64px auto; padding: 0 20px; text-align: center;">
@@ -34,6 +42,14 @@ function renderMessage(titre, texte) {
     `
 }
 
+/**
+ * Redirige vers la page de connexion.
+ *
+ * Utilise le routeur applicatif lorsqu'il est disponible, sinon retombe sur
+ * une navigation classique.
+ *
+ * @returns {Promise<void>}
+ */
 async function redirectToLogin() {
     if (typeof window.router?.navigateTo === 'function') {
         await window.router.navigateTo('/login')

@@ -10,6 +10,7 @@ namespace core;
  *
  * @author  Noah Quaghebeur
  * @author  gabidut
+ * @author  joang
  * @version 1.1
  * @see SessionManager
  * @see CookieManager
