@@ -1,4 +1,7 @@
 import apiHelper from "../../../../api/index.js"
+import { guardViewAccess } from "../../access.js"
+
+await guardViewAccess(['101'])
 
 const body = document.body
 

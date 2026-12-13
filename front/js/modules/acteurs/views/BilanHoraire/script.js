@@ -1,6 +1,9 @@
 import apiHelper from "../../../../api/index.js"
+import { guardViewAccess } from "../../access.js"
 import { buildXlsx } from "./xlsx.js"
 import { buildWorkbookSheets, normalizeVacataires } from "./exportWorkbook.js"
+
+await guardViewAccess(['101', '304', '305'])
 
 const BilanContainer = document.querySelector('#Bilan-container')
 

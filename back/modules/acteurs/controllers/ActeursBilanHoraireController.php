@@ -13,6 +13,11 @@ use Database;
 
 class ActeursBilanHoraireController extends Controller
 {
+    use RequiresRole;
+
+    /** Rôles autorisés : admin (superutilisateur), secrétaire, représentant des vacataires. */
+    private const ACCESS_ROLES = ['101', '304', '305'];
+
     private int $annee;
 
     private const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -25,6 +30,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function getAllPers(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $rows = (new ActeursBilanHoraireModel())->getAllVac();
         (new VacataireResource(['vacataires' => $rows]))->send(200);
     }
@@ -77,6 +84,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function getFromVac(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $id = $_GET['id'] ?? null;
         if (!isset($id)) Resource::error("Identifiant manquant", 400);
 
@@ -87,6 +96,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function exportAll(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $model = new ActeursBilanHoraireModel();
         $vacs = $model->getAllVac();
 
@@ -102,6 +113,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function getMaterials(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $rows = (new ActeursBilanHoraireModel())->getAllMatieres();
 
         Resource::success(200, array_map(fn($row) => [
@@ -112,6 +125,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function addLine(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $inputs = $this->getInput();
 
         if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource'])) Resource::error("Identifiant vacataire, ressource et/ou nature de cours manquant(s)", 400);
@@ -143,6 +158,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function deleteLine(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $inputs = $this->getInput();
 
         if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource'])) Resource::error("Identifiant vacataire, ressource et/ou nature de cours manquant(s)", 400);
@@ -163,6 +180,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function updateHours(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $inputs = $this->getInput();
 
         if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource']) || empty($inputs['periode'])) Resource::error("Identifiant vacataire, resource, nature et période requis", 400);
@@ -190,6 +209,8 @@ class ActeursBilanHoraireController extends Controller
 
     public function sendAll(): void
     {
+        $this->requireRole(self::ACCESS_ROLES);
+
         $inputs = $this->getInput();
 
         $annee = trim((string) (htmlspecialchars($inputs['annee'] ?? '')));

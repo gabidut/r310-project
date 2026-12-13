@@ -13,14 +13,23 @@ use Database;
 
 class ActeursRolesPermsController extends Controller
 {
+    use RequiresRole;
+
+    /** Rôle autorisé à gérer les utilisateurs, rôles et permissions. */
+    private const ADMIN_ROLES = ['101'];
+
     public function getAllRoles(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $roles = Role::findAll();
         (new RoleResource($roles))->send(201);
     }
 
     public function getUsersRoles(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $personnes = Personne::findAll();
 
         $rolesPerPersonne = [];
@@ -34,6 +43,8 @@ class ActeursRolesPermsController extends Controller
 
     public function getUnassignedRoles(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $per_id = $_GET['id'] ?? null;
 
         if (!$per_id) {
@@ -49,6 +60,8 @@ class ActeursRolesPermsController extends Controller
 
     public function addUser(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $input = $this->getInput();
 
         $prenom = trim((string) ($input['prenom'] ?? ''));
@@ -133,6 +146,8 @@ class ActeursRolesPermsController extends Controller
 
     public function removeUser(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $input = $this->getInput();
         $perId = trim((string) ($input['id'] ?? ''));
 
@@ -157,6 +172,8 @@ class ActeursRolesPermsController extends Controller
 
     public function addRole(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $input = $this->getInput();
 
         if (empty($input['pers_id']) || empty($input['role_id'])) {
@@ -171,6 +188,8 @@ class ActeursRolesPermsController extends Controller
 
     public function removeRole(): void
     {
+        $this->requireRole(self::ADMIN_ROLES);
+
         $input = $this->getInput();
 
         if (empty($input['pers_id']) || empty($input['role_id'])) {
