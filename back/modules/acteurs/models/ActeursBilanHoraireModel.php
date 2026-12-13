@@ -13,6 +13,25 @@ class ActeursBilanHoraireModel extends Model
         return $stmt->fetchAll();
     }
 
+    public function getAllMatieres(): array
+    {
+        return Database::getInstance()
+            ->query('SELECT MAT_ID, MAT_NOM FROM TD_MATIERE ORDER BY MAT_ID')
+            ->fetchAll();
+    }
+
+    /** Retrouve une matière par son identifiant ou par son nom. */
+    public function findMatiere(string $code): ?array
+    {
+        $stmt = Database::getInstance()->prepare(
+            'SELECT MAT_ID, MAT_NOM FROM TD_MATIERE WHERE MAT_ID = ? OR MAT_NOM = ? LIMIT 1'
+        );
+        $stmt->execute([$code, $code]);
+        $row = $stmt->fetch();
+
+        return $row ?: null;
+    }
+
     public function getFromVac($id, $annee): array
     {
         $stmt = Database::getInstance()->prepare("SELECT
@@ -67,8 +86,8 @@ class ActeursBilanHoraireModel extends Model
 
     public function addLine($id, $mat_id, $nature, $annee, $sem_num): void
     {
-        $mois = $sem_num === 1 ? [['09', $annee], ['10', $annee], ['11', $annee], ['12', $annee], ['01', $annee + 1]]
-                                : [['02', $annee + 1], ['03', $annee + 1], ['04', $annee + 1], ['05', $annee + 1], ['06', $annee + 1]];
+        $mois = $sem_num % 2 === 1 ? [['09', $annee], ['10', $annee], ['11', $annee], ['12', $annee], ['01', $annee + 1]]
+                                    : [['02', $annee + 1], ['03', $annee + 1], ['04', $annee + 1], ['05', $annee + 1], ['06', $annee + 1]];
 
         $placeholders = [];
         $params = [];

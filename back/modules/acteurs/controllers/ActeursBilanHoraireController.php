@@ -47,13 +47,18 @@ class ActeursBilanHoraireController extends Controller
         return $lignes;
     }
 
-    private function getSemestre(array $inputs): int
+    private function getSemestre(array $inputs, ?int $mois = null): int
     {
         $s = $inputs['semestre'] ?? null;
-        if ($s === 'S1' || $s === 1 || $s === '1') return 1;
-        if ($s === 'S2' || $s === 2 || $s === '2') return 2;
 
-        $mois = (int) date('n');
+        if (is_int($s) || (is_string($s) && ctype_digit(trim($s)))) {
+            $num = (int) $s;
+            if ($num >= 1 && $num <= 6) return $num;
+        }
+
+        if (preg_match('/^S([1-6])$/i', trim((string) $s), $m)) return (int) $m[1];
+
+        $mois ??= (int) date('n');
         return ($mois >= 2 && $mois <= 6) ? 2 : 1;
     }
 
@@ -95,23 +100,44 @@ class ActeursBilanHoraireController extends Controller
         (new VacataireResource(['vacataires' => $vacs, 'lignes' => $lignesPerVac]))->send(200);
     }
 
+    public function getMaterials(): void
+    {
+        $rows = (new ActeursBilanHoraireModel())->getAllMatieres();
+
+        Resource::success(200, array_map(fn($row) => [
+            'id' => $row['MAT_ID'],
+            'nom' => $row['MAT_NOM'],
+        ], $rows));
+    }
+
     public function addLine(): void
     {
         $inputs = $this->getInput();
 
         if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource'])) Resource::error("Identifiant vacataire, ressource et/ou nature de cours manquant(s)", 400);
 
-        $id = htmlspecialchars($inputs['id']);
-        $mat_id = htmlspecialchars($inputs['resource']);
-        $nature = htmlspecialchars($inputs['type']);
+        $id = trim((string) $inputs['id']);
+        $resource = trim((string) $inputs['resource']);
+        $nature = trim((string) $inputs['type']);
         $sem_num = $this->getSemestre($inputs);
 
-        $pdo = new ActeursBilanHoraireModel();
-        $exist = $pdo->exists($id, $mat_id, TypeCours::getId($nature), $this->annee, $sem_num);
-        if (!$exist) $pdo->addLine($id, $mat_id, TypeCours::getId($nature), $this->annee, $sem_num);
-        else Resource::error("Cette ligne existe déjà", 400);
+        $type_id = TypeCours::getId($nature);
+        if ($type_id === null) Resource::error("Nature de cours inconnue : $nature", 400);
 
-        $rows = $pdo->getFromVac($id, $this->annee);
+        $model = new ActeursBilanHoraireModel();
+
+        /* La ressource peut être saisie par identifiant (MAT_ID) ou par nom (MAT_NOM). */
+        $matiere = $model->findMatiere($resource);
+        if ($matiere === null) Resource::error("Ressource introuvable : $resource", 400);
+
+        $mat_id = $matiere['MAT_ID'];
+
+        $exist = $model->exists($id, $mat_id, $type_id, $this->annee, $sem_num);
+        if ($exist) Resource::error("Cette ligne existe déjà", 400);
+
+        $model->addLine($id, $mat_id, $type_id, $this->annee, $sem_num);
+
+        $rows = $model->getFromVac($id, $this->annee);
         (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(201);
     }
 
@@ -150,9 +176,10 @@ class ActeursBilanHoraireController extends Controller
         $mat_id = htmlspecialchars($inputs['resource']);
         $nature = htmlspecialchars($inputs['type']);
         $periode = htmlspecialchars($inputs['periode']);
-        $sem_num  = ((int) $m[2] >= 9 || (int) $m[2] === 1) ? 1 : 2;
 
         if (in_array((int) $m[2], [7, 8])) Resource::error("Mois incorrect", 400);
+
+        $sem_num = $this->getSemestre($inputs, (int) $m[2]);
 
         $model = new ActeursBilanHoraireModel();
         $model->updateHours($id, $mat_id, TypeCours::getId($nature), $periode, $this->annee, $sem_num, $value);
@@ -269,7 +296,21 @@ class ActeursBilanHoraireController extends Controller
             }
         }
 
-        if ($envoyes === 0) Resource::error("Aucun bilan n'a pu être envoyé", 502);
+        if ($envoyes === 0) {
+            /* On remonte le motif réel (SMTP, adresse…) au lieu d'un message muet. */
+            $details = array_map(
+                static fn(array $echec): string => trim(
+                    ($echec['id'] ?? '?') . ' : ' . ($echec['motif'] ?? 'motif inconnu')
+                ),
+                array_slice($echecs, 0, 2)
+            );
+
+            Resource::error(
+                "Aucun bilan n'a pu être envoyé — " . implode(' | ', $details),
+                502
+            );
+        }
+
         Resource::success(200, ['envoyes' => $envoyes, 'echecs' => $echecs]);
     }
 }

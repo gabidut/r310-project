@@ -14,6 +14,7 @@ return [
         // Bilan horaire
         ['GET', 'acteurs/bilanhoraire/getall', 'modules\acteurs\controllers\ActeursBilanHoraireController@getAllPers'],
         ['GET', 'acteurs/bilanhoraire/getfromvac', 'modules\acteurs\controllers\ActeursBilanHoraireController@getFromVac'],
+        ['GET', 'acteurs/bilanhoraire/materials', 'modules\acteurs\controllers\ActeursBilanHoraireController@getMaterials'],
         ['GET', 'acteurs/bilanhoraire/exportall', 'modules\acteurs\controllers\ActeursBilanHoraireController@exportAll'],
         ['POST', 'acteurs/bilanhoraire/addline', 'modules\acteurs\controllers\ActeursBilanHoraireController@addLine'],
         ['POST', 'acteurs/bilanhoraire/updatehours', 'modules\acteurs\controllers\ActeursBilanHoraireController@updateHours'],

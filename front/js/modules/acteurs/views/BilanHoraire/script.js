@@ -11,7 +11,7 @@ const temp_text = document.querySelector('.temporal-text')
 const year = (new Date()).getFullYear()
 
 function academicStartYear() {
-    return (new Date()).getMonth() + 1 > 7 ? year : year - 1
+    return (new Date()).getMonth() + 1 >= 9 ? year : year - 1
 }
 
 let format = 'annuel'
@@ -33,14 +33,63 @@ let opened = false
 
 let datas = []
 
-/*
-const { datas: vacs } = await apiHelper.safe(() => {
+/* Ressources connues du back : sert de suggestion et évite les saisies impossibles. */
+let materials = []
+let materialsLoaded = false
+
+async function loadMaterials() {
+    if (materialsLoaded) return materials
+
+    const { data, error } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/bilanhoraire/materials')
+    )
+
+    if (!error && Array.isArray(data)) {
+        materials = data
+        materialsLoaded = true
+    }
+
+    return materials
+}
+
+/** Branche la liste de suggestions sur un champ ressource. */
+function attachMaterials(input) {
+    if (!input || materials.length === 0) return
+
+    let list = document.querySelector('#bilan-materials')
+    if (!list) {
+        list = document.createElement('datalist')
+        list.id = 'bilan-materials'
+        document.body.appendChild(list)
+    }
+
+    if (list.children.length === 0) {
+        materials.forEach(item => {
+            if (item.id) {
+                const option = document.createElement('option')
+                option.value = item.id
+                if (item.nom) option.label = `${item.id} — ${item.nom}`
+                list.appendChild(option)
+            }
+
+            if (item.nom) {
+                const option = document.createElement('option')
+                option.value = item.nom
+                list.appendChild(option)
+            }
+        })
+    }
+
+    input.setAttribute('list', 'bilan-materials')
+}
+
+const { data: vacs, error: vacsError, errorMessage: vacsErrorMessage } = await apiHelper.safe(() =>
     apiHelper.get("acteurs/bilanhoraire/getall")
-})*/
+)
 
-const vacs = [{ nom: 'abc', prenom: "def" }]
+if (vacsError) console.warn("Erreur : " + vacsErrorMessage)
 
-vacs.forEach(vac => {
+if (Array.isArray(vacs)) vacs.forEach(vac => {
     const p = document.createElement('p')
     p.textContent = vac.prenom + ' ' + vac.nom
 
@@ -83,7 +132,7 @@ function setFormat() {
     if (format === 'annuel') {
         ps[0].style.backgroundColor = '#00000050'
         ps[1].style.backgroundColor = '#00000000'
-        temp_text.textContent = 'Année ' + ((new Date().getMonth() + 1 > 7) ? year : year - 1) + '/' + ((new Date().getMonth() + 1 > 7) ? year + 1 : year)
+        temp_text.textContent = 'Année ' + academicStartYear() + '/' + (academicStartYear() + 1)
         clearEcheancier()
         echeancier.style.display = 'none'
     }
@@ -122,6 +171,84 @@ function normalizeNature(value) {
     return NATURES.includes(nature) ? nature : null
 }
 
+/** Le semestre est le numéro renvoyé par le back : 1 à 6, sans préfixe. */
+function normalizeSemestre(value) {
+    const num = Number(String(value ?? '').replace(/^S/i, '').trim())
+    return Number.isInteger(num) && num >= 1 && num <= 6 ? num : null
+}
+
+/** Mois ouverts à la saisie : 0 = septembre … 9 = juin. Semestres impairs = sept.→janv. */
+function semestreMonths(value) {
+    const semestre = normalizeSemestre(value)
+    if (!semestre) return null
+
+    return semestre % 2 === 0 ? [5, 6, 7, 8, 9] : [0, 1, 2, 3, 4]
+}
+
+function isMonthInSemestre(value, month) {
+    const months = semestreMonths(value)
+    return months === null || months.includes(month)
+}
+
+/** Met à jour la liste globale sans être piégé par le paramètre homonyme des render*(). */
+function setDatas(lines) {
+    if (Array.isArray(lines)) datas = lines
+}
+
+function semestreFromMonth(month) {
+    return month <= 4 ? 1 : 2
+}
+
+/** Ligne correspondant à une ressource, une nature et un semestre. */
+function findLine(lines, ressource, nature, semestre) {
+    return lines.find(line => line.ressource === ressource
+        && String(line.nature ?? '').toUpperCase() === String(nature ?? '').toUpperCase()
+        && normalizeSemestre(line.semestre) === normalizeSemestre(semestre))
+}
+
+/** Semestre de la ligne à modifier pour un mois donné (repli : parité du mois). */
+function semestreForMonth(ressource, nature, month) {
+    const line = datas.find(entry => entry.ressource === ressource
+        && String(entry.nature ?? '').toUpperCase() === String(nature ?? '').toUpperCase()
+        && isMonthInSemestre(entry.semestre, month))
+
+    return normalizeSemestre(line?.semestre) ?? semestreFromMonth(month)
+}
+
+function toNumber(value) {
+    const result = Number(value)
+    return Number.isFinite(result) ? result : 0
+}
+
+/** Affichage : au plus 2 décimales, sans zéros inutiles. */
+function formatHours(value) {
+    return String(Math.round(toNumber(value) * 100) / 100)
+}
+
+function normalizePaiements(value) {
+    const source = Array.isArray(value) ? value : []
+    return Array.from({ length: 10 }, (_, index) => toNumber(source[index]))
+}
+
+/** Heures brutes d'une ligne = somme des 10 mois. */
+function lineBrutes(line) {
+    return (line.paiements || []).reduce((sum, value) => sum + toNumber(value), 0)
+}
+
+/** Somme des lignes affichées ; le HETD vient du back, il n'est pas recalculé ici. */
+function annualTotals(lines) {
+    return lines.reduce((totals, line) => {
+        totals.hetd += toNumber(line.hetd)
+        totals.brutes += lineBrutes(line)
+        return totals
+    }, { hetd: 0, brutes: 0 })
+}
+
+/** Clé unique d'une ligne (ressource + nature + semestre). */
+function lineKey(entry) {
+    return `${entry.ressource}|${String(entry.nature ?? '').toUpperCase()}|${normalizeSemestre(entry.semestre)}`
+}
+
 async function addLine(resource, type) {
     let code = String(resource ?? '').trim()
     let nature = normalizeNature(type)
@@ -132,39 +259,109 @@ async function addLine(resource, type) {
     }
 
     if (code === '' || !nature) {
-        window.alert("Le code de ressource ou la nature de cours est invalide.")
-        return false
+        window.alert("Renseignez une ressource puis une nature de cours (CM, TD ou TP).")
+        return null
     }
 
     if (!current_vac) {
         window.alert("Sélectionnez d'abord un vacataire.")
-        return false
+        return null
     }
 
-    const row = {
-        ressource: code,
-        nature: nature,
-        semestre: 'S' + (current_month < 4 ? 1 : 2),
-        ponderees: 0,
-        hetd: 0,
-        total: 0,
-        paiements: [],
-    }
+    const semestre = semestreFromMonth(current_month)
+    const avant = datas.map(lineKey)
 
-    const { error, errorMessage } = await apiHelper.safe(() =>
-        apiHelper.post('acteurs/bilanhoraire/addline', { resource: code, type: nature, id: current_vac.id })
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/bilanhoraire/addline', {
+            id: current_vac.id,
+            resource: code,
+            type: nature,
+            semestre,
+        })
     )
 
     if (error) {
-        console.warn("Erreur : " + errorMessage)
-        window.alert("Une erreur est survenue, la ligne n'a pas été ajoutée.")
-        return false
+        /* Message précis du back : ressource introuvable, doublon, nature inconnue… */
+        window.alert(errorMessage || "Une erreur est survenue, la ligne n'a pas été ajoutée.")
+        return null
     }
 
-    datas.push(row)
+    if (!Array.isArray(data)) {
+        console.error('Réponse inattendue de addline :', data)
+        window.alert("Le serveur n'a pas renvoyé les lignes. La ressource est probablement inconnue.")
+        return null
+    }
+
+    datas = data
     renderTable()
 
-    return true
+    /* La ligne réellement créée (le back peut avoir résolu un nom vers un MAT_ID). */
+    return data.find(entry => !avant.includes(lineKey(entry))) ?? null
+}
+
+/** Fait clignoter la ligne ajoutée et l'amène à l'écran. */
+function highlightLine(added) {
+    if (!added) return
+
+    const cible = format === 'annuel' ? lineKey(added) : String(added.ressource ?? '')
+    const lignes = Array.from(array.querySelectorAll('.line'))
+
+    const ligne = lignes.find(elt => format === 'annuel'
+        ? elt.dataset.lineKey === cible
+        : elt.dataset.ressource === cible)
+
+    if (!ligne) return
+
+    ligne.classList.add('just-added')
+    ligne.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    window.setTimeout(() => ligne.classList.remove('just-added'), 2000)
+}
+
+/** Câble le formulaire d'ajout de la vue courante (annuel ou mensuel). */
+function bindAddLine() {
+    const add_line = array.querySelector('.add-line')
+    if (!add_line) return
+
+    const button = add_line.querySelector('button')
+
+    loadMaterials().then(() => attachMaterials(add_line.querySelector('.resource')))
+
+    const submit = async () => {
+        if (button.disabled) return
+
+        button.disabled = true
+
+        try {
+            const added = await addLine(
+                add_line.querySelector('.resource').value,
+                add_line.querySelector('.type').value,
+            )
+
+            if (added) {
+                /* renderTable() a remplacé le DOM : on repart du nouveau formulaire. */
+                const fresh = array.querySelector('.add-line')
+                if (fresh) {
+                    fresh.querySelector('.resource').value = ''
+                    fresh.querySelector('.type').value = ''
+                    fresh.querySelector('.resource').focus()
+                }
+
+                highlightLine(added)
+            }
+        } finally {
+            button.disabled = false
+        }
+    }
+
+    button.addEventListener('click', submit)
+    add_line.querySelectorAll('.resource, .type').forEach(input => {
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault()
+                submit()
+            }
+        })
+    })
 }
 
 function monthKey(index) {
@@ -181,15 +378,15 @@ function parseHours(text) {
     return Number(raw)
 }
 
-async function persistHours(ressource, nature, month, value) {
-    if (!current_vac) return false
+async function persistHours(ressource, nature, month, value, semestre) {
+    if (!current_vac) return null
 
-    const { error, errorMessage } = await apiHelper.safe(() =>
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
         apiHelper.post('acteurs/bilanhoraire/updatehours', {
             id: current_vac.id,
             resource: ressource,
             type: nature,
-            month,
+            semestre,
             periode: monthKey(month),
             value,
         })
@@ -197,10 +394,11 @@ async function persistHours(ressource, nature, month, value) {
 
     if (error) {
         console.warn("Erreur : " + errorMessage)
-        return false
+        return null
     }
 
-    return true
+    /* Le back renvoie toutes les lignes à jour (heures, HETD, totaux). */
+    return data ?? true
 }
 
 function deactivateRows(except) {
@@ -270,8 +468,8 @@ function enableCellEditing(line, cells, { identify, commit, onActivate }) {
             cell.textContent = value
             if (String(value) === String(before).trim()) return
 
-            const { ressource, nature, month } = identify(cell)
-            const saved = await persistHours(ressource, nature, month, value)
+            const { ressource, nature, month, semestre } = identify(cell)
+            const saved = await persistHours(ressource, nature, month, value, semestre)
 
             if (!saved) {
                 cell.textContent = before
@@ -279,36 +477,51 @@ function enableCellEditing(line, cells, { identify, commit, onActivate }) {
                 return
             }
 
-            commit(cell, value)
+            commit(cell, value, saved)
         })
     })
 }
 
-async function deleteRow(request, remove) {
-    const label = request.resource ?? 'cette ligne'
-
-    if (!window.confirm(`Supprimer la ligne « ${label} » ?`)) return
-
+async function deleteRow(targets, label, remove) {
     if (!current_vac) {
         window.alert("Sélectionnez d'abord un vacataire.")
         return
     }
 
-    const { error, errorMessage } = await apiHelper.safe(() =>
-        apiHelper.post('acteurs/bilanhoraire/deleteline', {
-            id: current_vac.id,
-            resource: request.resource,
-            type: request.type,
-        })
-    )
+    const list = Array.isArray(targets) ? targets.filter(target => target?.resource) : []
 
-    if (error) {
-        console.warn("Erreur : " + errorMessage)
-        window.alert("Une erreur est survenue, la ligne n'a pas été supprimée.")
+    if (list.length === 0) {
+        remove?.()
+        renderTable()
         return
     }
 
-    remove()
+    const libelle = label ?? list[0].resource ?? 'cette ligne'
+    if (!window.confirm(`Supprimer la ligne « ${libelle} » ?`)) return
+
+    let fresh = null
+
+    for (const target of list) {
+        const { data, error, errorMessage } = await apiHelper.safe(() =>
+            apiHelper.post('acteurs/bilanhoraire/deleteline', {
+                id: current_vac.id,
+                resource: target.resource,
+                type: target.type,
+                semestre: target.semestre,
+            })
+        )
+
+        if (error) {
+            console.warn("Erreur : " + errorMessage)
+            window.alert("Une erreur est survenue, la ligne n'a pas été supprimée.")
+            return
+        }
+
+        if (Array.isArray(data)) fresh = data
+    }
+
+    if (Array.isArray(fresh)) datas = fresh
+    remove?.()
     renderTable()
 }
 
@@ -323,19 +536,19 @@ function setMonthlyExpanded(line, expanded) {
     }
 }
 
-function ensureEntry(ressource, nature) {
+function ensureEntry(ressource, nature, semestre) {
     let entry = datas.find(data =>
-        data.ressource === ressource && String(data.nature ?? '').toUpperCase() === nature
+        data.ressource === ressource
+        && String(data.nature ?? '').toUpperCase() === nature
+        && (!semestre || normalizeSemestre(data.semestre) === normalizeSemestre(semestre))
     )
 
     if (!entry) {
         entry = {
             ressource,
             nature,
-            semestre: 'S' + (current_month < 4 ? 1 : 2),
-            ponderees: 0,
+            semestre: normalizeSemestre(semestre) ?? semestreFromMonth(current_month),
             hetd: 0,
-            total: 0,
             paiements: Array(10).fill(0),
         }
         datas.push(entry)
@@ -362,7 +575,48 @@ function updateMonthlyTotal(line) {
         return sum + (Number(cell?.textContent) || 0)
     }, 0)
 
-    totalCell.textContent = total
+    totalCell.textContent = formatHours(total)
+    refreshMonthlyTotals()
+}
+
+/** Ligne « Total vacataire » : somme des lignes affichées pour le mois courant. */
+function refreshMonthlyTotals() {
+    const totalLine = array.querySelector('.total-line.monthly')
+    if (!totalLine) return
+
+    const rows = Array.from(
+        array.querySelectorAll('.line.monthly:not(.legend):not(.total-line)')
+    )
+
+    const totals = NATURES.reduce((acc, nature) => {
+        acc[nature] = rows.reduce((sum, line) => {
+            const cell = line.querySelector(`[data-label="${nature}"]`)
+            return sum + (Number(cell?.textContent) || 0)
+        }, 0)
+        return acc
+    }, {})
+
+    NATURES.forEach(nature => {
+        const cell = totalLine.querySelector(`[data-label="${nature}"]`)
+        if (cell) cell.textContent = formatHours(totals[nature])
+    })
+
+    const totalCell = totalLine.querySelector('[data-label="TOTAL"]')
+    if (totalCell) {
+        totalCell.textContent = formatHours(NATURES.reduce((sum, nature) => sum + totals[nature], 0))
+    }
+}
+
+function refreshAnnualTotals() {
+    const totals = annualTotals(datas)
+    const totalLine = array.querySelector('.total-line')
+    if (!totalLine) return
+
+    const hetdCell = totalLine.querySelector('.hetd-total')
+    const totalCell = totalLine.querySelector('.total-total')
+
+    if (hetdCell) hetdCell.textContent = formatHours(totals.hetd)
+    if (totalCell) totalCell.textContent = formatHours(totals.brutes)
 }
 
 function renderAnnualTable(datas) {
@@ -372,7 +626,6 @@ function renderAnnualTable(datas) {
             <p>Semestre</p>
             <p>Matière / Ressource / SAE</p>
             <p>Nature du cours</p>
-            <p>Heures non pondérées</p>
             <p>TOTAL HETD</p>
             <div></div>
             <p>TOTAL</p>
@@ -400,59 +653,96 @@ function renderAnnualTable(datas) {
     const add_line = array.querySelector('.add-line')
     add_line.classList.remove('mensuel')
 
-    const resourceInp = add_line.querySelector('.resource')
-    const typeInp = add_line.querySelector('.type')
-
-    add_line.querySelector('button').addEventListener('click', async () => {
-        const added = await addLine(resourceInp.value, typeInp.value)
-        if (added) {
-            resourceInp.value = ''
-            typeInp.value = ''
-        }
-    })
-
     datas.forEach(data => {
+        data.paiements = normalizePaiements(data.paiements)
+        const semestre = normalizeSemestre(data.semestre)
+        const editableMonths = semestreMonths(semestre) ?? ABREV_MONTHS.map((_, index) => index)
+
         const line = document.createElement('div')
         line.className = 'line'
+        line.dataset.lineKey = lineKey({ ressource: data.ressource, nature: data.nature, semestre })
         line.innerHTML = `
             <p class="suppr">X</p>
-            <p>${data.semestre}</p>
-            <p>${data.ressource}</p>
-            <p>${data.nature}</p>
-            <p>${data.ponderees}</p>
-            <p>${data.hetd}</p>
+            <p>${data.semestre ?? ''}</p>
+            <p class="ressource">${data.ressource ?? ''}</p>
+            <p>${data.nature ?? ''}</p>
+            <p class="hetd">${formatHours(data.hetd)}</p>
             <div></div>
-            <p>${data.total}</p>
+            <p class="total">${formatHours(lineBrutes(data))}</p>
         `
 
         const paiement = line.querySelector('div')
         data.paiements.forEach((paie, monthIdx) => {
             const p = document.createElement('p')
-            p.textContent = paie
+            p.textContent = formatHours(paie)
             p.dataset.month = monthIdx
+
+            if (!editableMonths.includes(monthIdx)) {
+                p.classList.add('locked')
+                p.title = `Hors semestre ${data.semestre ?? ''}`
+            }
+
             paiement.appendChild(p)
         })
 
-        enableCellEditing(line, paiement.querySelectorAll('p'), {
+        enableCellEditing(line, paiement.querySelectorAll('p:not(.locked)'), {
             identify: cell => ({
                 ressource: data.ressource,
                 nature: data.nature,
                 month: Number(cell.dataset.month),
+                semestre,
             }),
-            commit: (cell, value) => {
-                data.paiements[Number(cell.dataset.month)] = value
+            commit: (cell, value, payload) => {
+                const month = Number(cell.dataset.month)
+                data.paiements[month] = value
+
+                /* Le back renvoie toutes les lignes à jour : HETD et totaux compris. */
+                if (Array.isArray(payload)) {
+                    setDatas(payload)
+                    const fresh = findLine(payload, data.ressource, data.nature, semestre)
+                    if (fresh) {
+                        data.hetd = fresh.hetd
+                        data.total = fresh.total
+                        data.paiements = normalizePaiements(fresh.paiements)
+                    }
+                }
+
+                const hetdCell = line.querySelector('.hetd')
+                if (hetdCell) hetdCell.textContent = formatHours(data.hetd)
+
+                const totalCell = line.querySelector('.total')
+                if (totalCell) totalCell.textContent = formatHours(lineBrutes(data))
+
+                refreshAnnualTotals()
             },
         })
 
         line.querySelector('.suppr').addEventListener('click', event => {
             event.stopPropagation()
-            deleteRow({ resource: data.ressource, type: data.nature }, () => {
-                removeEntries(entry => entry === data)
-            })
+            deleteRow(
+                [{ resource: data.ressource, type: data.nature, semestre }],
+                data.ressource,
+                () => removeEntries(entry => entry === data)
+            )
         })
 
         array.insertBefore(line, add_line)
     })
+
+    const totals = annualTotals(datas)
+    const totalLine = document.createElement('div')
+    totalLine.className = 'line total-line'
+    totalLine.innerHTML = `
+        <p></p>
+        <p class="total-label">Total vacataire</p>
+        <p></p>
+        <p class="hetd-total">${formatHours(totals.hetd)}</p>
+        <div></div>
+        <p class="total-total">${formatHours(totals.brutes)}</p>
+    `
+
+    array.insertBefore(totalLine, add_line)
+    bindAddLine()
 }
 
 function renderMonthlyTable(datas) {
@@ -476,28 +766,18 @@ function renderMonthlyTable(datas) {
 
     const add_line = array.querySelector('.add-line')
 
-    const resourceInp = add_line.querySelector('.resource')
-    const typeInp = add_line.querySelector('.type')
-
-    add_line.querySelector('button').addEventListener('click', async () => {
-        const added = await addLine(resourceInp.value, typeInp.value)
-        if (added) {
-            resourceInp.value = ''
-            typeInp.value = ''
-        }
-    })
-
     getMonthlyRows(datas).forEach(row => {
         const line = document.createElement('div')
         line.className = 'line monthly'
         line.dataset.expanded = 'false'
+        line.dataset.ressource = row.ressource
         line.innerHTML = `
             <p class="suppr">X</p>
             <p class="ressource">${row.ressource}</p>
-            <p data-label="CM">${row.CM}</p>
-            <p data-label="TD">${row.TD}</p>
-            <p data-label="TP">${row.TP}</p>
-            <p data-label="TOTAL">${row.TOTAL}</p>
+            <p data-label="CM">${formatHours(row.CM)}</p>
+            <p data-label="TD">${formatHours(row.TD)}</p>
+            <p data-label="TP">${formatHours(row.TP)}</p>
+            <p data-label="TOTAL">${formatHours(row.TOTAL)}</p>
             <p class="toggle"><i class="bi bi-plus-lg"></i></p>
         `
 
@@ -511,14 +791,39 @@ function renderMonthlyTable(datas) {
             '[data-label="CM"], [data-label="TD"], [data-label="TP"]'
         )
 
-        enableCellEditing(line, hourCells, {
+        /* Verrouille les natures absentes pour le semestre du mois affiché. */
+        const natures = new Set(datas
+            .filter(entry => entry.ressource === row.ressource
+                && isMonthInSemestre(entry.semestre, current_month))
+            .map(entry => String(entry.nature ?? '').toUpperCase()))
+
+        hourCells.forEach(cell => {
+            if (natures.has(cell.dataset.label)) return
+            cell.classList.add('locked')
+            cell.title = `Aucune ligne « ${cell.dataset.label} » pour ce semestre`
+        })
+
+        enableCellEditing(line, Array.from(hourCells).filter(cell => !cell.classList.contains('locked')), {
             identify: cell => ({
                 ressource: row.ressource,
                 nature: cell.dataset.label,
                 month: current_month,
+                semestre: semestreForMonth(row.ressource, cell.dataset.label, current_month),
             }),
-            commit: (cell, value) => {
-                ensureEntry(row.ressource, cell.dataset.label).paiements[current_month] = value
+            commit: (cell, value, payload) => {
+                const nature = cell.dataset.label
+                const semestre = semestreForMonth(row.ressource, nature, current_month)
+
+                if (Array.isArray(payload)) {
+                    setDatas(payload)
+                    const fresh = findLine(payload, row.ressource, nature, semestre)
+                    if (fresh) {
+                        fresh.paiements = normalizePaiements(fresh.paiements)
+                        fresh.paiements[current_month] = value
+                    }
+                }
+
+                ensureEntry(row.ressource, nature, semestre).paiements[current_month] = value
                 updateMonthlyTotal(line)
             },
 
@@ -527,13 +832,38 @@ function renderMonthlyTable(datas) {
 
         line.querySelector('.suppr').addEventListener('click', event => {
             event.stopPropagation()
-            deleteRow({ resource: row.ressource }, () => {
+
+            const targets = datas
+                .filter(entry => entry.ressource === row.ressource)
+                .map(entry => ({
+                    resource: entry.ressource,
+                    type: entry.nature,
+                    semestre: normalizeSemestre(entry.semestre),
+                }))
+
+            deleteRow(targets, row.ressource, () => {
                 removeEntries(entry => entry.ressource === row.ressource)
             })
         })
 
         array.insertBefore(line, add_line)
     })
+
+    const totalLine = document.createElement('div')
+    totalLine.className = 'line monthly total-line'
+    totalLine.innerHTML = `
+        <p class="suppr"></p>
+        <p class="ressource">Total vacataire</p>
+        <p data-label="CM">0</p>
+        <p data-label="TD">0</p>
+        <p data-label="TP">0</p>
+        <p data-label="TOTAL">0</p>
+        <p class="toggle"></p>
+    `
+
+    array.insertBefore(totalLine, add_line)
+    refreshMonthlyTotals()
+    bindAddLine()
 }
 
 function getMonthlyRows(datas) {
@@ -548,7 +878,9 @@ function getMonthlyRows(datas) {
 
         const row = rows.get(key)
         const nature = String(data.nature ?? '').toUpperCase()
-        const value = Number(data.paiements?.[current_month] ?? 0)
+        const value = isMonthInSemestre(data.semestre, current_month)
+            ? toNumber(data.paiements?.[current_month])
+            : 0
 
         if (nature === 'CM' || nature === 'TD' || nature === 'TP') {
             row[nature] += value
@@ -615,6 +947,25 @@ const sendBtn = document.querySelector('.send-btn')
 function academicYearLabel() {
     const start = academicStartYear()
     return `${start}-${start + 1}`
+}
+
+const MOIS_FR = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+]
+
+/** Même règle que le back : jour >= 16 → mois courant, sinon mois précédent. */
+function bilanMonth(date = new Date()) {
+    const ref = date.getDate() >= 16
+        ? date
+        : new Date(date.getFullYear(), date.getMonth() - 1, 1)
+
+    return { month: ref.getMonth() + 1, annee: ref.getFullYear() }
+}
+
+function bilanMonthLabel(date = new Date()) {
+    const { month, annee } = bilanMonth(date)
+    return `${MOIS_FR[month - 1]} ${annee}`
 }
 
 async function fetchAllVacataires() {
@@ -702,6 +1053,14 @@ sendBtn.addEventListener('pointerup', event => event.stopPropagation())
 sendBtn.addEventListener('click', async () => {
     if (sendBtn.disabled) return
 
+    const { month } = bilanMonth()
+
+    if (month === 7 || month === 8) {
+        window.alert("Aucun bilan horaire pour juillet et août.")
+        return
+    }
+
+    const libelle = bilanMonthLabel()
     const vacataires = await fetchAllVacataires()
 
     if (!vacataires) {
@@ -726,7 +1085,7 @@ sendBtn.addEventListener('click', async () => {
         ? `${destinataires.length} vacataires`
         : "1 vacataire"
 
-    if (!window.confirm(`Envoyer le bilan ${annee} au chef de département et à ${cible} ?`)) {
+    if (!window.confirm(`Envoyer le bilan de ${libelle} (${annee}) au chef de département et à ${cible} ?`)) {
         return
     }
 
@@ -739,7 +1098,7 @@ sendBtn.addEventListener('click', async () => {
             fichier: bytesToBase64(buildXlsx(buildWorkbookSheets([vacataire]))),
         }))
 
-        const { error, errorMessage } = await apiHelper.safe(() =>
+        const { data, error, errorMessage } = await apiHelper.safe(() =>
             apiHelper.post(
                 'acteurs/bilanhoraire/sendall',
                 { annee, complet, vacataires: parts },
@@ -753,7 +1112,24 @@ sendBtn.addEventListener('click', async () => {
             return
         }
 
-        window.alert(`Les bilans ont été envoyés au chef de département et à ${cible}.`)
+        const envoyes = Number(data?.envoyes ?? 0)
+        const echecs = Array.isArray(data?.echecs) ? data.echecs : []
+
+        if (echecs.length > 0) {
+            console.warn('Échecs d\'envoi :', echecs)
+
+            const details = echecs.slice(0, 3)
+                .map(echec => `${echec.id ?? '?'}${echec.motif ? ' — ' + echec.motif : ''}`)
+                .join('\n')
+
+            window.alert(
+                `${envoyes} envoi(s) réussi(s), ${echecs.length} échec(s) :\n${details}`
+                + (echecs.length > 3 ? '\n…' : '')
+            )
+            return
+        }
+
+        window.alert(`Les bilans de ${libelle} ont été envoyés au chef de département et à ${cible}.`)
     } catch (error) {
         console.warn(error)
         window.alert("L'envoi des bilans a échoué.")

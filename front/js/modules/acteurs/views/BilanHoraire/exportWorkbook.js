@@ -12,10 +12,9 @@
  *         {
  *           ressource: 'R3.10',
  *           nature: 'CM',            // CM | TD | TP
- *           semestre: 'S1',
- *           ponderees: 12,           // heures non pondérées
+ *           semestre: 1,             // numéro du back (1 à 6)
  *           hetd: 10,                // TOTAL HETD
- *           total: 10,
+ *           total: 10,               // heures brutes (somme des 10 mois)
  *           paiements: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0] // sept. -> juin
  *         }
  *       ]
@@ -50,6 +49,12 @@ function nature(value) {
     return NATURES.includes(normalized) ? normalized : ''
 }
 
+/** Le back renvoie le numéro de semestre : 1 à 6. */
+function semestre(value) {
+    const num = Number(String(value ?? '').trim())
+    return Number.isInteger(num) && num >= 1 && num <= 6 ? num : text(value)
+}
+
 function payments(value) {
     if (Array.isArray(value)) {
         return MONTHS.map((_, index) => number(value[index]))
@@ -66,8 +71,7 @@ function normalizeLine(line) {
     return {
         ressource: text(line.ressource ?? line.RESSOURCE ?? line.matiere ?? line.MATIERE),
         nature: nature(line.nature ?? line.NATURE),
-        semestre: text(line.semestre ?? line.SEMESTRE),
-        ponderees: number(line.ponderees ?? line.PONDEREES),
+        semestre: semestre(line.semestre ?? line.SEMESTRE),
         hetd: number(line.hetd ?? line.HETD ?? line.total_hetd ?? line.TOTAL_HETD),
         total: number(line.total ?? line.TOTAL),
         paiements: payments(line.paiements ?? line.PAIEMENTS),
@@ -147,7 +151,6 @@ export function buildAnnualSheets(vacataires) {
                 line.semestre,
                 line.ressource,
                 line.nature,
-                line.ponderees,
                 line.hetd,
                 ...line.paiements,
                 line.total,
@@ -163,7 +166,6 @@ export function buildAnnualSheets(vacataires) {
             { header: 'Semestre', width: 10 },
             { header: 'Matière / Ressource / SAE', width: 28 },
             { header: 'Nature du cours', width: 16 },
-            { header: 'Heures non pondérées', width: 22 },
             { header: 'TOTAL HETD', width: 12 },
             ...MONTH_HEADERS.map(header => ({ header, width: 9 })),
             { header: 'TOTAL', width: 10 },

@@ -220,7 +220,31 @@ button {
 }
 
 .line:not(.legend) > p:not(.suppr, :last-child) {
-    border-right: 1px solid rgb(58, 209, 159);
+    /* trait dessiné sans bordure : aucune largeur ajoutée, colonnes alignées avec l'en-tête */
+    border-right: none;
+    box-shadow: inset -1px 0 0 rgb(58, 209, 159);
+}
+
+.line > .hetd,
+.line > .total,
+.line > .hetd-total,
+.line > .total-total {
+    font-weight: bold;
+}
+
+.line.total-line {
+    font-weight: bold;
+    background-color: #f0fffa;
+}
+
+/* Retour visuel après un ajout de ligne. */
+.line.just-added {
+    animation: bilan-line-added 2s ease-out;
+}
+
+@keyframes bilan-line-added {
+    0% { background-color: rgb(58, 209, 159); }
+    100% { background-color: transparent; }
 }
 
 .line [contenteditable="true"] {
@@ -228,6 +252,12 @@ button {
     outline-offset: -2px;
     border-radius: 4px;
     cursor: text;
+}
+
+.line p.locked {
+    color: #8a9a9a;
+    background-color: #f3f6f6;
+    cursor: not-allowed;
 }
 
 .line [contenteditable="true"]:focus {
@@ -318,16 +348,23 @@ button {
     display: flex;
 }
 
-.line.legend.monthly > p:first-child {
+/* En-tête et lignes partagent les mêmes paddings : les colonnes restent alignées. */
+.line.legend.monthly > p:first-child,
+.line.monthly > .ressource {
     flex: 2;
+    padding: 2px;
+}
+
+.line.legend.monthly > p:first-child {
     text-align: center;
-    padding-left: 10px;
 }
 
 .line.monthly > .ressource {
-    flex: 2;
     text-align: left;
-    padding-left: 35px;
+    text-indent: 28px; /* décale le nom sans élargir la colonne (l'X reste à gauche) */
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .line.monthly > .toggle {
@@ -336,6 +373,16 @@ button {
 
 .line.monthly > [data-label="TOTAL"] {
     font-weight: bold;
+}
+
+.line.monthly.total-line {
+    font-weight: bold;
+    background-color: #f0fffa;
+}
+
+.line.monthly.total-line > .suppr,
+.line.monthly.total-line > .toggle {
+    visibility: hidden;
 }
 
 @media (max-width: 1200px) {
@@ -457,6 +504,7 @@ button {
         grid-column: 2;
         padding: 5px 0;
         text-align: center;
+        text-indent: 0;
         font-weight: 600;
     }
 
@@ -489,6 +537,20 @@ button {
     .line.monthly > [data-label]::before {
         content: attr(data-label);
         font-weight: bold;
+    }
+
+    /* La ligne de total reste toujours dépliée. */
+    .line.monthly.total-line > [data-label] {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: 1fr 1fr;
+        padding: 3px 10px;
+        text-align: left;
+    }
+
+    .line.monthly.total-line > .ressource {
+        text-align: center;
+        text-indent: 0;
     }
 
     .echeancier {
