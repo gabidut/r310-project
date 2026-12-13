@@ -1,23 +1,35 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
     display: flex;
     flex-direction: column;
     font-family: Arial, Helvetica, sans-serif;
-    height: 100vh;
+    min-height: 100vh;
     margin: 0;
 }
 
 .title {
     display: grid;
     align-items: center;
+    padding: 10px 30px 0 30px;
 }
 
 .title > h1 {
+    grid-area: 1 / 1;
     justify-self: center;
+    margin: 10px 0;
+    font-size: clamp(1.2rem, 3vw, 2rem);
+    text-align: center;
 }
 
 .title > button {
-    position: absolute;
-    margin-left: 30px;
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin: 0;
 }
 
 .h1 {
@@ -28,58 +40,145 @@ body {
 #Role-Perm-container {
     display: flex;
     flex-direction: row;
-    flex: 1;
-    min-height: 0;
+    align-items: flex-start;
     gap: 10px;
+    min-width: 0;
     margin: 0 30px 30px 30px;
     padding: 10px;
-    background-color: grey;
     border-radius: 20px;
 }
 
 #Roles-container, #Assign-container {
-    flex: 1;
+    min-width: 0;
     background-color: lightgrey;
     border-radius: 20px;
     padding: 10px;
 }
 
-#Assign-container {
+#Roles-container {
     display: flex;
     flex-direction: column;
-    flex: 3;
-    min-height: 0;
+    flex: 0 1 380px;
+    height: 100%;
     gap: 10px;
 }
 
-.top-of-container {
+#Assign-container {
     display: flex;
-    justify-content: end;
-    gap: 5px;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 10px;
 }
 
-.top-of-container button, .top-of-container input {
-    border-radius: 5px;
+#Roles-container .array,
+#Assign-container .array {
+    flex: 0 0 auto;
 }
 
-.top-of-container input {
-    flex: 1;
+#create-user {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 8px;
+    padding: 10px;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+
+#create-user > h4 {
+    margin: 0;
+    text-align: center;
+    color: #1e293b;
+}
+
+#create-user .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-width: 0;
+    gap: 6px 8px;
+}
+
+#create-user .fields > * {
+    min-width: 0;
+}
+
+#create-user label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+    font-size: 0.8rem;
+    color: #334155;
+}
+
+#create-user label.full {
+    grid-column: 1 / -1;
+}
+
+#create-user label small {
+    color: #64748b;
+    font-weight: normal;
+}
+
+#create-user input,
+#create-user select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 0.85rem;
+    color: #0f172a;
+    background-color: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+#create-user input:focus,
+#create-user select:focus {
+    outline: 2px solid rgb(75, 206, 162);
+    outline-offset: -1px;
+}
+
+#create-user button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#create-user button:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+#Assign-container .line.just-added {
+    animation: role-user-added 2s ease-out;
+}
+
+@keyframes role-user-added {
+    0% { background-color: rgb(75, 206, 162); }
+    100% { background-color: transparent; }
 }
 
 .array {
-    min-height: 0;
-    overflow-y: scroll;
+    min-width: 0;
     background-color: white;
     border-radius: 9px;
 }
 
 #Roles-container .array {
     border-radius: 0;
+    background-color: transparent;
 }
 
 .line {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     min-height: 1.5rem;
     padding: 2px 0;
     inset: 0;
@@ -92,8 +191,14 @@ body {
 
 #Assign-container .line > div {
     display: flex;
-    width: 50%;
+    flex: 1 1 50%;
+    align-items: center;
+    min-width: 0;
     inset: 0;
+}
+
+#Assign-container .name {
+    overflow-wrap: anywhere;
 }
 
 .line i {
@@ -109,21 +214,36 @@ body {
 }
 
 .legend > p {
-    width: 50%;
+    flex: 1 1 50%;
+    min-width: 0;
 }
 
-.line .roles-assigned, #Roles-container .line {
+.line .roles-assigned {
     display: flex;
+    flex: 1 1 50%;
     flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
     gap: 5px;
     padding: 0 5px;
-    width: 50%;
-    height: min-content;
+    min-width: 0;
     inset: 0;
     border-left: 2px solid rgb(85, 218, 167);
 }
 
+.line .roles-assigned > .role {
+    max-width: calc(100% - 30px);
+    min-width: 0;
+}
+
+.line .roles-assigned > i {
+    flex: 0 0 auto;
+}
+
 #Roles-container .line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
     width: 100%;
     padding: 0;
     border-left: none;
@@ -152,12 +272,13 @@ body {
 .role {
     position: relative;
     display: grid;
-    width: min-content;
-    padding: 0 2px;
+    width: max-content;
+    max-width: 100%;
+    padding: 0 3px;
     border: 1px solid;
     border-radius: 5px;
     user-select: none;
-    text-wrap: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .remove-role {
@@ -174,18 +295,6 @@ body {
     cursor: pointer;
     transition: opacity ease-in-out 0.2s;
     opacity: 100%;
-}
-
-.role.titulaire {
-    background-color: rgba(247, 184, 68, 0.651);
-    border-color: orange;
-    color: rgb(182, 122, 11);
-}
-
-.role.enseignant {
-    background-color: rgba(70, 157, 228, 0.521);
-    border-color: rgb(42, 129, 243);
-    color: rgb(0, 89, 255);
 }
 
 .role.a-la-retraite {
@@ -213,17 +322,35 @@ body {
 }
 
 @media (max-width: 640px) {
-    #Role-Perm-container {
-        flex-direction: column-reverse;
-    }
-
-    .title > button {
-        margin-left: -5px;
-        width: 120px;
+    .title {
+        padding: 10px 10px 0 10px;
     }
 
     .title > h1 {
-        width: 90%;
+        font-size: 1.15rem;
+        padding: 0 44px;
+    }
+
+    .title > button {
+        width: auto;
+    }
+
+    #Role-Perm-container {
+        flex-direction: column;
+        gap: 8px;
+        margin: 0 8px 16px 8px;
+        padding: 8px;
+    }
+
+    #Roles-container,
+    #Assign-container {
+        flex: none;
+        width: 100%;
+        padding: 8px;
+    }
+
+    #create-user .fields {
+        grid-template-columns: 1fr;
     }
 }
 

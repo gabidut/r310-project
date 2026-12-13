@@ -47,31 +47,113 @@ class ActeursRolesPermsController extends Controller
         (new RoleResource($roles))->send(201);
     }
 
-    /*public function addUser(): void
+    public function addUser(): void
     {
         $input = $this->getInput();
 
-        if (empty($input['prenom']) || empty($input['prenom'])) {
-            Resource::error("Le nom et le prénom sont requis", 400);
-        } 
+        $prenom = trim((string) ($input['prenom'] ?? ''));
+        $nom = trim((string) ($input['nom'] ?? ''));
+        $ville = trim((string) ($input['ville'] ?? ''));
+        $date = trim((string) ($input['date'] ?? ''));
+        $mail = trim((string) ($input['mail'] ?? ''));
+        $telephone = trim((string) ($input['telephone'] ?? ''));
+        $password = (string) ($input['password'] ?? '');
+        $roleId = trim((string) ($input['role'] ?? ''));
 
-        $nom = htmlspecialchars($input['nom']);
-        $prenom = htmlspecialchars()
-
-    }*/
-
-    /*public function removeUser(): void
-    {
-        $per_id = $this->getInput();
-
-        if (empty($per_id)) {
-            Resource::error("L'identifiant de la personne est manquante", 400);
+        if ($prenom === '' || $nom === '' || $ville === '' || $date === ''
+            || $mail === '' || $password === '' || $roleId === '') {
+            Resource::error("Tous les champs sont requis, sauf le téléphone.", 400);
         }
 
-        $per_id = htmlspecialchars($per_id);
+        foreach (['prénom' => $prenom, 'nom' => $nom, 'ville' => $ville, 'mail' => $mail] as $label => $value) {
+            if (mb_strlen($value) > 32) {
+                Resource::error("Le champ $label ne doit pas dépasser 32 caractères.", 400);
+            }
+        }
 
-        (new ActeurRolesPermsModel())->removeUser($per_id);
-    }*/
+        if (filter_var($mail, FILTER_VALIDATE_EMAIL) === false) {
+            Resource::error("Adresse mail invalide.", 400);
+        }
+
+        if ($telephone !== '' && !preg_match('/^\d{10}$/', $telephone)) {
+            Resource::error("Le téléphone doit contenir 10 chiffres.", 400);
+        }
+
+        if (strlen($password) < 8) {
+            Resource::error("Le mot de passe doit contenir au moins 8 caractères.", 400);
+        }
+
+        if (strlen($password) > 72) {
+            Resource::error("Le mot de passe ne doit pas dépasser 72 caractères.", 400);
+        }
+
+        $naissance = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$naissance || $naissance->format('Y-m-d') !== $date) {
+            Resource::error("Date de naissance invalide, format attendu AAAA-MM-JJ.", 400);
+        }
+
+        if ($naissance > new \DateTimeImmutable('today')) {
+            Resource::error("La date de naissance ne peut pas être dans le futur.", 400);
+        }
+
+        $model = new ActeursRolesPermsModel();
+
+        $role = $model->findRole($roleId);
+        if ($role === null) {
+            Resource::error("Rôle inconnu.", 400);
+        }
+
+        if ($model->emailExists($mail)) {
+            Resource::error("Un utilisateur utilise déjà cette adresse mail.", 409);
+        }
+
+        $perId = $model->nextPerId($model->rolePrefix($roleId));
+
+        $model->addUser([
+            'nom' => $nom,
+            'prenom' => $prenom,
+            'ville' => $ville,
+            'date' => $date,
+            'mail' => $mail,
+            'telephone' => $telephone,
+            'password' => $password,
+        ], $perId, $roleId);
+
+        Resource::success(201, [
+            'id' => $perId,
+            'prenom' => $prenom,
+            'nom' => $nom,
+            'mail' => $mail,
+            'roles' => [[
+                'id' => $role['ROL_ID'],
+                'libelle' => $role['ROL_LIBELLE'],
+            ]],
+        ]);
+    }
+
+    public function removeUser(): void
+    {
+        $input = $this->getInput();
+        $perId = trim((string) ($input['id'] ?? ''));
+
+        if ($perId === '') {
+            Resource::error("L'identifiant de la personne est manquant", 400);
+        }
+
+        $model = new ActeursRolesPermsModel();
+
+        if (!$model->userExists($perId)) {
+            Resource::error("Utilisateur introuvable", 404);
+        }
+
+        try {
+            $supprime = $model->removeUser($perId);
+        } catch (\Throwable $e) {
+            Resource::error("Suppression impossible : " . $e->getMessage(), 409);
+        }
+
+        Resource::success(200, ['id' => $perId, 'supprime' => $supprime]);
+    }
 
     public function addRole(): void
     {

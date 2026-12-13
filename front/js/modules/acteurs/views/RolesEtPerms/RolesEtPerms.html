@@ -27,18 +27,52 @@
                 <div class="line">
                 </div>
             </div>
+
+            <form id="create-user" autocomplete="off">
+                <h4>Créer un utilisateur</h4>
+
+                <div class="fields">
+                    <label>Prénom
+                        <input type="text" name="prenom" maxlength="32" required>
+                    </label>
+
+                    <label>Nom
+                        <input type="text" name="nom" maxlength="32" required>
+                    </label>
+
+                    <label>Ville de naissance
+                        <input type="text" name="ville" maxlength="32" required>
+                    </label>
+
+                    <label>Date de naissance
+                        <input type="date" name="date" required>
+                    </label>
+
+                    <label class="full">Adresse mail
+                        <input type="email" name="mail" maxlength="32" required>
+                    </label>
+
+                    <label class="full">Téléphone <small>(facultatif)</small>
+                        <input type="tel" name="telephone" maxlength="10" pattern="\d{10}" placeholder="0600000000">
+                    </label>
+
+                    <label class="full">Mot de passe
+                        <input type="password" name="password" minlength="8" maxlength="72" required>
+                    </label>
+
+                    <label class="full">Rôle
+                        <select name="role" required></select>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>Créer l'utilisateur</span>
+                    <i class="bi bi-person-plus"></i>
+                </button>
+            </form>
         </div>
 
         <div id="Assign-container">
-            <div class="top-of-container">
-                <input type="text" placeholder="Saisir le nom du nouvel utilisateur">
-
-                <button type="button" class="btn-primary">
-                    <span>Ajouter un utilisateur</span>
-                    <i class="bi bi-plus-lg"></i>
-                </button>
-            </div>
-
             <div class="array">
                 <div class="selecter"></div>
 
