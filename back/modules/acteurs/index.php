@@ -7,11 +7,12 @@
  * correspondante. Les routes « Roles et Permissions » sont réservées au rôle
  * administrateur (101) ; celles du bilan horaire aux rôles 101, 304 et 305 ;
  * celles des dossiers et paiements aux rôles 101, 305 et 503 (le vacataire ne
- * pouvant consulter que son propre dossier).
+ * pouvant consulter que son propre dossier) ; celles des mails automatisés aux
+ * rôles 101 et 305.
  * Ce contrôle est effectué par le contrôleur (trait RequiresRole), pas ici.
  *
  * @author  joang
- * @version 1.1
+ * @version 1.2
  */
 
 return [
@@ -37,5 +38,11 @@ return [
 
         // Dossiers et paiements vacataires
         ['GET', 'acteurs/dossierspaiements/getfromvac', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@getFromVac'],
+
+        // Mails automatisés
+        ['GET', 'acteurs/mailsautomatises/templates', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getTemplates'],
+        ['GET', 'acteurs/mailsautomatises/get', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getOne'],
+        ['POST', 'acteurs/mailsautomatises/save', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@save'],
+        ['POST', 'acteurs/mailsautomatises/send', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@sendAll'],
     ],
 ];

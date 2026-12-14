@@ -1,0 +1,582 @@
+import apiHelper from "../../../../api/index.js"
+import { guardViewAccess } from "../../access.js"
+
+await guardViewAccess(['101', '305'])
+
+/**
+ * Vue « Mails automatisés » du service des vacataires.
+ *
+ * Charge les deux gabarits exposés par le back, affiche le mail et ses pièces
+ * jointes dans l'éditeur, permet de modifier le texte (gras, italique, listes,
+ * alignements…), d'ajouter ou retirer des pièces jointes puis d'enregistrer ou
+ * d'envoyer le mail à tous les vacataires.
+ *
+ * Les pièces jointes ajoutées restent locales tant que l'utilisateur n'a pas
+ * cliqué sur « Enregistrer » : c'est cet appel qui téléverse les fichiers et
+ * les associe au gabarit, dans une seule transaction côté back.
+ *
+ * Le back reste l'autorité : chaque route vérifie les rôles 101 / 305, filtre
+ * le HTML enregistré et ignore les pièces jointes absentes du disque.
+ *
+ * @author  joang
+ * @version 1.1
+ */
+
+const choiceContainer = document.querySelector('.choice')
+const choiceButtons = Array.from(document.querySelectorAll('.mail-choice'))
+const mainContainer = document.querySelector('#main-container')
+
+const editor = document.querySelector('.editor')
+const formatSelect = editor.querySelector('.format-select')
+
+const textZone = document.querySelector('.text')
+const statusLine = document.querySelector('.status')
+
+const pjContainer = document.querySelector('.pj-container')
+const pjFile = document.querySelector('.pj-file')
+const pjAddButton = document.querySelector('.pj-add')
+
+const saveButton = document.querySelector('.save')
+const sendButton = document.querySelector('.send')
+
+/** Taille maximale d'une pièce jointe, alignée sur le back (10 Mo). */
+const MAX_UPLOAD_BYTES = 10485760
+
+/** Commandes dont l'état actif est reflété dans la barre d'outils. */
+const STATEFUL_COMMANDS = [
+    'bold', 'italic', 'underline', 'strikeThrough',
+    'insertUnorderedList', 'insertOrderedList',
+    'justifyLeft', 'justifyCenter', 'justifyRight',
+]
+
+/**
+ * État de la vue.
+ *
+ * @type {{
+ *   templates: Array<{id: string, libelle: string}>,
+ *   currentId: string|null,
+ *   piecesJointes: Array<{
+ *     id: string|null,
+ *     localId?: string,
+ *     nom: string,
+ *     taille: number,
+ *     mime: string,
+ *     fichier?: File,
+ *     enAttente?: boolean
+ *   }>,
+ *   dirty: boolean,
+ *   busy: boolean
+ * }}
+ */
+const state = {
+    templates: [],
+    currentId: null,
+    piecesJointes: [],
+    dirty: false,
+    busy: false,
+}
+
+/**
+ * Affiche un message d'état sous l'éditeur.
+ *
+ * @param {string} message Texte à afficher.
+ * @param {'ok'|'err'|'info'|'busy'|''} [kind] Style du message.
+ * @returns {void}
+ */
+function setStatus(message, kind = '') {
+    statusLine.textContent = message
+    statusLine.className = 'status'
+    if (kind) statusLine.classList.add(`is-${kind}`)
+}
+
+/**
+ * Active ou désactive les actions pendant une requête.
+ *
+ * @param {boolean} busy True pour verrouiller les actions.
+ * @returns {void}
+ */
+function setBusy(busy) {
+    state.busy = busy
+    saveButton.disabled = busy
+    sendButton.disabled = busy
+    pjAddButton.disabled = busy
+    pjFile.disabled = busy
+
+    choiceButtons.forEach(button => { if (button.dataset.templateId) button.disabled = busy })
+}
+
+/**
+ * Formate une taille de fichier en octets, Ko ou Mo.
+ *
+ * @param {number} bytes Taille en octets.
+ * @returns {string} Taille lisible.
+ */
+function formatSize(bytes) {
+    const taille = Number(bytes) || 0
+
+    if (taille >= 1048576) return `${(taille / 1048576).toFixed(1).replace('.', ',')} Mo`
+    if (taille >= 1024) return `${Math.round(taille / 1024)} Ko`
+
+    return `${taille} o`
+}
+
+/**
+ * Retrouve le libellé du gabarit courant.
+ *
+ * @returns {string} Libellé, ou chaîne vide.
+ */
+function currentLibelle() {
+    const template = state.templates.find(item => item.id === state.currentId)
+
+    return template?.libelle ?? ''
+}
+
+/**
+ * Indique si la sélection courante se trouve dans l'éditeur.
+ *
+ * @returns {boolean}
+ */
+function selectionDansEditeur() {
+    const selection = document.getSelection()
+
+    if (!selection || selection.rangeCount === 0) return false
+
+    const noeud = selection.anchorNode
+
+    return Boolean(noeud && (textZone === noeud || textZone.contains(noeud)))
+}
+
+/**
+ * Met à jour l'état visuel des boutons de la barre d'outils.
+ *
+ * @returns {void}
+ */
+function updateToolbarState() {
+    const actif = selectionDansEditeur()
+
+    editor.querySelectorAll('button[data-cmd]').forEach(button => {
+        const commande = button.dataset.cmd
+
+        if (!actif || !STATEFUL_COMMANDS.includes(commande)) {
+            button.classList.remove('is-active')
+            return
+        }
+
+        try {
+            button.classList.toggle('is-active', document.queryCommandState(commande))
+        } catch {
+            button.classList.remove('is-active')
+        }
+    })
+}
+
+/**
+ * Marque le contenu de l'éditeur comme modifié et non encore enregistré.
+ *
+ * @returns {void}
+ */
+function markDirty() {
+    state.dirty = true
+}
+
+/**
+ * Affiche la liste des pièces jointes du gabarit courant.
+ *
+ * Les pièces déjà enregistrées proposent un retrait appliqué au prochain
+ * enregistrement ; celles ajoutées dans la session sont marquées comme en
+ * attente et ne sont téléversées qu'au clic sur « Enregistrer ».
+ *
+ * @returns {void}
+ */
+function renderPiecesJointes() {
+    pjContainer.innerHTML = ''
+
+    if (state.piecesJointes.length === 0) {
+        const vide = document.createElement('p')
+        vide.className = 'pj-empty'
+        vide.textContent = 'Aucune pièce jointe.'
+        pjContainer.appendChild(vide)
+        return
+    }
+
+    state.piecesJointes.forEach(piece => {
+        const enAttente = Boolean(piece.enAttente)
+
+        const ligne = document.createElement('div')
+        ligne.className = enAttente ? 'pj-item is-pending' : 'pj-item'
+
+        const icone = document.createElement('i')
+        icone.className = enAttente ? 'bi bi-hourglass-split' : 'bi bi-paperclip'
+        icone.setAttribute('aria-hidden', 'true')
+
+        const nom = document.createElement('span')
+        nom.className = 'pj-name'
+        nom.textContent = piece.nom
+        nom.title = enAttente ? `${piece.nom} (sera ajoutée à l’enregistrement)` : piece.nom
+
+        const taille = document.createElement('span')
+        taille.className = 'pj-size'
+        taille.textContent = formatSize(piece.taille)
+
+        const retirer = document.createElement('button')
+        retirer.type = 'button'
+        retirer.className = 'pj-remove'
+        retirer.title = 'Retirer la pièce jointe'
+        retirer.setAttribute('aria-label', `Retirer ${piece.nom}`)
+        retirer.innerHTML = '<i class="bi bi-x-lg"></i>'
+        retirer.addEventListener('click', () => retirerPiece(piece))
+
+        ligne.append(icone, nom, taille, retirer)
+        pjContainer.appendChild(ligne)
+    })
+}
+
+/**
+ * Retire une pièce jointe de la sélection courante.
+ *
+ * @param {{id: string|null, localId?: string, nom: string, enAttente?: boolean}} piece Pièce jointe concernée.
+ * @returns {void}
+ */
+function retirerPiece(piece) {
+    const cle = piece.id ?? piece.localId
+
+    state.piecesJointes = state.piecesJointes.filter(item => (item.id ?? item.localId) !== cle)
+    renderPiecesJointes()
+    markDirty()
+
+    if (piece.enAttente) setStatus(`« ${piece.nom} » retirée.`, 'info')
+    else setStatus(`« ${piece.nom} » sera retirée à l'enregistrement.`, 'info')
+}
+
+/**
+ * Remplit l'éditeur avec un gabarit chargé.
+ *
+ * @param {{id: string, objet: string, corps: string, piecesJointes: Array}} template Gabarit reçu de l'API.
+ * @returns {void}
+ */
+function applyTemplate(template) {
+    state.currentId = String(template.id)
+    state.piecesJointes = Array.isArray(template.piecesJointes) ? template.piecesJointes.slice() : []
+    state.dirty = false
+
+    mainContainer.hidden = false
+    textZone.innerHTML = template.corps || ''
+    formatSelect.value = 'p'
+    textZone.scrollTop = 0
+    renderPiecesJointes()
+    updateToolbarState()
+}
+
+/**
+ * Charge un gabarit et ses pièces jointes depuis l'API.
+ *
+ * @param {string} id Identifiant du gabarit.
+ * @returns {Promise<void>}
+ */
+async function loadTemplate(id) {
+    if (state.busy) return
+
+    setBusy(true)
+    setStatus('Chargement du mail…', 'busy')
+
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/mailsautomatises/get', { id }))
+
+    setBusy(false)
+
+    if (error || !data) {
+        setStatus(errorMessage || 'Impossible de charger ce mail.', 'err')
+        return
+    }
+
+    applyTemplate(data)
+    setStatus('')
+}
+
+/**
+ * Bascule la sélection d'un gabarit (toggle) et charge son contenu.
+ *
+ * Aucun bouton n'est actif au départ : un premier clic ouvre l'éditeur, un
+ * second clic sur le même bouton referme l'éditeur sans perdre le travail en
+ * cours (il est réaffiché au clic suivant). Passer à un autre mail demande
+ * confirmation si le texte courant n'a pas été enregistré.
+ *
+ * @param {HTMLButtonElement} button Bouton cliqué.
+ * @returns {Promise<void>}
+ */
+async function selectTemplate(button) {
+    if (state.busy) return
+
+    const id = button.dataset.templateId
+    if (!id) return
+
+    if (button.classList.contains('is-active')) {
+        button.classList.remove('is-active')
+        button.setAttribute('aria-selected', 'false')
+        mainContainer.hidden = true
+        setStatus('')
+        return
+    }
+
+    if (state.dirty && !window.confirm('Des modifications ne sont pas enregistrées. Continuer sans enregistrer ?')) return
+
+    choiceButtons.forEach(item => {
+        const actif = item === button
+        item.classList.toggle('is-active', actif)
+        item.setAttribute('aria-selected', actif ? 'true' : 'false')
+    })
+
+    mainContainer.hidden = false
+
+    if (state.currentId === id) {
+        setStatus('')
+        return
+    }
+
+    await loadTemplate(id)
+}
+
+/**
+ * Charge la liste des gabarits sans en sélectionner aucun.
+ *
+ * L'éditeur reste masqué tant que l'utilisateur n'a pas cliqué sur un bouton.
+ *
+ * @returns {Promise<void>}
+ */
+async function loadTemplates() {
+    setBusy(true)
+    setStatus('Chargement des mails…', 'busy')
+
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/mailsautomatises/templates'))
+
+    setBusy(false)
+
+    if (error || !data || !Array.isArray(data.templates)) {
+        mainContainer.hidden = false
+        setStatus(errorMessage || 'Impossible de charger la liste des mails.', 'err')
+        return
+    }
+
+    state.templates = data.templates
+
+    if (state.templates.length === 0) {
+        mainContainer.hidden = false
+        setStatus('Aucun mail automatisé n’est configuré pour ce service.', 'err')
+        return
+    }
+
+    choiceContainer.hidden = state.templates.length === 0
+
+    choiceButtons.forEach((button, index) => {
+        const template = state.templates[index]
+
+        if (!template) {
+            button.hidden = true
+            delete button.dataset.templateId
+            return
+        }
+
+        button.hidden = false
+        button.dataset.templateId = template.id
+        button.textContent = template.libelle
+        button.classList.remove('is-active')
+        button.setAttribute('aria-selected', 'false')
+    })
+
+    mainContainer.hidden = true
+    setStatus('')
+}
+
+/**
+ * Enregistre le texte et les pièces jointes du gabarit courant.
+ *
+ * Les pièces ajoutées localement sont envoyées dans le même formulaire : le
+ * back les téléverse, les insère en base et associe le tout en une seule
+ * transaction. Rien n'est donc enregistré avant ce clic.
+ *
+ * @returns {Promise<void>}
+ */
+async function save() {
+    if (state.busy) return
+
+    if (!state.currentId) {
+        setStatus('Sélectionnez d’abord un mail.', 'err')
+        return
+    }
+
+    const formulaire = new FormData()
+    formulaire.append('id', state.currentId)
+    formulaire.append('corps', textZone.innerHTML)
+    formulaire.append('piecesJointesModifiees', '1')
+
+    state.piecesJointes.forEach(piece => {
+        if (piece.enAttente && piece.fichier) formulaire.append('fichiers[]', piece.fichier, piece.nom)
+        else if (piece.id) formulaire.append('piecesJointes[]', piece.id)
+    })
+
+    setBusy(true)
+    setStatus('Enregistrement…', 'busy')
+
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/mailsautomatises/save', formulaire, { timeout: 120000 }))
+
+    setBusy(false)
+
+    if (error || !data) {
+        setStatus(errorMessage || 'Échec de l’enregistrement.', 'err')
+        return
+    }
+
+    state.currentId = String(data.id)
+    state.piecesJointes = Array.isArray(data.piecesJointes) ? data.piecesJointes : []
+    state.dirty = false
+
+    renderPiecesJointes()
+    setStatus('Modifications enregistrées.', 'ok')
+}
+
+/**
+ * Ajoute un fichier à la liste locale des pièces jointes en attente.
+ *
+ * Aucun appel réseau n'est effectué ici : le fichier est conservé en mémoire
+ * et ne sera téléversé qu'au prochain enregistrement.
+ *
+ * @param {File} file Fichier sélectionné.
+ * @returns {void}
+ */
+function addPendingPiece(file) {
+    if (state.busy || !state.currentId) return
+
+    if (file.size <= 0) {
+        setStatus('Le fichier est vide.', 'err')
+        return
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+        setStatus('Fichier trop volumineux (10 Mo maximum).', 'err')
+        return
+    }
+
+    state.piecesJointes.push({
+        id: null,
+        localId: `local-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        nom: file.name,
+        taille: file.size,
+        mime: file.type || 'application/octet-stream',
+        fichier: file,
+        enAttente: true,
+    })
+
+    renderPiecesJointes()
+    markDirty()
+    setStatus(`« ${file.name} » sera ajoutée à l’enregistrement.`, 'info')
+}
+
+/**
+ * Envoie le mail courant (texte affiché) à tous les vacataires.
+ *
+ * @returns {Promise<void>}
+ */
+async function send() {
+    if (state.busy) return
+
+    if (!state.currentId) {
+        setStatus('Sélectionnez d’abord un mail.', 'err')
+        return
+    }
+
+    if (textZone.textContent.trim() === '') {
+        setStatus('Le mail est vide : ajoutez du texte avant de l’envoyer.', 'err')
+        textZone.focus()
+        return
+    }
+
+    if (state.piecesJointes.some(piece => piece.enAttente)) {
+        setStatus('Des pièces jointes ne sont pas encore enregistrées : cliquez sur « Enregistrer » avant l’envoi.', 'err')
+        return
+    }
+
+    const libelle = currentLibelle()
+    if (!window.confirm(`Envoyer « ${libelle} » à tous les vacataires ?`)) return
+
+    setBusy(true)
+    setStatus('Envoi en cours…', 'busy')
+
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post(
+            'acteurs/mailsautomatises/send',
+            { id: state.currentId, corps: textZone.innerHTML },
+            { timeout: 120000 }
+        )
+    )
+
+    setBusy(false)
+
+    if (error || !data) {
+        setStatus(errorMessage || 'L’envoi a échoué.', 'err')
+        return
+    }
+
+    const parties = [`Mail envoyé à ${data.envoyes} vacataire(s).`]
+
+    if (Array.isArray(data.echecs) && data.echecs.length > 0) parties.push(`${data.echecs.length} échec(s).`)
+    if (Array.isArray(data.ignorees) && data.ignorees.length > 0) parties.push(`Pièces jointes ignorées (fichier absent) : ${data.ignorees.join(', ')}.`)
+
+    setStatus(parties.join(' '), Array.isArray(data.echecs) && data.echecs.length > 0 ? 'err' : 'ok')
+}
+
+/* --- Écouteurs ---------------------------------------------------------- */
+
+choiceButtons.forEach(button => {
+    button.addEventListener('click', () => { if (button.dataset.templateId) selectTemplate(button) })
+})
+
+editor.addEventListener('mousedown', event => {
+    const button = event.target.closest('button[data-cmd]')
+    if (!button) return
+
+    event.preventDefault()
+
+    if (state.busy) return
+
+    textZone.focus()
+    document.execCommand(button.dataset.cmd, false, null)
+    updateToolbarState()
+    markDirty()
+})
+
+formatSelect.addEventListener('change', () => {
+    if (state.busy) return
+
+    textZone.focus()
+    document.execCommand('formatBlock', false, formatSelect.value)
+    markDirty()
+})
+
+textZone.addEventListener('input', markDirty)
+
+document.addEventListener('selectionchange', updateToolbarState)
+
+pjAddButton.addEventListener('click', () => {
+    if (state.busy) return
+
+    if (!state.currentId) {
+        setStatus('Sélectionnez d’abord un mail.', 'err')
+        return
+    }
+
+    pjFile.click()
+})
+
+pjFile.addEventListener('change', () => {
+    const file = pjFile.files?.[0]
+    pjFile.value = ''
+
+    if (file) addPendingPiece(file)
+})
+
+saveButton.addEventListener('click', save)
+sendButton.addEventListener('click', send)
+
+await loadTemplates()

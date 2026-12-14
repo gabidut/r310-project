@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="../../../../../css/buttons.css">
+    <title>Campus 3 - Mails Automatisés</title>
+</head>
+<body>
+    <div class="title">
+        <button class="btn-icon btn-primary btn-sm" type="button" aria-label="Retour">
+            <i class="bi bi-arrow-left"></i>
+        </button>
+
+        <h1 class="h1">Mails pré-enregistrés pour le responsable des vacataires</h1>
+    </div>
+
+    <div class="choice" role="tablist" aria-label="Choix du mail à modifier">
+        <button type="button" class="mail-choice" data-index="0" role="tab" aria-selected="false">Démarches annuelles</button>
+        <button type="button" class="mail-choice" data-index="1" role="tab" aria-selected="false">Rappel de saisie des notes</button>
+    </div>
+
+    <div id="main-container" hidden>
+        <div class="text-area">
+            <div class="editor" role="toolbar" aria-label="Mise en forme du texte">
+                <select class="format-select" aria-label="Style de paragraphe">
+                    <option value="p">Paragraphe</option>
+                    <option value="h2">Titre</option>
+                    <option value="h3">Sous-titre</option>
+                </select>
+
+                <span class="editor-sep" aria-hidden="true"></span>
+
+                <button type="button" data-cmd="bold" title="Gras" aria-label="Gras"><i class="bi bi-type-bold"></i></button>
+                <button type="button" data-cmd="italic" title="Italique" aria-label="Italique"><i class="bi bi-type-italic"></i></button>
+                <button type="button" data-cmd="underline" title="Souligné" aria-label="Souligné"><i class="bi bi-type-underline"></i></button>
+                <button type="button" data-cmd="strikeThrough" title="Barré" aria-label="Barré"><i class="bi bi-type-strikethrough"></i></button>
+
+                <span class="editor-sep" aria-hidden="true"></span>
+
+                <button type="button" data-cmd="insertUnorderedList" title="Liste à puces" aria-label="Liste à puces"><i class="bi bi-list-ul"></i></button>
+                <button type="button" data-cmd="insertOrderedList" title="Liste numérotée" aria-label="Liste numérotée"><i class="bi bi-list-ol"></i></button>
+
+                <span class="editor-sep" aria-hidden="true"></span>
+
+                <button type="button" data-cmd="justifyLeft" title="Aligner à gauche" aria-label="Aligner à gauche"><i class="bi bi-text-left"></i></button>
+                <button type="button" data-cmd="justifyCenter" title="Centrer" aria-label="Centrer"><i class="bi bi-text-center"></i></button>
+                <button type="button" data-cmd="justifyRight" title="Aligner à droite" aria-label="Aligner à droite"><i class="bi bi-text-right"></i></button>
+
+                <span class="editor-sep" aria-hidden="true"></span>
+
+                <button type="button" data-cmd="removeFormat" title="Effacer la mise en forme" aria-label="Effacer la mise en forme"><i class="bi bi-eraser"></i></button>
+                <button type="button" data-cmd="undo" title="Annuler" aria-label="Annuler"><i class="bi bi-arrow-counterclockwise"></i></button>
+                <button type="button" data-cmd="redo" title="Rétablir" aria-label="Rétablir"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+
+            <div class="text" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true"
+                 aria-label="Corps du mail" data-placeholder="Sélectionnez un mail à modifier…"></div>
+
+            <p class="status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="pj-area">
+            <h2>Pièces jointes</h2>
+            <div class="pj-container"></div>
+
+            <input type="file" class="pj-file" hidden
+                   accept=".pdf,.doc,.docx,.odt,.xls,.xlsx,.csv,.ppt,.pptx,.png,.jpg,.jpeg,.gif,.txt">
+
+            <button type="button" class="btn-icon btn-primary btn-sm pj-add" aria-label="Ajouter une pièce jointe" title="Ajouter une pièce jointe">
+                <i class="bi bi-plus-lg"></i>
+            </button>
+
+            <div class="spacer"></div>
+
+            <div class="pj-actions">
+                <button type="button" class="btn btn-outline btn-sm save">Enregistrer</button>
+                <button type="button" class="btn btn-primary btn-sm send">Envoyer</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+</body>
+</html>
