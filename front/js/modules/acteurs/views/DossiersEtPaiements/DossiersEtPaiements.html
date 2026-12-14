@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <link rel="stylesheet" href="./style.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="../../../../../css/buttons.css">
+        <title>Campus 3 - Dossiers et paiements vacataires</title>
+    </head>
+    <body>
+        <div class="title">
+            <button class="btn-icon btn-primary btn-sm">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+
+            <h1 class="h1">Dossiers et paiements des enseignants vacataires</h1>
+        </div>
+
+        <div id="main-container">
+            <div class="top-of-container">
+                <div class="select_pers">
+                    <p>Sélectionnez un vacataire</p>
+                    <p class="picker-icon">></p>
+                </div>
+
+                <div class="selecter"></div>
+            </div>
+
+            <div>
+                <div class="dossier">
+                    <h2>Dossier vacataire</h2>
+                    <div>
+                        <div class="line"><input type="checkbox" name="inp1" id="inp1" checked disabled><p>Compte créé</p></div>
+                        <div class="line"><input type="checkbox" name="inp2" id="inp2" disabled><p>OSE remplit</p></div>
+                        <div class="line"><input type="checkbox" name="inp3" id="inp3" disabled><p>Pièces jointes déposées</p></div>
+                        <div class="line"><input type="checkbox" name="inp4" id="inp4" disabled><p>Contrat signé</p></div>
+                    </div>
+                </div>
+
+                <div class="paiement">
+                    <div class="paiement-corps">
+                        <div class="paiement-header">
+                            <h2>Échéancier</h2>
+                            <label class="annee-scolaire">
+                                <span>Année scolaire</span>
+                                <select class="select_annee" aria-label="Année scolaire"></select>
+                            </label>
+                        </div>
+
+                        <div class="paie">
+                            <div>
+                                <p class="month">Septembre</p>
+                                <h3>1459.99€</h3>
+                                <p class="status">Status : En cours</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="echeancier">
+                        <div class="chrono-line"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script type="module" src="./script.js"></script>
+    </body>
+</html>

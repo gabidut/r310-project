@@ -5,11 +5,13 @@
  *
  * Chaque entrée associe une méthode HTTP, un chemin et l'action du contrôleur
  * correspondante. Les routes « Roles et Permissions » sont réservées au rôle
- * administrateur (101) ; celles du bilan horaire aux rôles 101, 304 et 305.
+ * administrateur (101) ; celles du bilan horaire aux rôles 101, 304 et 305 ;
+ * celles des dossiers et paiements aux rôles 101, 305 et 503 (le vacataire ne
+ * pouvant consulter que son propre dossier).
  * Ce contrôle est effectué par le contrôleur (trait RequiresRole), pas ici.
  *
  * @author  joang
- * @version 1.0
+ * @version 1.1
  */
 
 return [
@@ -32,5 +34,8 @@ return [
         ['POST', 'acteurs/bilanhoraire/updatehours', 'modules\acteurs\controllers\ActeursBilanHoraireController@updateHours'],
         ['POST', 'acteurs/bilanhoraire/deleteline', 'modules\acteurs\controllers\ActeursBilanHoraireController@deleteLine'],
         ['POST', 'acteurs/bilanhoraire/sendall', 'modules\acteurs\controllers\ActeursBilanHoraireController@sendAll'],
+
+        // Dossiers et paiements vacataires
+        ['GET', 'acteurs/dossierspaiements/getfromvac', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@getFromVac'],
     ],
 ];

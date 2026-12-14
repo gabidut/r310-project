@@ -215,7 +215,7 @@ $this->smtp->send(
 | Dossier | Modèles principaux | Exemples d'usage |
 | :--- | :--- | :--- |
 | `acteurs/` | `Personne`, `Etudiant`, `Enseignant`, `Administration`, `Ambassadeur`, `Representant`, `Role`, `Attribue` | Utilisateurs, rôles et authentification |
-| `vacataires/` | `Vacataire`, `PaiementVacataire`, `DossierVacataire`, `Checklist`, `EtapeChecklist` | Gestion financière et RH des vacataires |
+| `vacataires/` | `Vacataire`, `PaiementVacataire`, `DossierVacataire`, `Checklist` | Gestion financière et RH des vacataires |
 | `scolarite/` | `Promo`, `Groupe`, `Matiere`, `Heure`, `Enseigner`, `Evaluation`, `TypeEval`, `Resultat`, `Jury` | Notes, promos, matières et créneaux |
 | `apprentissage/` | `Apprenti`, `Stagiaire`, `Entreprise` | Suivi alternance, stages et tuteurs |
 | `decision/` | `Decision`, `TypeDecision`, `CompteRendu`, `Reunion`, `Participe`, `Keyword`, `JournalDecision` | Délibérations, réunions, décisions officielles |

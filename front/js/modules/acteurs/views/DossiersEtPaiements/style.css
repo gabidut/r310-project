@@ -1,0 +1,367 @@
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+button {
+    cursor: pointer;
+}
+
+.title {
+    position: relative;
+    display: grid;
+    align-items: center;
+}
+
+.title > h1 {
+    justify-self: center;
+}
+
+.title > button {
+    position: absolute;
+    margin-left: 30px;
+}
+
+.h1 {
+    text-align: center;
+    font-weight: 700;
+}
+
+#main-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+    margin: 0 30px 30px 30px;
+    padding: 10px;
+    background-color: grey;
+    border-radius: 20px;
+}
+
+#main-container p {
+    margin: 0;
+    height: min-content;
+}
+
+.top-of-container {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: min-content;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.select_pers {
+    position: relative;
+    display: flex;
+    width: 300px;
+    max-width: 100%;
+    height: min-content;
+    text-align: center;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+    justify-content: center;
+}
+
+.select_pers .picker-icon {
+    position: absolute;
+    right: 5px;
+    transform: rotate(90deg);
+    user-select: none;
+}
+
+.select_pers:hover {
+    opacity: 75%;
+}
+
+.selecter {
+    position: absolute;
+    display: none;
+    width: 300px;
+    max-width: 100%;
+    max-height: 300px;
+    z-index: 2;
+    overflow-y: scroll;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+}
+
+.selecter p:hover {
+    background-color: #00000050;
+}
+
+.top-of-container + div {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+}
+
+.dossier, .paiement {
+    display: none;
+    flex-direction: column;
+    background-color: lightgrey;
+    border-radius: 10px;
+}
+
+.dossier {
+    flex: 1;
+}
+
+#main-container h2 {
+    text-align: center;
+    margin: 10px 0;
+}
+
+.paiement-header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 50px;
+    padding: 0 10px;
+}
+
+.annee-scolaire {
+    position: absolute;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.select_annee {
+    padding: 4px 8px;
+    border: 1px solid #555;
+    border-radius: 5px;
+    background-color: white;
+    cursor: pointer;
+}
+
+.dossier > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 0 10px 10px 10px;
+}
+
+.dossier .line {
+    display: flex;
+    flex: 1;
+    align-items: center;
+}
+
+.line input[disabled] {
+    accent-color: blue;
+}
+
+.paiement {
+    flex: 3;
+}
+
+.paiement-corps {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.paie {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+}
+
+.paie > div {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    text-align: center;
+    background-color: grey;
+    border-radius: 20px;
+}
+
+.paie .month {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.paie h3 {
+    font-size: 2rem;
+    margin: 15px 0;
+}
+
+.paie .status {
+    padding: 5px;
+    border-radius: 5px;
+}
+
+.status.paye {
+    background-color: rgb(37, 226, 37);
+}
+
+.status.en-attente {
+    background-color: rgb(255, 184, 53);
+}
+
+.status.prevu {
+    background-color: rgb(255, 80, 80);
+}
+
+.status.aucun {
+    background-color: lightgrey;
+}
+
+.echeancier {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 50px;
+    justify-content: center;
+}
+
+.echeancier > .chrono-line {
+    position: absolute;
+    display: flex;
+    left: 0;
+    right: 0;
+    top: 5px;
+    height: 10px;
+    background-color: darkgrey;
+}
+
+.echeancier .echeancier-month {
+    position: absolute;
+    display: flex;
+    top: 0;
+    left: var(--pos);
+    flex-direction: column;
+    align-items: center;
+    transform: translateX(-50%);
+}
+
+.echeancier .pastille {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: aquamarine;
+    cursor: pointer;
+}
+
+.echeancier .current-month .pastille {
+    background-color: aqua;
+}
+
+@media (max-width: 900px) {
+    .title > h1 {
+        max-width: 85%;
+    }
+
+    .title > button {
+        margin-left: 5px;
+    }
+
+    #main-container {
+        margin: 0 10px 10px 10px;
+        overflow-y: auto;
+    }
+
+    .top-of-container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .select_pers,
+    .selecter {
+        width: 100%;
+        max-width: 360px;
+    }
+
+    .select_pers {
+        align-self: center;
+    }
+
+    .top-of-container + div {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        gap: 10px;
+    }
+
+    .dossier {
+        flex: none;
+    }
+
+    .paiement {
+        flex: none;
+        flex-direction: row-reverse;
+        flex: 1;
+    }
+
+    .paiement-corps {
+        min-width: 0;
+    }
+
+    .dossier > div {
+        flex: none;
+    }
+
+    .dossier .line {
+        flex: none;
+        min-height: 34px;
+    }
+
+    .paiement-header {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-height: 0;
+        padding: 8px 6px;
+    }
+
+    .annee-scolaire {
+        position: static;
+        align-self: center;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .paie {
+        padding: 10px 0;
+    }
+
+    .echeancier {
+        flex: 0 0 70px;
+        width: 70px;
+        height: auto;
+    }
+
+    .echeancier > .chrono-line {
+        top: 0;
+        bottom: 0;
+        left: auto;
+        right: 5px;
+        width: 10px;
+        height: 100%;
+    }
+
+    .echeancier .echeancier-month {
+        top: var(--pos);
+        left: 0;
+        right: 0;
+        flex-direction: row-reverse;
+        gap: 5px;
+        transform: translateY(-50%);
+    }
+}

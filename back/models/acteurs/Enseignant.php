@@ -2,6 +2,8 @@
 
 namespace models\acteurs;
 
+use models\vacataires\Vacataire;
+
 /**
  * Modèle représentant un enseignant (table TD_ENSEIGNANT).
  *
@@ -9,7 +11,8 @@ namespace models\acteurs;
  *
  * @author  Noah Quaghebeur
  * @author  gabidut
- * @version 1.2
+ * @author  joang
+ * @version 1.3
  */
 class Enseignant extends Personne
 {

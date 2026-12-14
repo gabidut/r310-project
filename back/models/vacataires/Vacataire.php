@@ -13,7 +13,8 @@ use models\acteurs\Personne;
  *
  * @author  Noah Quaghebeur
  * @author  gabidut
- * @version 1.1
+ * @author  joang
+ * @version 1.3
  */
 class Vacataire extends Enseignant
 {
@@ -44,23 +45,26 @@ class Vacataire extends Enseignant
     }
 
     /**
-     * Récupère le dossier administratif de ce vacataire (table TD_DOSSIER_VACATAIRE).
+     * Récupère les contrôles du dossier administratif de ce vacataire
+     * (table TD_DOSSIER_VACATAIRE), avec le libellé de chaque contrôle.
      *
-     * @return DossierVacataire|null
+     * Chaque ligne porte un état booléen CHE_STATUT (validé ou non).
+     *
+     * @return DossierVacataire[]
      */
-    public function getDossier(): ?DossierVacataire
+    public function getDossier(): array
     {
         return DossierVacataire::getFromVacataire($this);
     }
 
     /**
-     * Récupère les étapes de checklist assignées à ce vacataire (table TD_CHECKLIST).
+     * Récupère le catalogue des contrôles disponibles (table TD_CHECKLIST).
      *
      * @return Checklist[]
      */
     public function getChecklists(): array
     {
-        return Checklist::getFromVacataire($this);
+        return Checklist::findAll();
     }
 }
 
