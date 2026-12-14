@@ -60,13 +60,8 @@ function semestre(value) {
 
 /** Normalise le détail mensuel en dix nombres (septembre à juin). */
 function payments(value) {
-    if (Array.isArray(value)) {
-        return MONTHS.map((_, index) => number(value[index]))
-    }
-
-    if (value && typeof value === 'object') {
-        return MONTHS.map((_, index) => number(value[index]))
-    }
+    if (Array.isArray(value)) return MONTHS.map((_, index) => number(value[index]))
+    if (value && typeof value === 'object') return MONTHS.map((_, index) => number(value[index]))
 
     return MONTHS.map(() => 0)
 }
@@ -122,18 +117,12 @@ function compare(left, right) {
 
 /** Trie les vacataires par nom puis par prénom. */
 function sortVacataires(vacataires) {
-    return [...vacataires].sort((left, right) =>
-        compare(left.nom, right.nom) || compare(left.prenom, right.prenom)
-    )
+    return [...vacataires].sort((left, right) => compare(left.nom, right.nom) || compare(left.prenom, right.prenom))
 }
 
 /** Trie les lignes par semestre, ressource puis nature. */
 function sortLines(lines) {
-    return [...lines].sort((left, right) =>
-        compare(left.semestre, right.semestre)
-        || compare(left.ressource, right.ressource)
-        || compare(left.nature, right.nature)
-    )
+    return [...lines].sort((left, right) => compare(left.semestre, right.semestre) || compare(left.ressource, right.ressource) || compare(left.nature, right.nature))
 }
 
 /** Agrège les heures d'un mois par ressource (CM / TD / TP et total). */
@@ -142,10 +131,7 @@ function monthlyRows(lines, monthIndex) {
 
     for (const line of lines) {
         const key = line.ressource || '—'
-
-        if (!rows.has(key)) {
-            rows.set(key, { ressource: key, CM: 0, TD: 0, TP: 0 })
-        }
+        if (!rows.has(key)) rows.set(key, { ressource: key, CM: 0, TD: 0, TP: 0 })
 
         const row = rows.get(key)
         const value = line.paiements[monthIndex] ?? 0

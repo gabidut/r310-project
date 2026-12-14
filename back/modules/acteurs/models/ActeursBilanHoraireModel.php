@@ -223,8 +223,7 @@ class ActeursBilanHoraireModel extends Model
         $ph = implode(',', array_fill(0, count($ids), '?'));
 
         $stmt = Database::getInstance()->prepare("SELECT PER_ID, PER_NOM, PER_PRENOM, PER_MAIL FROM TD_PERSONNE
-                                                    JOIN TD_VACATAIRE USING(PER_ID)
-                                                    WHERE PER_ID IN ($ph)");
+                                                    JOIN TD_VACATAIRE USING(PER_ID) WHERE PER_ID IN ($ph)");
         $stmt->execute($ids);
 
         return $stmt->fetchAll();

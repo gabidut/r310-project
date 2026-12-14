@@ -16,8 +16,6 @@ await guardViewAccess(['101', '304', '305'])
  * Accès : admin (101), secrétaire (304), représentant des vacataires (305).
  */
 
-const BilanContainer = document.querySelector('#Bilan-container')
-
 const select_pers = document.querySelector('.select_pers')
 const selecter = document.querySelector('.selecter')
 
@@ -61,8 +59,7 @@ async function loadMaterials() {
     if (materialsLoaded) return materials
 
     const { data, error } = await apiHelper.safe(() =>
-        apiHelper.get('acteurs/bilanhoraire/materials')
-    )
+        apiHelper.get('acteurs/bilanhoraire/materials'))
 
     if (!error && Array.isArray(data)) {
         materials = data
@@ -104,8 +101,7 @@ function attachMaterials(input) {
 }
 
 const { data: vacs, error: vacsError, errorMessage: vacsErrorMessage } = await apiHelper.safe(() =>
-    apiHelper.get("acteurs/bilanhoraire/getall")
-)
+    apiHelper.get("acteurs/bilanhoraire/getall"))
 
 if (vacsError) console.warn("Erreur : " + vacsErrorMessage)
 
@@ -176,8 +172,7 @@ async function loadDatas() {
     if (!current_vac) return
 
     const { data, error } = await apiHelper.safe(() =>
-        apiHelper.get("acteurs/bilanhoraire/getfromvac", { id: current_vac.id })
-    )
+        apiHelper.get("acteurs/bilanhoraire/getfromvac", { id: current_vac.id }))
 
     if (!error && Array.isArray(data)) datas = data
 }
@@ -317,8 +312,7 @@ async function addLine(resource, type) {
             resource: code,
             type: nature,
             semestre,
-        })
-    )
+        }))
 
     if (error) {
         /* Message précis du back : ressource introuvable, doublon, nature inconnue… */
@@ -346,10 +340,7 @@ function highlightLine(added) {
     const cible = format === 'annuel' ? lineKey(added) : String(added.ressource ?? '')
     const lignes = Array.from(array.querySelectorAll('.line'))
 
-    const ligne = lignes.find(elt => format === 'annuel'
-        ? elt.dataset.lineKey === cible
-        : elt.dataset.ressource === cible)
-
+    const ligne = lignes.find(elt => format === 'annuel' ? elt.dataset.lineKey === cible : elt.dataset.ressource === cible)
     if (!ligne) return
 
     ligne.classList.add('just-added')
@@ -368,7 +359,6 @@ function bindAddLine() {
 
     const submit = async () => {
         if (button.disabled) return
-
         button.disabled = true
 
         try {
@@ -457,7 +447,6 @@ async function persistHours(ressource, nature, month, value, semestre) {
 function deactivateRows(except) {
     array.querySelectorAll('.line.editing').forEach(line => {
         if (line === except) return
-
         if (line.contains(document.activeElement)) document.activeElement.blur()
 
         line.classList.remove('editing')
@@ -498,17 +487,13 @@ function enableCellEditing(line, cells, { identify, commit, onActivate }) {
         }
 
         const cell = event.target.closest('[contenteditable="true"]')
-        if (cell && editable.includes(cell) && document.activeElement !== cell) {
-            cell.focus()
-        }
+        if (cell && editable.includes(cell) && document.activeElement !== cell) cell.focus()
     })
 
     editable.forEach(cell => {
         let before = cell.textContent
 
-        cell.addEventListener('focus', () => {
-            before = cell.textContent
-        })
+        cell.addEventListener('focus', () => { before = cell.textContent })
 
         cell.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
@@ -582,8 +567,7 @@ async function deleteRow(targets, label, remove) {
                 resource: target.resource,
                 type: target.type,
                 semestre: target.semestre,
-            })
-        )
+            }))
 
         if (error) {
             console.warn("Erreur : " + errorMessage)
@@ -638,9 +622,7 @@ function ensureEntry(ressource, nature, semestre) {
 
 /** Retire de `datas` toutes les entrées satisfaisant le prédicat. */
 function removeEntries(predicate) {
-    for (let i = datas.length - 1; i >= 0; i--) {
-        if (predicate(datas[i])) datas.splice(i, 1)
-    }
+    for (let i = datas.length - 1; i >= 0; i--) if (predicate(datas[i])) datas.splice(i, 1)
 }
 
 /** Recalcule le total d'une ligne mensuelle puis le total général. */
@@ -662,9 +644,7 @@ function refreshMonthlyTotals() {
     const totalLine = array.querySelector('.total-line.monthly')
     if (!totalLine) return
 
-    const rows = Array.from(
-        array.querySelectorAll('.line.monthly:not(.legend):not(.total-line)')
-    )
+    const rows = Array.from(array.querySelectorAll('.line.monthly:not(.legend):not(.total-line)'))
 
     const totals = NATURES.reduce((acc, nature) => {
         acc[nature] = rows.reduce((sum, line) => {
@@ -680,9 +660,7 @@ function refreshMonthlyTotals() {
     })
 
     const totalCell = totalLine.querySelector('[data-label="TOTAL"]')
-    if (totalCell) {
-        totalCell.textContent = formatHours(NATURES.reduce((sum, nature) => sum + totals[nature], 0))
-    }
+    if (totalCell) totalCell.textContent = formatHours(NATURES.reduce((sum, nature) => sum + totals[nature], 0))
 }
 
 /** Met à jour la ligne de total annuel (HETD et heures brutes). */
@@ -868,9 +846,7 @@ function renderMonthlyTable(datas) {
             setMonthlyExpanded(line, line.dataset.expanded !== 'true')
         })
 
-        const hourCells = line.querySelectorAll(
-            '[data-label="CM"], [data-label="TD"], [data-label="TP"]'
-        )
+        const hourCells = line.querySelectorAll('[data-label="CM"], [data-label="TD"], [data-label="TP"]')
 
         /* Verrouille les natures absentes pour le semestre du mois affiché. */
         const natures = new Set(datas
@@ -922,9 +898,7 @@ function renderMonthlyTable(datas) {
                     semestre: normalizeSemestre(entry.semestre),
                 }))
 
-            deleteRow(targets, row.ressource, () => {
-                removeEntries(entry => entry.ressource === row.ressource)
-            })
+            deleteRow(targets, row.ressource, () => { removeEntries(entry => entry.ressource === row.ressource) })
         })
 
         array.insertBefore(line, add_line)
@@ -954,9 +928,7 @@ function getMonthlyRows(datas) {
     datas.forEach(data => {
         const key = data.ressource ?? '—'
 
-        if (!rows.has(key)) {
-            rows.set(key, { ressource: key, CM: 0, TD: 0, TP: 0, TOTAL: 0 })
-        }
+        if (!rows.has(key)) rows.set(key, { ressource: key, CM: 0, TD: 0, TP: 0, TOTAL: 0 })
 
         const row = rows.get(key)
         const nature = String(data.nature ?? '').toUpperCase()
@@ -964,9 +936,7 @@ function getMonthlyRows(datas) {
             ? toNumber(data.paiements?.[current_month])
             : 0
 
-        if (nature === 'CM' || nature === 'TD' || nature === 'TP') {
-            row[nature] += value
-        }
+        if (nature === 'CM' || nature === 'TD' || nature === 'TP') row[nature] += value
         row.TOTAL += value
     })
 
@@ -975,10 +945,7 @@ function getMonthlyRows(datas) {
 
 /** Vide l'échéancier mensuel. */
 function clearEcheancier() {
-    Array.from(chrono_line.parentNode.children).forEach(child => {
-        if (child !== chrono_line) chrono_line.parentNode.removeChild(child)
-    })
-
+    Array.from(chrono_line.parentNode.children).forEach(child => { if (child !== chrono_line) chrono_line.parentNode.removeChild(child) })
     chrono_line.style.display = "none"
 }
 
@@ -1061,8 +1028,7 @@ function bilanMonthLabel(date = new Date()) {
  */
 async function fetchAllVacataires() {
     const { data, error, errorMessage } = await apiHelper.safe(() =>
-        apiHelper.get('acteurs/bilanhoraire/exportall')
-    )
+        apiHelper.get('acteurs/bilanhoraire/exportall'))
 
     if (error) {
         console.warn("Erreur : " + errorMessage)
@@ -1080,9 +1046,7 @@ async function fetchAllVacataires() {
  * @returns {void}
  */
 function downloadBytes(bytes, filename) {
-    const blob = new Blob([bytes], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    })
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
 
@@ -1100,9 +1064,7 @@ function bytesToBase64(bytes) {
     const chunk = 0x8000
     let binary = ''
 
-    for (let offset = 0; offset < bytes.length; offset += chunk) {
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk))
-    }
+    for (let offset = 0; offset < bytes.length; offset += chunk) binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk))
 
     return btoa(binary)
 }
@@ -1186,9 +1148,7 @@ sendBtn.addEventListener('click', async () => {
         ? `${destinataires.length} vacataires`
         : "1 vacataire"
 
-    if (!window.confirm(`Envoyer le bilan de ${libelle} (${annee}) au chef de département et à ${cible} ?`)) {
-        return
-    }
+    if (!window.confirm(`Envoyer le bilan de ${libelle} (${annee}) au chef de département et à ${cible} ?`)) return
 
     sendBtn.disabled = true
 
@@ -1205,8 +1165,7 @@ sendBtn.addEventListener('click', async () => {
                 { annee, complet, vacataires: parts },
                 /* l'envoi SMTP dépasse largement le timeout par défaut de 15 s */
                 { timeout: Math.min(300000, 60000 + parts.length * 5000) }
-            )
-        )
+            ))
 
         if (error) {
             window.alert(errorMessage || "L'envoi des bilans a échoué.")

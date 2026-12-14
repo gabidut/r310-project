@@ -9,7 +9,6 @@ use models\scolarite\TypeCours;
 use modules\acteurs\models\ActeursBilanHoraireModel;
 use modules\acteurs\resources\VacataireResource;
 use DateTimeImmutable;
-use Database;
 
 /**
  * Contrôleur du bilan horaire des enseignants vacataires.

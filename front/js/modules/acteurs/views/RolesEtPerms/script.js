@@ -172,7 +172,7 @@ function createUserLine(data) {
 
         selecter.innerHTML = ''
 
-        ;(Array.isArray(rolesNotAssigned) ? rolesNotAssigned : []).forEach(role => {
+        (Array.isArray(rolesNotAssigned) ? rolesNotAssigned : []).forEach(role => {
             const r = document.createElement('div')
             r.classList.add('role', slugify(role.libelle))
             r.innerHTML = `<p>${escapeHtml(role.libelle)}</p>`
@@ -231,9 +231,7 @@ function createUserLine(data) {
         r.remove()
     })
 
-    ;(Array.isArray(data.roles) ? data.roles : []).forEach(role => {
-        rolesContainer.prepend(createAssignRole(role))
-    })
+    (Array.isArray(data.roles) ? data.roles : []).forEach(role => { rolesContainer.prepend(createAssignRole(role)) })
     sortRoles(rolesContainer)
 
     return line
@@ -256,9 +254,7 @@ function sortUserLines(container) {
     lignes.forEach(ligne => container.appendChild(ligne))
 }
 
-;(Array.isArray(datasData) ? datasData : []).forEach(data => {
-    usersListContainer.appendChild(createUserLine(data))
-})
+(Array.isArray(datasData) ? datasData : []).forEach(data => { usersListContainer.appendChild(createUserLine(data)) })
 
 sortUserLines(usersListContainer)
 

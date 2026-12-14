@@ -23,9 +23,7 @@ const CRC_TABLE = (() => {
 
     for (let i = 0; i < 256; i++) {
         let value = i
-        for (let bit = 0; bit < 8; bit++) {
-            value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1
-        }
+        for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1
         table[i] = value >>> 0
     }
 
@@ -36,9 +34,7 @@ const CRC_TABLE = (() => {
 function crc32(bytes) {
     let crc = 0xffffffff
 
-    for (let i = 0; i < bytes.length; i++) {
-        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
-    }
+    for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
 
     return (crc ^ 0xffffffff) >>> 0
 }
@@ -181,6 +177,7 @@ function sheetName(raw, index, taken) {
 
     let candidate = name
     let suffix = 2
+
     while (taken.has(candidate.toLowerCase())) {
         const tail = ` (${suffix++})`
         candidate = name.slice(0, 31 - tail.length) + tail
@@ -193,10 +190,7 @@ function sheetName(raw, index, taken) {
 /** Sérialise une cellule (nombre ou texte) en XML. */
 function cellXml(value, reference, style) {
     if (value === null || value === undefined || value === '') return ''
-
-    if (typeof value === 'number' && Number.isFinite(value)) {
-        return `<c r="${reference}"${style}><v>${value}</v></c>`
-    }
+    if (typeof value === 'number' && Number.isFinite(value)) return `<c r="${reference}"${style}><v>${value}</v></c>`
 
     return `<c r="${reference}"${style} t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`
 }
@@ -206,9 +200,7 @@ function sheetXml(sheet) {
     const headers = sheet.columns.map(column => column.header)
     const rows = [headers, ...sheet.rows]
 
-    const cols = sheet.columns.map((column, index) =>
-        `<col min="${index + 1}" max="${index + 1}" width="${column.width ?? 16}" customWidth="1"/>`
-    ).join('')
+    const cols = sheet.columns.map((column, index) => `<col min="${index + 1}" max="${index + 1}" width="${column.width ?? 16}" customWidth="1"/>`).join('')
 
     const body = rows.map((row, rowIndex) => {
         const cells = row.map((value, columnIndex) => {
@@ -281,9 +273,7 @@ function buildRootRels() {
 
 /** Génère le classeur (liste des feuilles). */
 function buildWorkbook(sheets) {
-    const entries = sheets.map((sheet, index) =>
-        `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`
-    ).join('')
+    const entries = sheets.map((sheet, index) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join('')
 
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
@@ -317,9 +307,7 @@ function buildWorkbookRels(sheets) {
  * @throws {Error} Si aucune feuille n'est fournie.
  */
 export function buildXlsx(sheets) {
-    if (!Array.isArray(sheets) || sheets.length === 0) {
-        throw new Error('Aucune feuille à exporter.')
-    }
+    if (!Array.isArray(sheets) || sheets.length === 0) throw new Error('Aucune feuille à exporter.')
 
     const taken = new Set()
     const named = sheets.map((sheet, index) => ({

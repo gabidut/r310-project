@@ -9,7 +9,6 @@ use models\acteurs\Personne;
 use modules\acteurs\models\ActeursRolesPermsModel;
 use modules\acteurs\resources\RoleResource;
 use modules\acteurs\resources\RolesPersonneResource;
-use Database;
 
 /**
  * Contrôleur de la gestion des utilisateurs, rôles et permissions.

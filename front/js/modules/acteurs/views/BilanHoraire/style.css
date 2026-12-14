@@ -236,7 +236,6 @@ button {
     background-color: #f0fffa;
 }
 
-/* Retour visuel après un ajout de ligne. */
 .line.just-added {
     animation: bilan-line-added 2s ease-out;
 }
