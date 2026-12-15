@@ -53,19 +53,19 @@ class ActeursRolesPermsModel extends Model
     private const DELETE_ORDER = [
         // Dépendances des étudiants
         'concerner2', 'souhait', 'td_absence', 'td_amenagement', 'td_apprenti',
-        'td_info_bde', 'td_question_ambassadeur', 'td_resultat', 'td_stagiaire',
+        'td_info_bde', 'td_question_ambassadeur', 'td_resultat', 'td_stagiaire', 'td_rdv_sse',
         // Dépendances des ambassadeurs
         'ambassade',
         // Dépendances des enseignants
         'enseigner', 'td_jury',
         // Dépendances des vacataires
-        'td_checklist', 'td_dossier_vacataire', 'td_paiement_vacataire',
+        'td_dossier_vacataire', 'td_paiement_vacataire',
         'td_vacataire',
         'td_matiere',
         // Sous-rôles
         'td_representant', 'td_etudiant', 'td_enseignant', 'td_administration', 'ambassadeur',
         // Dépendances directes de la personne
-        'participe', 'td_destiner', 'td_decision', 'td_sanction', 'td_rdv_sse',
+        'participe', 'td_destiner', 'td_decision', 'td_sanction',
         'td_evenement', 'td_compte_rendu', 'td_attribue',
     ];
 
@@ -183,17 +183,110 @@ class ActeursRolesPermsModel extends Model
         $db->beginTransaction();
 
         try {
-            /* Les matières portées par la personne sont référencées par ENSEIGNER :
-               on purge les heures liées avant de pouvoir les supprimer. */
-            if ($this->tableExists('td_matiere') && $this->tableExists('enseigner')) {
+            /* Les matières portées par la personne sont référencées par ENSEIGNER,
+               TD_HEURE et TD_EVALUATION, elle-même référencée par TD_JURY et
+               TD_RESULTAT : on purge les enfants avant de supprimer les parents. */
+            $matieres = [];
+            if ($this->tableExists('td_matiere')) {
                 $stmt = $db->prepare('SELECT MAT_ID FROM td_matiere WHERE PER_ID = ?');
                 $stmt->execute([$id]);
                 $matieres = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+            }
 
-                if (!empty($matieres)) {
-                    $placeholders = implode(',', array_fill(0, count($matieres), '?'));
-                    $delete = $db->prepare("DELETE FROM enseigner WHERE MAT_ID IN ($placeholders)");
+            if (!empty($matieres)) {
+                $placeholders = implode(',', array_fill(0, count($matieres), '?'));
+
+                $evaluations = [];
+                if ($this->tableExists('td_evaluation')) {
+                    $stmt = $db->prepare("SELECT EVA_ID FROM td_evaluation WHERE MAT_ID IN ($placeholders)");
+                    $stmt->execute($matieres);
+                    $evaluations = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+                }
+
+                if (!empty($evaluations)) {
+                    $evalPlaceholders = implode(',', array_fill(0, count($evaluations), '?'));
+
+                    foreach (['td_jury', 'td_resultat'] as $table) {
+                        if (!$this->tableExists($table)) continue;
+
+                        $delete = $db->prepare("DELETE FROM `$table` WHERE EVA_ID IN ($evalPlaceholders)");
+                        $delete->execute($evaluations);
+                        $deleted += $delete->rowCount();
+                    }
+                }
+
+                foreach (['enseigner', 'td_heure', 'td_evaluation'] as $table) {
+                    if (!$this->tableExists($table)) continue;
+
+                    $delete = $db->prepare("DELETE FROM `$table` WHERE MAT_ID IN ($placeholders)");
                     $delete->execute($matieres);
+                    $deleted += $delete->rowCount();
+                }
+            }
+
+            /* Les comptes rendus sont référencés par TD_JOURNAL_COMPTE_RENDU et
+               TD_DECISION ; les décisions par TD_JOURNAL_DECISION et INCLURE.
+               Ces dépendances sont purgées avant que la boucle ne supprime les
+               comptes rendus. */
+            $comptesRendus = [];
+            if ($this->tableExists('td_compte_rendu')) {
+                $stmt = $db->prepare('SELECT COM_ID FROM td_compte_rendu WHERE PER_ID = ?');
+                $stmt->execute([$id]);
+                $comptesRendus = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+            }
+
+            if (!empty($comptesRendus)) {
+                $placeholders = implode(',', array_fill(0, count($comptesRendus), '?'));
+
+                if ($this->tableExists('td_journal_compte_rendu')) {
+                    $delete = $db->prepare("DELETE FROM td_journal_compte_rendu WHERE COM_ID IN ($placeholders)");
+                    $delete->execute($comptesRendus);
+                    $deleted += $delete->rowCount();
+                }
+            }
+
+            $decisions = [];
+            if ($this->tableExists('td_decision')) {
+                if (!empty($comptesRendus)) {
+                    $placeholders = implode(',', array_fill(0, count($comptesRendus), '?'));
+                    $stmt = $db->prepare("SELECT DEC_ID FROM td_decision WHERE PER_ID = ? OR COM_ID IN ($placeholders)");
+                    $stmt->execute(array_merge([$id], $comptesRendus));
+                } else {
+                    $stmt = $db->prepare('SELECT DEC_ID FROM td_decision WHERE PER_ID = ?');
+                    $stmt->execute([$id]);
+                }
+                $decisions = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+            }
+
+            if (!empty($decisions)) {
+                $placeholders = implode(',', array_fill(0, count($decisions), '?'));
+
+                foreach (['td_journal_decision', 'inclure'] as $table) {
+                    if (!$this->tableExists($table)) continue;
+
+                    $delete = $db->prepare("DELETE FROM `$table` WHERE DEC_ID IN ($placeholders)");
+                    $delete->execute($decisions);
+                    $deleted += $delete->rowCount();
+                }
+
+                $delete = $db->prepare("DELETE FROM td_decision WHERE DEC_ID IN ($placeholders)");
+                $delete->execute($decisions);
+                $deleted += $delete->rowCount();
+            }
+
+            /* Les sanctions de la personne sont référencées par CONCERNER2 :
+               une sanction peut concerner plusieurs personnes, on purge donc
+               toutes ses lignes avant de supprimer la sanction. */
+            if ($this->tableExists('td_sanction') && $this->tableExists('concerner2')) {
+                $stmt = $db->prepare('SELECT SAN_ID FROM td_sanction WHERE PER_ID = ?');
+                $stmt->execute([$id]);
+                $sanctions = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+
+                if (!empty($sanctions)) {
+                    $placeholders = implode(',', array_fill(0, count($sanctions), '?'));
+
+                    $delete = $db->prepare("DELETE FROM concerner2 WHERE SAN_ID IN ($placeholders)");
+                    $delete->execute($sanctions);
                     $deleted += $delete->rowCount();
                 }
             }
@@ -201,8 +294,15 @@ class ActeursRolesPermsModel extends Model
             foreach (self::DELETE_ORDER as $table) {
                 if (!$this->tableExists($table)) continue;
 
-                $stmt = $db->prepare("DELETE FROM `$table` WHERE PER_ID = ?");
-                $stmt->execute([$id]);
+                $colonnes = $this->personColumns($table);
+                if ($colonnes === []) continue;
+
+                $conditions = implode(' OR ', array_map(
+                    static fn(string $colonne): string => "`$colonne` = ?",
+                    $colonnes
+                ));
+                $stmt = $db->prepare("DELETE FROM `$table` WHERE $conditions");
+                $stmt->execute(array_fill(0, count($colonnes), $id));
                 $deleted += $stmt->rowCount();
             }
 
@@ -257,5 +357,26 @@ class ActeursRolesPermsModel extends Model
         $stmt->execute([$table]);
 
         return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Liste les colonnes d'une table qui référencent une personne.
+     *
+     * Certaines tables portent plusieurs références (PER_ID_1, PER_ID_2) :
+     * elles doivent toutes être purgées avant de supprimer la personne.
+     *
+     * @param string $table Nom de la table.
+     * @return string[] Noms des colonnes PER_ID présentes.
+     */
+    private function personColumns(string $table): array
+    {
+        $stmt = DataBase::getInstance()->prepare(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME LIKE 'PER\\_ID%'
+             ORDER BY ORDINAL_POSITION"
+        );
+        $stmt->execute([$table]);
+
+        return $stmt->fetchAll(\PDO::FETCH_COLUMN);
     }
 }
