@@ -20,6 +20,9 @@ class InfoBde extends Model
     public string $BDE_TITRE;
     public ?string $BDE_DESCRIPTION;
 
+    public ?string $BDE_DATE;
+    public ?string $BDE_LIEU;
+
     /**
      * Instancie et hydrate le modèle à partir d'un tableau associatif.
      *
