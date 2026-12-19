@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     router.addRoute(new Route("/", `${ROOT_PATH}/views/main.html`.replace(/\/+/g, "/"), ["navbar"]));
     router.addRoute(new Route("/login", `${ROOT_PATH}/views/login.html`.replace(/\/+/g, "/"), ["navbar"]));
+    router.addRoute(new Route("/profil", `${ROOT_PATH}/views/profil.html`.replace(/\/+/g, "/"), ["navbar"]));
 
     for (const route of moduleLoader.getAllRoutes()) {
         router.addRoute(route);

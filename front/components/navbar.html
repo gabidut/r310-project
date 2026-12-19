@@ -18,6 +18,9 @@
             <a href="/" data-link class="nav-link active">
                 <i class="bi bi-house-door"></i> Accueil
             </a>
+            <a href="/profil" data-link id="nav-profile-link" class="nav-link" style="display: none;">
+                <i class="bi bi-person-vcard"></i> Mon profil
+            </a>
         </nav>
 
         <!-- Espace Authentification -->
@@ -32,7 +35,7 @@
 
             <!-- Connecté (masqué par défaut) -->
             <div id="nav-user-view" class="nav-auth-item" style="display: none;">
-                <div class="nav-user-badge">
+                <a href="/profil" data-link class="nav-user-badge" title="Voir mon profil">
                     <div class="user-avatar-circle">
                         <i class="bi bi-person-fill"></i>
                     </div>
@@ -40,7 +43,7 @@
                         <span id="nav-user-fullname" class="user-name">Chargement...</span>
                         <span id="nav-user-role" class="user-role-badge">Membre</span>
                     </div>
-                </div>
+                </a>
                 <button type="button" id="nav-logout-btn" class="btn btn-ghost btn-sm" title="Se déconnecter">
                     <i class="bi bi-box-arrow-right"></i>
                     <span class="logout-label">Déconnexion</span>
@@ -148,6 +151,15 @@
     background-color: #F8F9FA;
     border: 1px solid #E5E7EB;
     border-radius: 20px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-user-badge:hover,
+.nav-user-badge.active {
+    background-color: #EBF3F3;
+    border-color: var(--color-primary, #1E5250);
 }
 
 .user-avatar-circle {
@@ -193,10 +205,11 @@
 (function() {
     const guestView = document.getElementById('nav-guest-view');
     const userView = document.getElementById('nav-user-view');
+    const profileLink = document.getElementById('nav-profile-link');
     const userNameEl = document.getElementById('nav-user-fullname');
     const userRoleEl = document.getElementById('nav-user-role');
     const logoutBtn = document.getElementById('nav-logout-btn');
-    const navLinks = document.querySelectorAll('.app-navbar .nav-link');
+    const navLinks = document.querySelectorAll('.app-navbar .nav-link, .app-navbar .nav-user-badge');
 
     function updateActiveLinks() {
         const currentPath = window.location.pathname;
@@ -212,6 +225,7 @@
         if (user) {
             guestView.style.display = 'none';
             userView.style.display = 'flex';
+            if (profileLink) profileLink.style.display = 'inline-flex';
 
             const fullName = `${user.prenom || user.PER_PRENOM || ''} ${user.nom || user.PER_NOM || ''}`.trim() || user.email || user.PER_MAIL || 'Utilisateur';
             if (userNameEl) userNameEl.textContent = fullName;
@@ -225,6 +239,7 @@
         } else {
             guestView.style.display = 'flex';
             userView.style.display = 'none';
+            if (profileLink) profileLink.style.display = 'none';
         }
     }
 

@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mon profil — Campus 3</title>
+</head>
+<body>
+<div id="profil-page" class="profil-container">
+    <!-- En-tête de navigation -->
+    <header class="profil-topbar">
+        <div class="profil-topbar-left">
+            <a href="/" data-link class="profil-back-link">
+                <i class="bi bi-arrow-left"></i>
+                <span>Retour à l'accueil</span>
+            </a>
+            <h1 class="profil-page-title">Mon profil</h1>
+            <p class="profil-page-subtitle">Consultez vos informations personnelles, vos coordonnées et vos rôles Campus 3.</p>
+        </div>
+        <div class="profil-topbar-actions">
+            <button type="button" id="profil-refresh-btn" class="btn btn-secondary btn-sm">
+                <i class="bi bi-arrow-clockwise" id="profil-refresh-icon"></i>
+                <span id="profil-refresh-label">Actualiser</span>
+            </button>
+            <button type="button" id="profil-logout-btn" class="btn btn-danger btn-sm">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Déconnexion</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Bandeau de retour (erreur / info) -->
+    <div id="profil-feedback" class="profil-alert" style="display: none;" role="status" aria-live="polite">
+        <i id="profil-feedback-icon" class="bi bi-info-circle-fill"></i>
+        <span id="profil-feedback-text"></span>
+    </div>
+
+    <!-- État de chargement -->
+    <section id="profil-loading" class="profil-loading-card" style="display: none;">
+        <div class="profil-spinner" aria-hidden="true"></div>
+        <p>Chargement de votre profil...</p>
+    </section>
+
+    <!-- Contenu principal du profil -->
+    <div id="profil-content" style="display: none;">
+        <!-- Carte identité principale -->
+        <section class="profil-hero-card">
+            <div class="profil-hero-identity">
+                <div id="profil-avatar" class="profil-avatar" aria-hidden="true">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div class="profil-hero-meta">
+                    <div class="profil-name-row">
+                        <h2 id="profil-fullname" class="profil-fullname">—</h2>
+                        <span class="profil-status-pill">
+                            <span class="status-dot" aria-hidden="true"></span>
+                            Session active
+                        </span>
+                    </div>
+                    <p id="profil-hero-email" class="profil-hero-email">—</p>
+                    <div class="profil-hero-badges">
+                        <span class="profil-id-pill" title="Identifiant personnel">
+                            <i class="bi bi-fingerprint"></i>
+                            <code id="profil-hero-id">—</code>
+                        </span>
+                        <div id="profil-hero-roles" class="profil-hero-roles"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grille détaillée -->
+        <div class="profil-grid">
+            <!-- Informations personnelles & coordonnées -->
+            <section class="profil-card profil-card-wide">
+                <div class="profil-card-header">
+                    <div class="profil-card-title-group">
+                        <span class="profil-card-icon"><i class="bi bi-person-vcard"></i></span>
+                        <div>
+                            <h3 class="profil-card-title">Informations personnelles</h3>
+                            <p class="profil-card-subtitle">Données civiles et coordonnées issues de votre compte</p>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="profil-info-grid">
+                    <div class="profil-info-item">
+                        <dt><i class="bi bi-person"></i> Prénom</dt>
+                        <dd id="profil-field-prenom">—</dd>
+                    </div>
+                    <div class="profil-info-item">
+                        <dt><i class="bi bi-person-badge"></i> Nom</dt>
+                        <dd id="profil-field-nom">—</dd>
+                    </div>
+                    <div class="profil-info-item">
+                        <dt><i class="bi bi-envelope"></i> Adresse e-mail</dt>
+                        <dd class="profil-value-with-action">
+                            <a id="profil-field-email" class="profil-contact-link" href="#">—</a>
+                            <button type="button" id="profil-copy-email" class="btn btn-ghost btn-icon btn-sm" title="Copier l'adresse e-mail" aria-label="Copier l'adresse e-mail" style="display: none;">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </dd>
+                    </div>
+                    <div class="profil-info-item">
+                        <dt><i class="bi bi-telephone"></i> Téléphone</dt>
+                        <dd id="profil-field-telephone">—</dd>
+                    </div>
+                    <div class="profil-info-item">
+                        <dt><i class="bi bi-calendar-event"></i> Date de naissance</dt>
+                        <dd id="profil-field-date-naissance">—</dd>
+                    </div>
+                    <div class="profil-info-item">
+                        <dt><i class="bi bi-geo-alt"></i> Ville de naissance</dt>
+                        <dd id="profil-field-ville-naissance">—</dd>
+                    </div>
+                    <div class="profil-info-item profil-info-item-full">
+                        <dt><i class="bi bi-hash"></i> Identifiant unique (PER_ID)</dt>
+                        <dd class="profil-value-with-action">
+                            <code id="profil-field-id" class="profil-code-value">—</code>
+                            <button type="button" id="profil-copy-id" class="btn btn-ghost btn-icon btn-sm" title="Copier l'identifiant" aria-label="Copier l'identifiant" style="display: none;">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Colonne latérale : Rôles & Session -->
+            <div class="profil-side-column">
+                <!-- Rôles applicatifs -->
+                <section class="profil-card">
+                    <div class="profil-card-header">
+                        <div class="profil-card-title-group">
+                            <span class="profil-card-icon"><i class="bi bi-shield-check"></i></span>
+                            <div>
+                                <h3 class="profil-card-title">Rôles & accès</h3>
+                                <p class="profil-card-subtitle" id="profil-roles-count">Permissions attribuées</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul id="profil-roles-list" class="profil-roles-list"></ul>
+
+                    <p class="profil-readonly-note">
+                        <i class="bi bi-info-circle"></i>
+                        <span>Vos informations civiles et vos rôles sont gérés par l'administration du Campus 3.</span>
+                    </p>
+                </section>
+
+                <!-- Session -->
+                <section class="profil-card">
+                    <div class="profil-card-header">
+                        <div class="profil-card-title-group">
+                            <span class="profil-card-icon"><i class="bi bi-lock"></i></span>
+                            <div>
+                                <h3 class="profil-card-title">Session</h3>
+                                <p class="profil-card-subtitle">État de votre connexion actuelle</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="profil-session-rows">
+                        <div class="profil-session-row">
+                            <span class="profil-session-label">Statut</span>
+                            <span class="profil-session-value profil-session-ok">
+                                <i class="bi bi-check-circle-fill"></i> Authentifié
+                            </span>
+                        </div>
+                        <div class="profil-session-row">
+                            <span class="profil-session-label">Synchronisation</span>
+                            <span id="profil-last-sync" class="profil-session-value">En attente...</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.profil-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+    box-sizing: border-box;
+}
+
+.profil-topbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.profil-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-primary, #1E5250);
+    text-decoration: none;
+    margin-bottom: 10px;
+    transition: opacity 0.15s ease;
+}
+
+.profil-back-link:hover {
+    text-decoration: underline;
+    opacity: 0.85;
+}
+
+.profil-page-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--color-primary, #1E5250);
+    margin: 0 0 6px 0;
+}
+
+.profil-page-subtitle {
+    font-size: 15px;
+    color: #6B7280;
+    margin: 0;
+}
+
+.profil-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.profil-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md, 8px);
+    font-size: 14px;
+    margin-bottom: 20px;
+    border: 1px solid transparent;
+}
+
+.profil-alert.is-success {
+    background-color: #E8F8F0;
+    border-color: var(--color-success-border, #28B870);
+    color: var(--color-success-text, #1EA05A);
+}
+
+.profil-alert.is-error {
+    background-color: #FDEDED;
+    border-color: var(--color-danger, #D13627);
+    color: var(--color-danger, #D13627);
+}
+
+.profil-alert.is-info {
+    background-color: #EBF3F3;
+    border-color: var(--color-primary, #1E5250);
+    color: var(--color-primary, #1E5250);
+}
+
+.profil-loading-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    color: #6B7280;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.profil-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #E5E7EB;
+    border-top-color: var(--color-primary, #1E5250);
+    border-radius: 50%;
+    animation: profil-spin 0.8s linear infinite;
+}
+
+@keyframes profil-spin {
+    to { transform: rotate(360deg); }
+}
+
+.profil-spin-icon {
+    display: inline-block;
+    animation: profil-spin 0.8s linear infinite;
+}
+
+/* Carte Hero Identité */
+.profil-hero-card {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F4F9F9 100%);
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    margin-bottom: 24px;
+}
+
+.profil-hero-identity {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.profil-avatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background-color: var(--color-primary, #1E5250);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 5px #EBF3F3;
+}
+
+.profil-hero-meta {
+    flex: 1;
+    min-width: 220px;
+}
+
+.profil-name-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.profil-fullname {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text-dark, #121211);
+    margin: 0;
+}
+
+.profil-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: #E8F8F0;
+    color: var(--color-success-text, #1EA05A);
+    border: 1px solid #BCEAD0;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--color-success-border, #28B870);
+}
+
+.profil-hero-email {
+    font-size: 14px;
+    color: #6B7280;
+    margin: 0 0 12px 0;
+}
+
+.profil-hero-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.profil-id-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm, 6px);
+    background-color: #F3F4F6;
+    border: 1px solid #E5E7EB;
+    color: #374151;
+    font-size: 12px;
+}
+
+.profil-id-pill code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.profil-hero-roles {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.profil-role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm, 6px);
+    background-color: #EBF3F3;
+    color: var(--color-primary, #1E5250);
+}
+
+/* Grille 2 colonnes */
+.profil-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.profil-side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.profil-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.profil-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+.profil-card-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.profil-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md, 8px);
+    background-color: #EBF3F3;
+    color: var(--color-primary, #1E5250);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+}
+
+.profil-card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-dark, #121211);
+    margin: 0 0 2px 0;
+}
+
+.profil-card-subtitle {
+    font-size: 13px;
+    color: #6B7280;
+    margin: 0;
+}
+
+/* Grille de champs clés/valeurs */
+.profil-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.profil-info-item {
+    background-color: #F9FAFB;
+    border: 1px solid #F0F1F3;
+    border-radius: var(--radius-md, 8px);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.profil-info-item-full {
+    grid-column: 1 / -1;
+}
+
+.profil-info-item dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.profil-info-item dt i {
+    color: var(--color-primary, #1E5250);
+    font-size: 13px;
+}
+
+.profil-info-item dd {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text-dark, #121211);
+    word-break: break-word;
+}
+
+.profil-empty-value {
+    color: #9CA3AF;
+    font-style: italic;
+    font-weight: 400;
+}
+
+.profil-value-with-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.profil-contact-link {
+    color: var(--color-primary, #1E5250);
+    text-decoration: none;
+    font-weight: 500;
+    word-break: break-all;
+}
+
+.profil-contact-link:hover {
+    text-decoration: underline;
+}
+
+.profil-code-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 14px;
+    font-weight: 600;
+    background-color: #EEF2F2;
+    color: var(--color-primary, #1E5250);
+    padding: 3px 8px;
+    border-radius: 5px;
+}
+
+/* Liste des rôles */
+.profil-roles-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.profil-role-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: var(--radius-md, 8px);
+}
+
+.profil-role-item-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.profil-role-item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm, 6px);
+    background-color: #EBF3F3;
+    color: var(--color-primary, #1E5250);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.profil-role-item-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-dark, #121211);
+}
+
+.profil-role-item-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background-color: #E5E7EB;
+    color: #374151;
+    flex-shrink: 0;
+}
+
+.profil-readonly-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 16px 0 0 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm, 6px);
+    background-color: #F8FAFC;
+    border: 1px dashed #D1D5DB;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #6B7280;
+}
+
+.profil-readonly-note i {
+    color: var(--color-primary, #1E5250);
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+/* Session */
+.profil-session-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.profil-session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.profil-session-label {
+    color: #6B7280;
+}
+
+.profil-session-value {
+    font-weight: 600;
+    color: var(--color-text-dark, #121211);
+}
+
+.profil-session-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-success-text, #1EA05A);
+}
+
+@media (max-width: 900px) {
+    .profil-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .profil-container {
+        padding: 20px 14px 36px;
+    }
+
+    .profil-hero-card,
+    .profil-card {
+        padding: 18px;
+    }
+
+    .profil-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .profil-avatar {
+        width: 60px;
+        height: 60px;
+        font-size: 21px;
+    }
+
+    .profil-fullname {
+        font-size: 19px;
+    }
+}
+</style>
+
+<script type="module">
+(function() {
+    const pageRoot = document.getElementById('profil-page');
+    const loadingEl = document.getElementById('profil-loading');
+    const contentEl = document.getElementById('profil-content');
+    const feedbackEl = document.getElementById('profil-feedback');
+    const feedbackIconEl = document.getElementById('profil-feedback-icon');
+    const feedbackTextEl = document.getElementById('profil-feedback-text');
+
+    const avatarEl = document.getElementById('profil-avatar');
+    const fullnameEl = document.getElementById('profil-fullname');
+    const heroEmailEl = document.getElementById('profil-hero-email');
+    const heroIdEl = document.getElementById('profil-hero-id');
+    const heroRolesEl = document.getElementById('profil-hero-roles');
+
+    const fieldPrenomEl = document.getElementById('profil-field-prenom');
+    const fieldNomEl = document.getElementById('profil-field-nom');
+    const fieldEmailEl = document.getElementById('profil-field-email');
+    const fieldTelephoneEl = document.getElementById('profil-field-telephone');
+    const fieldDateNaissanceEl = document.getElementById('profil-field-date-naissance');
+    const fieldVilleNaissanceEl = document.getElementById('profil-field-ville-naissance');
+    const fieldIdEl = document.getElementById('profil-field-id');
+
+    const copyEmailBtn = document.getElementById('profil-copy-email');
+    const copyIdBtn = document.getElementById('profil-copy-id');
+
+    const rolesCountEl = document.getElementById('profil-roles-count');
+    const rolesListEl = document.getElementById('profil-roles-list');
+    const lastSyncEl = document.getElementById('profil-last-sync');
+
+    const refreshBtn = document.getElementById('profil-refresh-btn');
+    const refreshIcon = document.getElementById('profil-refresh-icon');
+    const refreshLabel = document.getElementById('profil-refresh-label');
+    const logoutBtn = document.getElementById('profil-logout-btn');
+
+    let currentEmail = '';
+    let currentId = '';
+    let feedbackTimer = null;
+
+    function showFeedback(message, type = 'info', autoHideMs = 0) {
+        if (!feedbackEl || !feedbackTextEl || !feedbackIconEl) return;
+
+        if (feedbackTimer) {
+            clearTimeout(feedbackTimer);
+            feedbackTimer = null;
+        }
+
+        const iconMap = {
+            success: 'bi bi-check-circle-fill',
+            error: 'bi bi-exclamation-triangle-fill',
+            info: 'bi bi-info-circle-fill',
+        };
+
+        feedbackEl.className = `profil-alert is-${type}`;
+        feedbackIconEl.className = iconMap[type] || iconMap.info;
+        feedbackTextEl.textContent = message;
+        feedbackEl.style.display = 'flex';
+
+        if (autoHideMs > 0) {
+            feedbackTimer = setTimeout(() => {
+                if (feedbackEl.isConnected) {
+                    feedbackEl.style.display = 'none';
+                }
+            }, autoHideMs);
+        }
+    }
+
+    function hideFeedback() {
+        if (feedbackEl) feedbackEl.style.display = 'none';
+    }
+
+    function getInitials(prenom, nom, email) {
+        const p = (prenom || '').trim();
+        const n = (nom || '').trim();
+        if (p && n) return `${p[0]}${n[0]}`.toUpperCase();
+        if (p) return p.slice(0, 2).toUpperCase();
+        if (n) return n.slice(0, 2).toUpperCase();
+        if (email) return email.trim()[0].toUpperCase();
+        return '';
+    }
+
+    function formatPhone(rawPhone) {
+        if (!rawPhone) return '';
+        const cleaned = String(rawPhone).trim();
+        const digits = cleaned.replace(/\D/g, '');
+        if (digits.length === 10) {
+            return digits.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
+        }
+        return cleaned;
+    }
+
+    function formatBirthDate(rawDate) {
+        if (!rawDate) return '';
+        const trimmed = String(rawDate).trim();
+        const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            const year = Number(match[1]);
+            const month = Number(match[2]) - 1;
+            const day = Number(match[3]);
+            const dateObj = new Date(year, month, day);
+            if (!Number.isNaN(dateObj.getTime())) {
+                return new Intl.DateTimeFormat('fr-FR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                }).format(dateObj);
+            }
+        }
+        return trimmed;
+    }
+
+    function getRoleIcon(roleId) {
+        const code = String(roleId || '').trim();
+        if (code.startsWith('1')) return 'bi-shield-lock';
+        if (code.startsWith('2') || code.startsWith('3')) return 'bi-building-gear';
+        if (code.startsWith('5')) return 'bi-mortarboard';
+        if (code.startsWith('6')) return 'bi-backpack2';
+        if (code.startsWith('7')) return 'bi-globe2';
+        return 'bi-person-badge';
+    }
+
+    function normalizeRoles(rawRoles) {
+        if (!Array.isArray(rawRoles)) return [];
+        return rawRoles
+            .filter((r) => r !== null && r !== undefined)
+            .map((r) => {
+                if (typeof r === 'object') {
+                    return {
+                        id: r.ROL_ID !== undefined && r.ROL_ID !== null ? String(r.ROL_ID).trim() : '',
+                        label: String(r.ROL_LIBELLE || r.libelle || r.ROL_ID || 'Utilisateur').trim(),
+                    };
+                }
+                return { id: '', label: String(r).trim() };
+            });
+    }
+
+    function setPlainOrEmpty(el, value, emptyText = 'Non renseigné') {
+        if (!el) return;
+        const text = value !== null && value !== undefined ? String(value).trim() : '';
+        if (text) {
+            el.textContent = text;
+            el.classList.remove('profil-empty-value');
+        } else {
+            el.textContent = emptyText;
+            el.classList.add('profil-empty-value');
+        }
+    }
+
+    function updateSyncTimestamp(date = new Date()) {
+        if (!lastSyncEl) return;
+        const formatted = new Intl.DateTimeFormat('fr-FR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+        }).format(date);
+        lastSyncEl.textContent = `À ${formatted}`;
+    }
+
+    function renderProfile(user) {
+        if (!pageRoot?.isConnected) return;
+
+        if (!user) {
+            if (contentEl) contentEl.style.display = 'none';
+            if (loadingEl) loadingEl.style.display = 'flex';
+            return;
+        }
+
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (contentEl) contentEl.style.display = 'block';
+
+        const id = String(user.id || user.PER_ID || '').trim();
+        const prenom = String(user.prenom || user.PER_PRENOM || '').trim();
+        const nom = String(user.nom || user.PER_NOM || '').trim();
+        const email = String(user.email || user.PER_MAIL || '').trim();
+        const telephoneRaw = user.telephone ?? user.PER_TELEPHONE ?? '';
+        const telephone = String(telephoneRaw || '').trim();
+        const dateNaissance = user.date_naissance || user.dateNaissance || user.PER_DATE_NAISSANCE || '';
+        const villeNaissance = user.ville_naissance || user.villeNaissance || user.PER_VILLE_NAISSANCE || '';
+        const roles = normalizeRoles(user.roles);
+
+        currentEmail = email;
+        currentId = id;
+
+        // Avatar
+        if (avatarEl) {
+            const initials = getInitials(prenom, nom, email);
+            avatarEl.innerHTML = '';
+            if (initials) {
+                avatarEl.textContent = initials;
+            } else {
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-person-fill';
+                avatarEl.appendChild(icon);
+            }
+        }
+
+        // Identité Hero
+        const fullName = `${prenom} ${nom}`.trim() || email || 'Utilisateur';
+        if (fullnameEl) fullnameEl.textContent = fullName;
+        if (heroEmailEl) heroEmailEl.textContent = email || 'Aucune adresse e-mail renseignée';
+        if (heroIdEl) heroIdEl.textContent = id || '—';
+
+        // Badges rôles dans le Hero
+        if (heroRolesEl) {
+            heroRolesEl.innerHTML = '';
+            if (roles.length === 0) {
+                const chip = document.createElement('span');
+                chip.className = 'profil-role-chip';
+                chip.textContent = 'Utilisateur connecté';
+                heroRolesEl.appendChild(chip);
+            } else {
+                roles.forEach((role) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'profil-role-chip';
+                    chip.textContent = role.label;
+                    heroRolesEl.appendChild(chip);
+                });
+            }
+        }
+
+        // Champs détaillés
+        setPlainOrEmpty(fieldPrenomEl, prenom);
+        setPlainOrEmpty(fieldNomEl, nom);
+
+        if (fieldEmailEl) {
+            if (email) {
+                fieldEmailEl.textContent = email;
+                fieldEmailEl.setAttribute('href', `mailto:${email}`);
+                fieldEmailEl.classList.remove('profil-empty-value');
+                if (copyEmailBtn) copyEmailBtn.style.display = 'inline-flex';
+            } else {
+                fieldEmailEl.textContent = 'Non renseignée';
+                fieldEmailEl.removeAttribute('href');
+                fieldEmailEl.classList.add('profil-empty-value');
+                if (copyEmailBtn) copyEmailBtn.style.display = 'none';
+            }
+        }
+
+        if (fieldTelephoneEl) {
+            fieldTelephoneEl.innerHTML = '';
+            if (telephone) {
+                const link = document.createElement('a');
+                link.className = 'profil-contact-link';
+                link.href = `tel:${telephone.replace(/\s+/g, '')}`;
+                link.textContent = formatPhone(telephone);
+                fieldTelephoneEl.appendChild(link);
+                fieldTelephoneEl.classList.remove('profil-empty-value');
+            } else {
+                setPlainOrEmpty(fieldTelephoneEl, '', 'Non renseigné');
+            }
+        }
+
+        setPlainOrEmpty(fieldDateNaissanceEl, formatBirthDate(dateNaissance), 'Non renseignée');
+        setPlainOrEmpty(fieldVilleNaissanceEl, villeNaissance, 'Non renseignée');
+
+        if (fieldIdEl) {
+            fieldIdEl.textContent = id || '—';
+            if (copyIdBtn) copyIdBtn.style.display = id ? 'inline-flex' : 'none';
+        }
+
+        // Liste complète des rôles
+        if (rolesCountEl) {
+            rolesCountEl.textContent = roles.length > 1
+                ? `${roles.length} rôles attribués`
+                : (roles.length === 1 ? '1 rôle attribué' : 'Aucun rôle spécifique');
+        }
+
+        if (rolesListEl) {
+            rolesListEl.innerHTML = '';
+            const items = roles.length > 0
+                ? roles
+                : [{ id: '', label: 'Utilisateur connecté' }];
+
+            items.forEach((role) => {
+                const li = document.createElement('li');
+                li.className = 'profil-role-item';
+
+                const main = document.createElement('div');
+                main.className = 'profil-role-item-main';
+
+                const iconWrap = document.createElement('span');
+                iconWrap.className = 'profil-role-item-icon';
+                const icon = document.createElement('i');
+                icon.className = `bi ${getRoleIcon(role.id)}`;
+                iconWrap.appendChild(icon);
+
+                const label = document.createElement('span');
+                label.className = 'profil-role-item-label';
+                label.textContent = role.label;
+
+                main.appendChild(iconWrap);
+                main.appendChild(label);
+                li.appendChild(main);
+
+                if (role.id) {
+                    const code = document.createElement('span');
+                    code.className = 'profil-role-item-code';
+                    code.textContent = `#${role.id}`;
+                    li.appendChild(code);
+                }
+
+                rolesListEl.appendChild(li);
+            });
+        }
+    }
+
+    function setRefreshing(isRefreshing) {
+        if (!refreshBtn) return;
+        refreshBtn.disabled = isRefreshing;
+        if (refreshIcon) {
+            refreshIcon.classList.toggle('profil-spin-icon', isRefreshing);
+        }
+        if (refreshLabel) {
+            refreshLabel.textContent = isRefreshing ? 'Actualisation...' : 'Actualiser';
+        }
+    }
+
+    async function refreshProfile({ showSuccess = false } = {}) {
+        if (!window.apiHelper?.me) return;
+        setRefreshing(true);
+        if (showSuccess) hideFeedback();
+
+        const { data: user, ok, errorMessage, status } = await window.apiHelper.safe(() =>
+            window.apiHelper.me()
+        );
+
+        if (!pageRoot?.isConnected) return;
+        setRefreshing(false);
+
+        if (!ok || !user) {
+            if (status === 401) {
+                return; // Redirection automatique vers /login via router.js
+            }
+            if (lastSyncEl && lastSyncEl.textContent === 'En attente...') {
+                lastSyncEl.textContent = 'Données en cache (hors ligne)';
+            }
+            showFeedback(
+                errorMessage || "Impossible d'actualiser vos informations depuis le serveur.",
+                'error'
+            );
+            return;
+        }
+
+        renderProfile(user);
+        updateSyncTimestamp(new Date());
+
+        if (showSuccess) {
+            showFeedback('Votre profil a été actualisé avec succès.', 'success', 3000);
+        }
+    }
+
+    async function copyToClipboard(text, btnEl, successLabel) {
+        if (!text || !navigator.clipboard?.writeText) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            const icon = btnEl?.querySelector('i');
+            if (icon) {
+                icon.className = 'bi bi-check2';
+                setTimeout(() => {
+                    if (icon.isConnected) icon.className = 'bi bi-copy';
+                }, 1500);
+            }
+            showFeedback(successLabel, 'success', 2000);
+        } catch {
+            showFeedback('Impossible de copier dans le presse-papiers.', 'error', 2500);
+        }
+    }
+
+    // Écoute l'état d'authentification
+    let unsubscribeAuth = null;
+    if (window.apiHelper?.onAuthChange) {
+        unsubscribeAuth = window.apiHelper.onAuthChange((user) => {
+            if (!pageRoot?.isConnected) {
+                unsubscribeAuth?.();
+                return;
+            }
+            renderProfile(user);
+        });
+    } else {
+        renderProfile(window.apiHelper?.getUser());
+    }
+
+    // Rafraîchit silencieusement les données fraîches depuis /back/auth/me
+    refreshProfile({ showSuccess: false });
+
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            refreshProfile({ showSuccess: true });
+        });
+    }
+
+    if (copyEmailBtn) {
+        copyEmailBtn.addEventListener('click', () => {
+            copyToClipboard(currentEmail, copyEmailBtn, 'Adresse e-mail copiée.');
+        });
+    }
+
+    if (copyIdBtn) {
+        copyIdBtn.addEventListener('click', () => {
+            copyToClipboard(currentId, copyIdBtn, 'Identifiant copié.');
+        });
+    }
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            logoutBtn.disabled = true;
+            await window.apiHelper?.logout();
+            if (window.router?.replaceTo) {
+                await window.router.replaceTo('/login');
+            } else if (window.router?.navigateTo) {
+                await window.router.navigateTo('/login');
+            } else {
+                window.location.href = '/login';
+            }
+        });
+    }
+})();
+</script>
+</body>
+</html>
