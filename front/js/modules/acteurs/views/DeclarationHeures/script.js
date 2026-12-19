@@ -1,0 +1,1298 @@
+import apiHelper from "../../../../api/index.js"
+import { guardViewAccess } from "../../access.js"
+
+const ACCESS_ROLES = ['101', '201', '502', '503', '504']
+await guardViewAccess(ACCESS_ROLES)
+
+/**
+ * Vue « Déclaration des heures des enseignants ».
+ *
+ * La table ENSEIGNER est l'unique source : chaque carte correspond aux heures
+ * d'un mois pour une ressource classique (CM / TD / TP) ou pour un stage
+ * (2A / 3A). Les brouillons restent locaux jusqu'à leur enregistrement ; les
+ * déclarations rejetées affichent leur motif et peuvent être supprimées ou
+ * remises en attente selon le rôle.
+ *
+ * Accès : admin (101), validateur (201) etenseignants (502 à 504).
+ * L'admin consulte toutes les fiches en lecture seule.
+ * Le validateur choisit un enseignant et peut valider, modifier,
+ * rejeter ou annuler un rejet. Les autres rôles accèdent directement à leur
+ * propre fiche lorsqu'ils sont enseignants. Seuls les rôles 502 et 504 peuvent
+ * déclarer des heures de stage.
+ *
+ * @author  joang
+ * @version 1.0
+ */
+
+/** Profil de l'utilisateur connecté et identifiants de ses rôles (chaînes). */
+const user = apiHelper.getUser()
+const roleIds = (Array.isArray(user?.roles) ? user.roles : []).map(r => String(r?.ROL_ID ?? r?.id ?? r))
+const myId = String(user?.PER_ID ?? user?.id ?? '')
+
+/** Références DOM du bandeau supérieur, du sélecteur et de la liste des cartes. */
+const addBtn = document.querySelector('.top-of-container button')
+const tip = document.querySelector('.top-of-container > p')
+const select_pers = document.querySelector('.select_pers')
+const selecter = document.querySelector('.selecter')
+const select_pers_label = select_pers?.querySelector('p:not(.picker-icon)')
+const declas = document.querySelector('.declas')
+
+/** Dix mois de l'année universitaire (septembre à juin), dans l'ordre d'affichage. */
+const ACADEMIC_MONTHS = [
+    { value: '09', label: 'Septembre' },
+    { value: '10', label: 'Octobre' },
+    { value: '11', label: 'Novembre' },
+    { value: '12', label: 'Décembre' },
+    { value: '01', label: 'Janvier' },
+    { value: '02', label: 'Février' },
+    { value: '03', label: 'Mars' },
+    { value: '04', label: 'Avril' },
+    { value: '05', label: 'Mai' },
+    { value: '06', label: 'Juin' },
+]
+
+/** Libellés affichés pour chaque statut, y compris le brouillon local. */
+const STATUT_LABELS = {
+    'non-envoye': 'Non envoyé',
+    'en_attente': 'En attente',
+    'validee': 'Validée',
+    'rejetee': 'Rejetée',
+}
+
+/** Classes CSS du badge de statut pour chaque statut. */
+const STATUT_CLASSES = {
+    'non-envoye': 'non-envoye',
+    'en_attente': 'en-attente',
+    'validee': 'valide',
+    'rejetee': 'refuse',
+}
+
+/** Libellés des cellules d'heures (cours et stages). */
+const HEURES_LABELS = {
+    'CM': 'CM',
+    'TD': 'TD',
+    'TP': 'TP',
+    'STAGE_2A': 'Stage 2A',
+    'STAGE_3A': 'Stage 3A',
+}
+
+/** Date de référence pour calculer l'année universitaire courante. */
+const today = new Date()
+const currentYear = today.getFullYear()
+
+/** Rôles enseignants (502 à 504) : seuls eux peuvent déclarer des heures. */
+const TEACHER_ROLES = ['502', '503', '504']
+/** Rôles autorisés à déclarer des heures de stage. */
+const STAGE_ROLES = ['502', '504']
+
+/** Admin (101) : consultation de tous les enseignants, sans droit d'action. */
+const isAdmin = roleIds.includes('101')
+/** Validateur (201) : peut valider, modifier et rejeter les déclarations. */
+const isValidator = roleIds.includes('201')
+/** Admin et validateur disposent du sélecteur de tous les enseignants. */
+const canReadAll = isAdmin || isValidator
+
+/**
+ * État local de la vue :
+ * - current_ens : enseignant affiché (ou l'utilisateur pour un enseignant seul) ;
+ * - ens_list : enseignants renvoyés par getallens ;
+ * - resource_list : ressources assignées à l'enseignant courant ;
+ * - lines_list : déclarations enregistrées de l'enseignant courant ;
+ * - draft : brouillon local non encore envoyé ;
+ * - editing_key / editing_backup : carte en cours d'édition et sauvegarde des heures ;
+ * - refresh_seq : jeton anti-courses pour ignorer les réponses obsolètes ;
+ * - selecter_open : état d'ouverture du sélecteur d'enseignants.
+ */
+let current_ens = null
+let ens_list = []
+let resource_list = []
+let lines_list = []
+let draft = null
+let editing_key = null
+let editing_backup = null
+let refresh_seq = 0
+let selecter_open = false
+
+/**
+ * Année de début de l'année universitaire (septembre à août).
+ *
+ * @returns {number}
+ */
+function academicStartYear() {
+    return today.getMonth() + 1 >= 9 ? currentYear : currentYear - 1
+}
+
+/**
+ * Mois universitaire courant (septembre à juin), au format MM.
+ * Juillet et août retombent sur septembre.
+ *
+ * @returns {string}
+ */
+function currentMonthValue() {
+    const month = today.getMonth() + 1
+    return month >= 9 || month <= 6 ? String(month).padStart(2, '0') : '09'
+}
+
+/**
+ * Période AAAA-MM correspondant à un mois de l'année universitaire en cours.
+ *
+ * @param {string} month Mois sur deux chiffres.
+ * @returns {string}
+ */
+function periodePourMois(month) {
+    const annee = Number(month) >= 9 ? academicStartYear() : academicStartYear() + 1
+    return `${annee}-${month}`
+}
+
+/**
+ * Formate le nom d'un enseignant pour l'affichage : « Prénom NOM ».
+ *
+ * @param {object} ens Enseignant renvoyé par l'API.
+ * @returns {string}
+ */
+function displayEns(ens) {
+    return `${ens?.prenom ?? ''} ${String(ens?.nom ?? '').toUpperCase()}`.trim()
+}
+
+/**
+ * Indique si l'enseignant peut déclarer des heures de stage.
+ *
+ * Le drapeau stageAutorise fourni par le back est prioritaire ; à défaut,
+ * on vérifie les rôles cibles (502, 504).
+ *
+ * @param {object|null} ens Enseignant ciblé.
+ * @returns {boolean}
+ */
+function stageAutorise(ens) {
+    if (!ens) return false
+    if (typeof ens.stageAutorise === 'boolean') return ens.stageAutorise
+
+    return (Array.isArray(ens.roles) ? ens.roles : []).some(role => STAGE_ROLES.includes(String(role)))
+}
+
+/**
+ * Indique si l'enseignant possède un rôle de déclarant (502 à 504).
+ *
+ * Un compte sans rôle enseignant ne peut ni déclarer ni être propriétaire
+ * d'une déclaration.
+ *
+ * @param {object|null} ens Enseignant ciblé.
+ * @returns {boolean}
+ */
+function aRoleEnseignant(ens) {
+    if (!ens) return false
+
+    const roles = Array.isArray(ens.roles) ? ens.roles.map(String) : []
+    return roles.some(role => TEACHER_ROLES.includes(role))
+}
+
+/** Indique si l'enseignant sélectionné est l'utilisateur connecté. */
+function isSelfTarget() {
+    return Boolean(current_ens && String(current_ens.id) === myId)
+}
+
+/**
+ * Indique si l'utilisateur est le propriétaire enseignant de la fiche
+ * (même personne et rôle enseignant). Sert à distinguer ses propres
+ * déclarations de celles d'autrui.
+ *
+ * @returns {boolean}
+ */
+function estProprietaireDeclaration() {
+    return isSelfTarget() && aRoleEnseignant(current_ens)
+}
+
+/** Indique si l'utilisateur peut agir en validateur sur la fiche affichée. */
+function canValidateCurrent() {
+    return Boolean(current_ens) && isValidator
+}
+
+/**
+ * Indique si l'utilisateur peut créer une déclaration pour la cible.
+ *
+ * La cible doit avoir un rôle enseignant ; un validateur peut déclarer pour
+ * tous, un enseignant uniquement pour lui-même.
+ *
+ * @returns {boolean}
+ */
+function peutCreerPourCible() {
+    if (!current_ens || !aRoleEnseignant(current_ens)) return false
+    if (isValidator) return true
+
+    return isSelfTarget()
+}
+
+/**
+ * Construit une clé unique pour identifier une carte (enseignant, période,
+ * nature et ressource). Sert à retrouver la carte en cours d'édition.
+ *
+ * @param {object} line Ligne ENSEIGNER exposée par l'API.
+ * @returns {string}
+ */
+function cleCarte(line) {
+    const estStage = estStageLine(line)
+
+    return [
+        String(line?.id ?? ''),
+        String(line?.periode ?? ''),
+        estStage ? 'Stage' : 'Cours',
+        estStage ? '' : String(line?.resource ?? ''),
+    ].join('|')
+}
+
+/** Annule l'état d'édition en cours (clé et sauvegarde des heures). */
+function resetEdition() {
+    editing_key = null
+    editing_backup = null
+}
+
+/**
+ * Met à jour la visibilité et l'activation du bouton « Nouvelle déclaration ».
+ *
+ * Le bouton est masqué si la cible n'autorise pas la création et désactivé
+ * pendant un brouillon ou une édition en cours.
+ */
+function updateCreateButton() {
+    if (!current_ens) {
+        addBtn.style.display = 'none'
+        addBtn.disabled = false
+        return
+    }
+
+    const autorise = peutCreerPourCible()
+    addBtn.style.display = autorise ? 'flex' : 'none'
+    addBtn.disabled = draft !== null || editing_key !== null
+}
+
+/**
+ * Convertit une saisie d'heures en nombre décimal.
+ *
+ * Accepte une virgule ou un point, jusqu'à deux décimales, entre 0 et 999.99.
+ *
+ * @param {string|number} value Texte ou nombre saisi.
+ * @returns {number|null} Nombre valide, ou null si la saisie est invalide.
+ */
+function parseHeures(value) {
+    const texte = String(value ?? '').trim().replace(',', '.')
+    if (texte === '') return 0
+    if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(texte)) return null
+
+    const nombre = Number(texte)
+    if (!Number.isFinite(nombre) || nombre < 0 || nombre > 999.99) return null
+
+    return Math.round(nombre * 100) / 100
+}
+
+/**
+ * Formate un nombre d'heures pour l'affichage (sans zéros inutiles).
+ *
+ * @param {string|number} value Valeur à afficher.
+ * @returns {string}
+ */
+function formatHeures(value) {
+    const nombre = Number(String(value ?? '').replace(',', '.'))
+    if (!Number.isFinite(nombre)) return ''
+
+    return String(Math.round(nombre * 100) / 100)
+}
+
+/** Indique si une ligne de déclaration correspond à un stage. */
+function estStageLine(line) {
+    return String(line?.nature ?? '').toLowerCase() === 'stage'
+}
+
+/**
+ * Extrait de quoi identifier une déclaration pour les actions API
+ * (validation, rejet, suppression, annulation de rejet).
+ *
+ * @param {object} line Ligne ENSEIGNER exposée par l'API.
+ * @returns {{id: string, resource: string|null, periode: string, nature: string}}
+ */
+function linePayload(line) {
+    const estStage = estStageLine(line)
+
+    return {
+        id: String(line.id ?? current_ens?.id ?? ''),
+        resource: estStage ? null : line.resource,
+        periode: line.periode,
+        nature: estStage ? 'Stage' : 'Cours',
+    }
+}
+
+/**
+ * Lit et valide les heures saisies dans les cellules éditables d'une carte.
+ *
+ * @param {HTMLElement} l Carte .line concernée.
+ * @param {boolean} estStage Vrai pour une carte de stage (colonnes Stage 2A/3A).
+ * @returns {{heures?: Object<string, number>, error?: string}}
+ */
+function readHeuresFromLine(l, estStage) {
+    const labels = estStage ? ['STAGE_2A', 'STAGE_3A'] : ['CM', 'TD', 'TP']
+    const heures = {}
+
+    for (const label of labels) {
+        const cell = l.querySelector(`.array-line:not(.legend) > p[data-label="${label}"]`)
+        if (!cell) {
+            heures[label] = 0
+            continue
+        }
+
+        const valeur = parseHeures(cell.textContent)
+        if (valeur === null) return { error: `Heures invalides pour ${HEURES_LABELS[label]} : saisissez un nombre positif avec au plus 2 décimales.` }
+
+        heures[label] = valeur
+    }
+
+    if (Object.values(heures).reduce((sum, valeur) => sum + valeur, 0) <= 0) return { error: 'Renseignez au moins une heure.' }
+
+    return { heures }
+}
+
+/**
+ * Crée un bouton d'action stylé pour une carte.
+ *
+ * @param {string} label Texte du bouton.
+ * @param {string} className Classe de couleur (btn-primary, btn-danger...).
+ * @param {(button: HTMLButtonElement) => void} onClick Gestionnaire de clic.
+ * @returns {HTMLButtonElement}
+ */
+function actionButton(label, className, onClick) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = `btn ${className} btn-sm`
+    button.textContent = label
+    button.addEventListener('click', () => onClick(button))
+
+    return button
+}
+
+/**
+ * Construit la carte DOM d'une déclaration (brouillon ou ligne existante).
+ *
+ * Les boutons et la possibilité d'éditer les heures dépendent du statut de
+ * la ligne et des droits de l'utilisateur sur la fiche affichée :
+ * - brouillon local : Enregistrer / Annuler, tout est éditable ;
+ * - validateur sur en_attente : Valider, Modifier, puis Supprimer si c'est
+ *   sa propre déclaration, sinon Rejeter ;
+ * - validateur sur validee : Modifier ; sur rejetee : Annuler le rejet ;
+ * - propriétaire enseignant sur rejetee : Supprimer.
+ *
+ * @param {object} line Déclaration (ligne ENSEIGNER ou brouillon local).
+ * @returns {HTMLElement} Élément .line prêt à être inséré dans .declas.
+ */
+function createLine(line) {
+    const l = document.createElement('div')
+    l.className = 'line'
+
+    // Statut effectif, droits d'édition et boutons autorisés pour cette carte.
+    const statut = line.statut || 'non-envoye'
+    const isDraft = statut === 'non-envoye'
+    const validationPossible = !isDraft && canValidateCurrent()
+    const key = cleCarte(line)
+    const enEdition = validationPossible && editing_key === key && (statut === 'en_attente' || statut === 'validee')
+    const hoursEditable = isDraft || enEdition
+    const estProprietaire = estProprietaireDeclaration()
+    const peutAnnulerRejet = validationPossible && statut === 'rejetee'
+    const peutSupprimer = !isDraft && !validationPossible && !peutAnnulerRejet && estProprietaire && statut === 'rejetee'
+
+    // Un brouillon démarre avec toutes ses cellules à zéro.
+    if (!line.heures || typeof line.heures !== 'object') line.heures = {}
+    if (isDraft) for (const label of ['CM', 'TD', 'TP', 'STAGE_2A', 'STAGE_3A']) if (line.heures[label] == null) line.heures[label] = 0
+
+    // Squelette commun : bandeau (statut, ressource, mois, année, type) et heures.
+    l.innerHTML = `
+        <div class="bandeau">
+            <p class="statut ${STATUT_CLASSES[statut] ?? 'non-envoye'}"><strong>${STATUT_LABELS[statut] ?? 'Non envoyé'}</strong></p>
+
+            <p><strong>Ressource : </strong></p>
+            <select name="ressource"></select>
+
+            <p><strong>Mois : </strong></p>
+            <select name="mois"></select>
+
+            <p class="year"><strong>Année : </strong><span class="year-value"></span></p>
+
+            <p><strong>Type : </strong></p>
+            <select name="type">
+                <option value="0">Cours</option>
+                <option value="1">Stage</option>
+            </select>
+        </div>
+
+        <p><strong>Heures déclarées :</strong></p>
+
+        <div class="array"></div>
+    `
+
+    const ressourceSelect = l.querySelector('select[name="ressource"]')
+    const moisSelect = l.querySelector('select[name="mois"]')
+    const typeSelect = l.querySelector('select[name="type"]')
+    const yearValue = l.querySelector('.year-value')
+    const array = l.querySelector('.array')
+
+    // Nature courante de la carte (Cours ou Stage), modifiable sur un brouillon.
+    let currentStage = estStageLine(line)
+
+    /**
+     * Remplit la liste des ressources selon la nature de la carte.
+     *
+     * Pour un stage, une seule option « Stage » est affichée et le select est
+     * désactivé ; sinon on propose les ressources assignées, plus la ressource
+     * déjà déclarée si elle n'en fait plus partie.
+     *
+     * @param {string|null} selectedId Ressource à présélectionner.
+     * @param {boolean} stageNow Vrai si la carte est de type Stage.
+     * @returns {void}
+     */
+    function fillResources(selectedId, stageNow) {
+        ressourceSelect.innerHTML = ''
+
+        if (stageNow) {
+            const opt = document.createElement('option')
+            opt.value = ''
+            opt.textContent = 'Stage'
+            ressourceSelect.appendChild(opt)
+            ressourceSelect.disabled = true
+            return
+        }
+
+        const selected = selectedId == null ? '' : String(selectedId)
+        const items = resource_list.map(res => ({ id: String(res.id), nom: res.nom ?? res.id }))
+
+        if (selected && !items.some(res => res.id === selected)) items.push({ id: selected, nom: line.resourceNom || selected })
+
+        if (items.length === 0) {
+            const opt = document.createElement('option')
+            opt.value = ''
+            opt.textContent = 'Aucune ressource'
+            ressourceSelect.appendChild(opt)
+        } else {
+            items.forEach(res => {
+                const opt = document.createElement('option')
+                opt.value = res.id
+                opt.textContent = res.nom
+                if (res.id === selected) opt.selected = true
+                ressourceSelect.appendChild(opt)
+            })
+
+            if (!selected) ressourceSelect.selectedIndex = 0
+        }
+
+        ressourceSelect.disabled = !isDraft
+    }
+
+    // Mois proposés : septembre à juin uniquement ; la ligne existante garde son mois.
+    const monthValue = String(line.periode ?? '').split('-')[1] ?? ''
+    ACADEMIC_MONTHS.forEach(m => {
+        const opt = document.createElement('option')
+        opt.value = m.value
+        opt.textContent = m.label
+        if (m.value === monthValue) opt.selected = true
+        moisSelect.appendChild(opt)
+    })
+
+    if (!ACADEMIC_MONTHS.some(m => m.value === monthValue)) moisSelect.value = currentMonthValue()
+    moisSelect.disabled = !isDraft
+
+    /** Met à jour l'année affichée (année universitaire du brouillon ou période enregistrée). */
+    function updateYearValue() {
+        if (isDraft) {
+            const annee = Number(moisSelect.value) >= 9 ? academicStartYear() : academicStartYear() + 1
+            yearValue.textContent = String(annee)
+        } else yearValue.textContent = String(line.periode ?? '').split('-')[0] ?? ''
+    }
+
+    updateYearValue()
+    moisSelect.addEventListener('change', updateYearValue)
+
+    // Type figé pour une ligne enregistrée ; sur un brouillon, Stage n'est activé que pour les rôles 502/504.
+    typeSelect.value = currentStage ? '1' : '0'
+    if (isDraft) {
+        const stageOption = typeSelect.querySelector('option[value="1"]')
+        if (stageOption && !stageAutorise(current_ens) && !currentStage) stageOption.disabled = true
+    } else typeSelect.disabled = true
+
+    fillResources(currentStage ? null : (line.resource ?? resource_list[0]?.id), currentStage)
+
+    ressourceSelect.addEventListener('change', () => {
+        if (!isDraft || currentStage) return
+        line.resource = ressourceSelect.value
+    })
+
+    /**
+     * (Re)construit le tableau des heures : légende, cellules et total.
+     *
+     * Les cellules sont éditables pour un brouillon ou une carte en cours
+     * d'édition ; le total des cours est recalculé à chaque saisie.
+     *
+     * @returns {void}
+     */
+    function renderArray() {
+        array.innerHTML = ''
+
+        const labels = currentStage ? ['STAGE_2A', 'STAGE_3A'] : ['CM', 'TD', 'TP']
+        const legendLabels = currentStage ? ['Stage 2A', 'Stage 3A'] : ['CM', 'TD', 'TP', 'TOTAL']
+
+        const legend = document.createElement('div')
+        legend.className = 'array-line legend'
+        legendLabels.forEach(label => {
+            const p = document.createElement('p')
+            p.textContent = label
+            legend.appendChild(p)
+        })
+
+        const values = document.createElement('div')
+        values.className = 'array-line'
+
+        /** Somme les heures des cellules affichées (ou les valeurs enregistrées à défaut). */
+        function totalCourant() {
+            return labels.reduce((total, label) => {
+                const cell = values.querySelector(`p[data-label="${label}"]`)
+                if (cell) {
+                    const parsed = parseHeures(cell.textContent)
+                    return total + (parsed === null ? 0 : parsed)
+                }
+
+                const stored = Number(line.heures?.[label] ?? 0)
+                return total + (Number.isFinite(stored) ? stored : 0)
+            }, 0)
+        }
+
+        let totalP = null
+        /** Met à jour l'affichage du total des cours. */
+        function updateTotal() {
+            if (!totalP) return
+            totalP.textContent = formatHeures(totalCourant())
+        }
+
+        // Cellules d'heures : éditables et synchronisées avec line.heures si nécessaire.
+        labels.forEach(label => {
+            const p = document.createElement('p')
+            const valeur = line.heures?.[label] ?? 0
+            p.textContent = formatHeures(valeur)
+
+            if (hoursEditable) {
+                p.contentEditable = 'true'
+                p.dataset.label = label
+                p.spellcheck = false
+
+                p.addEventListener('input', () => {
+                    const parsed = parseHeures(p.textContent)
+                    if (parsed !== null) line.heures[label] = parsed
+                    updateTotal()
+                })
+                p.addEventListener('blur', () => {
+                    const parsed = parseHeures(p.textContent)
+                    if (parsed !== null) {
+                        line.heures[label] = parsed
+                        p.textContent = formatHeures(parsed)
+                    }
+                    updateTotal()
+                })
+                p.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault()
+                        p.blur()
+                    }
+                })
+            }
+
+            values.appendChild(p)
+        })
+
+        if (!currentStage) {
+            totalP = document.createElement('p')
+            totalP.className = 'total'
+            totalP.textContent = formatHeures(totalCourant())
+            values.appendChild(totalP)
+        }
+
+        array.appendChild(legend)
+        array.appendChild(values)
+    }
+
+    // Changement de type sur un brouillon : bascule Cours/Stage et reconstruit le tableau.
+    typeSelect.addEventListener('change', () => {
+        if (!isDraft) return
+
+        currentStage = typeSelect.value === '1'
+        line.nature = currentStage ? 'Stage' : 'Cours'
+        fillResources(currentStage ? null : (line.resource ?? resource_list[0]?.id), currentStage)
+        renderArray()
+    })
+
+    renderArray()
+
+    // Motif affiché sous les heures pour une déclaration rejetée.
+    if (statut === 'rejetee') {
+        const motif = document.createElement('p')
+        motif.className = 'motif'
+        const strong = document.createElement('strong')
+        strong.textContent = 'Motif du rejet : '
+        motif.appendChild(strong)
+        motif.appendChild(document.createTextNode(line.motif || 'Non précisé'))
+        l.appendChild(motif)
+    }
+
+    // Boutons d'action selon le statut et les droits sur la fiche.
+    const btnContainer = document.createElement('div')
+    btnContainer.className = 'btn-container'
+
+    if (isDraft) {
+        btnContainer.appendChild(actionButton('Enregistrer', 'btn-primary', button => envoyerDraft(l, button)))
+        btnContainer.appendChild(actionButton('Annuler', 'btn-danger', () => {
+            draft = null
+            renderAll()
+        }))
+    } else if (enEdition) {
+        btnContainer.appendChild(actionButton('Enregistrer', 'btn-primary', button => enregistrerLine(line, l, button)))
+        btnContainer.appendChild(actionButton('Annuler', 'btn-danger', () => annulerEdition(line)))
+    } else if (validationPossible) {
+        if (statut === 'en_attente') {
+            btnContainer.appendChild(actionButton('Valider', 'btn-primary', button => validerLine(line, button)))
+            btnContainer.appendChild(actionButton('Modifier', 'btn-primary', () => modifierLine(line)))
+            if (estProprietaire) btnContainer.appendChild(actionButton('Supprimer', 'btn-danger', button => supprimerLine(line, button)))
+            else btnContainer.appendChild(actionButton('Rejeter', 'btn-danger', button => ouvrirPopupRejet(line, button)))
+        }
+        else if (statut === 'validee') btnContainer.appendChild(actionButton('Modifier', 'btn-primary', () => modifierLine(line)))
+        else if (statut === 'rejetee') btnContainer.appendChild(actionButton('Annuler', 'btn-danger', button => annulerRejet(line, button)))
+    } else if (peutSupprimer) btnContainer.appendChild(actionButton('Supprimer', 'btn-danger', button => supprimerLine(line, button)))
+
+    if (btnContainer.children.length > 0) l.appendChild(btnContainer)
+
+    return l
+}
+
+/**
+ * Rend l'ensemble des cartes de l'enseignant courant.
+ *
+ * Le brouillon local éventuel est affiché en premier, suivi des lignes
+ * enregistrées. Un message optionnel remplace l'état vide standard.
+ *
+ * @param {string|null} message Message d'information ou d'erreur à afficher.
+ * @returns {void}
+ */
+function renderAll(message = null) {
+    declas.innerHTML = ''
+
+    if (message) {
+        const p = document.createElement('p')
+        p.className = 'empty-message'
+        p.textContent = message
+        declas.appendChild(p)
+    }
+
+    // Le brouillon local est affiché en tête, avant les lignes enregistrées.
+    if (draft) declas.appendChild(createLine(draft))
+    lines_list.forEach(line => declas.appendChild(createLine(line)))
+
+    if (!draft && lines_list.length === 0 && !message && current_ens) {
+        const p = document.createElement('p')
+        p.className = 'empty-message'
+        p.textContent = 'Aucune déclaration pour cet enseignant.'
+        declas.appendChild(p)
+    }
+
+    updateCreateButton()
+}
+
+/**
+ * Charge les ressources assignées à l'enseignant courant.
+ *
+ * Ignore la réponse si l'enseignant a changé entre-temps.
+ *
+ * @returns {Promise<void>}
+ */
+async function loadData() {
+    if (!current_ens) {
+        resource_list = []
+        return
+    }
+
+    const ensId = String(current_ens.id)
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/declarationheures/getresourcesassigned', { id: ensId }))
+
+    if (!current_ens || String(current_ens.id) !== ensId) return
+
+    if (error) {
+        console.warn("Impossible de charger les ressources de l'enseignant : " + errorMessage)
+        resource_list = []
+        return
+    }
+
+    resource_list = Array.isArray(data) ? data.map(res => ({ id: String(res.id), nom: res.nom ?? res.id })) : []
+}
+
+/**
+ * Charge les déclarations de l'enseignant courant et réaffiche la liste.
+ *
+ * En cas d'erreur, la liste est vidée et un message est affiché.
+ *
+ * @returns {Promise<void>}
+ */
+async function printLines() {
+    if (!current_ens) return
+
+    const ensId = String(current_ens.id)
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/declarationheures/getlines', { id: ensId }))
+
+    if (!current_ens || String(current_ens.id) !== ensId) return
+
+    if (error) {
+        console.warn('Impossible de charger les déclarations : ' + errorMessage)
+        lines_list = []
+        resetEdition()
+        renderAll('Impossible de charger les déclarations : ' + (errorMessage || 'erreur inconnue'))
+        return
+    }
+
+    lines_list = Array.isArray(data) ? data : []
+    resetEdition()
+    renderAll()
+}
+
+/**
+ * Recharge les ressources puis les déclarations de l'enseignant courant.
+ *
+ * Un compteur de séquence permet d'ignorer les réponses d'un chargement
+ * précédent lorsque l'utilisateur change rapidement d'enseignant.
+ *
+ * @returns {Promise<void>}
+ */
+async function refreshArray() {
+    const seq = ++refresh_seq
+    declas.innerHTML = ''
+
+    if (!current_ens) {
+        resource_list = []
+        lines_list = []
+        draft = null
+        resetEdition()
+        renderAll()
+        return
+    }
+
+    await loadData()
+    if (seq !== refresh_seq) return
+
+    await printLines()
+    if (seq !== refresh_seq) return
+}
+
+/**
+ * Applique la réponse d'une action (création, mise à jour, validation...).
+ *
+ * Si la réponse contient les lignes à jour, on réaffiche directement ;
+ * sinon on recharge la fiche depuis l'API.
+ *
+ * @param {object|null} data Réponse de l'API.
+ * @returns {void}
+ */
+function applyData(data) {
+    resetEdition()
+
+    if (data && Array.isArray(data.lignes)) {
+        lines_list = data.lignes
+        renderAll()
+        return
+    }
+
+    refreshArray()
+}
+
+/**
+ * Envoie le brouillon local via l'API de création.
+ *
+ * Valide la ressource et les heures avant l'envoi ; le bouton est désactivé
+ * pendant la requête puis réactivé en cas d'échec.
+ *
+ * @param {HTMLElement} l Carte du brouillon.
+ * @param {HTMLButtonElement} button Bouton « Enregistrer ».
+ * @returns {Promise<void>}
+ */
+async function envoyerDraft(l, button) {
+    if (!current_ens) return
+
+    const typeSelect = l.querySelector('select[name="type"]')
+    const ressourceSelect = l.querySelector('select[name="ressource"]')
+    const moisSelect = l.querySelector('select[name="mois"]')
+    const estStage = typeSelect.value === '1'
+    const resource = estStage ? null : ressourceSelect.value
+
+    if (!estStage && !resource) {
+        window.alert("Aucune ressource n'est sélectionnée.")
+        return
+    }
+
+    const { heures, error } = readHeuresFromLine(l, estStage)
+    if (error) {
+        window.alert(error)
+        return
+    }
+
+    const body = {
+        id: String(current_ens.id),
+        resource,
+        periode: periodePourMois(moisSelect.value),
+        nature: estStage ? 'Stage' : 'Cours',
+        heures,
+    }
+
+    button.disabled = true
+    const { data, error: err, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/declarationheures/create', body))
+
+    if (err) {
+        if (button.isConnected) button.disabled = false
+        window.alert(errorMessage || "La déclaration n'a pas pu être envoyée.")
+        return
+    }
+
+    draft = null
+    applyData(data)
+}
+
+/**
+ * Enregistre les modifications d'une déclaration existante.
+ *
+ * @param {object} line Déclaration en cours d'édition.
+ * @param {HTMLElement} l Carte correspondante.
+ * @param {HTMLButtonElement} button Bouton « Enregistrer ».
+ * @returns {Promise<void>}
+ */
+async function enregistrerLine(line, l, button) {
+    const estStage = estStageLine(line)
+    const { heures, error } = readHeuresFromLine(l, estStage)
+    if (error) {
+        window.alert(error)
+        return
+    }
+
+    button.disabled = true
+    const { data, error: err, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/declarationheures/update', { ...linePayload(line), heures }))
+
+    if (err) {
+        if (button.isConnected) button.disabled = false
+        window.alert(errorMessage || "La déclaration n'a pas pu être enregistrée.")
+        return
+    }
+
+    applyData(data)
+}
+
+/**
+ * Passe une carte existante en mode édition et mémorise ses heures pour
+ * permettre l'annulation.
+ *
+ * @param {object} line Déclaration à modifier.
+ * @returns {void}
+ */
+function modifierLine(line) {
+    editing_key = cleCarte(line)
+    editing_backup = {
+        key: editing_key,
+        heures: { ...(line.heures ?? {}) },
+    }
+    renderAll()
+}
+
+/**
+ * Annule l'édition en cours et restaure les heures mémorisées.
+ *
+ * @param {object} line Déclaration en cours d'édition.
+ * @returns {void}
+ */
+function annulerEdition(line) {
+    if (editing_backup && editing_backup.key === cleCarte(line)) line.heures = { ...editing_backup.heures }
+
+    resetEdition()
+    renderAll()
+}
+
+/**
+ * Valide une déclaration en attente.
+ *
+ * @param {object} line Déclaration à valider.
+ * @param {HTMLButtonElement} button Bouton « Valider ».
+ * @returns {Promise<void>}
+ */
+async function validerLine(line, button) {
+    button.disabled = true
+    const { data, error: err, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/declarationheures/validate', linePayload(line)))
+
+    if (err) {
+        if (button.isConnected) button.disabled = false
+        window.alert(errorMessage || "La déclaration n'a pas pu être validée.")
+        return
+    }
+
+    applyData(data)
+}
+
+/**
+ * Annule le rejet d'une déclaration : elle repasse en attente et son motif
+ * est effacé (confirmation demandée).
+ *
+ * @param {object} line Déclaration rejetée.
+ * @param {HTMLButtonElement} button Bouton « Annuler ».
+ * @returns {Promise<void>}
+ */
+async function annulerRejet(line, button) {
+    if (!window.confirm('Annuler le rejet et remettre cette déclaration en attente ?')) return
+
+    button.disabled = true
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/declarationheures/unreject', linePayload(line)))
+
+    if (error) {
+        if (button.isConnected) button.disabled = false
+        window.alert(errorMessage || "Le rejet n'a pas pu être annulé.")
+        return
+    }
+
+    applyData(data)
+}
+
+/** Retire la popup de rejet du DOM. */
+function fermerPopupRejet(overlay) {
+    overlay?.remove()
+}
+
+/**
+ * Ouvre la popup de rejet d'une déclaration.
+ *
+ * Le motif est obligatoire (2000 caractères maximum). La popup se ferme par
+ * « Annuler », Échap ou clic sur l'arrière-plan ; après un rejet réussi, un
+ * éventuel échec d'envoi du mail est signalé à l'utilisateur.
+ *
+ * @param {object} line Déclaration à rejeter.
+ * @param {HTMLButtonElement} triggerButton Bouton « Rejeter » à réactiver à la fermeture.
+ * @returns {void}
+ */
+function ouvrirPopupRejet(line, triggerButton) {
+    document.querySelector('.modal-overlay')?.remove()
+
+    const overlay = document.createElement('div')
+    overlay.className = 'modal-overlay'
+    overlay.innerHTML = `
+        <div class="modal-rejet" role="dialog" aria-modal="true" aria-labelledby="rejet-titre">
+            <h2 id="rejet-titre">Rejeter la déclaration</h2>
+            <label for="rejet-motif">Motif du rejet (obligatoire)</label>
+            <textarea id="rejet-motif" maxlength="2000" rows="5"></textarea>
+            <p class="modal-error" hidden></p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="annuler">Annuler</button>
+                <button type="button" class="btn btn-danger btn-sm" data-action="confirmer">Confirmer</button>
+            </div>
+        </div>
+    `
+
+    const textarea = overlay.querySelector('#rejet-motif')
+    const errorP = overlay.querySelector('.modal-error')
+    const annulerBtn = overlay.querySelector('[data-action="annuler"]')
+    const confirmerBtn = overlay.querySelector('[data-action="confirmer"]')
+
+    /** Affiche un message d'erreur dans la popup. */
+    function afficherErreur(message) {
+        errorP.textContent = message
+        errorP.hidden = false
+    }
+
+    /** Ferme la popup, retire l'écouteur clavier et réactive le bouton d'origine. */
+    function close() {
+        document.removeEventListener('keydown', onKeydown)
+        fermerPopupRejet(overlay)
+        if (triggerButton?.isConnected) triggerButton.disabled = false
+    }
+
+    /** Ferme la popup sur la touche Échap. */
+    function onKeydown(event) {
+        if (event.key === 'Escape') close()
+    }
+
+    annulerBtn.addEventListener('click', close)
+    overlay.addEventListener('click', event => {
+        if (event.target === overlay) close()
+    })
+    document.addEventListener('keydown', onKeydown)
+
+    confirmerBtn.addEventListener('click', async () => {
+        // Validation locale du motif avant l'appel API.
+        const motif = textarea.value.trim()
+        if (motif === '') {
+            afficherErreur('Le motif de rejet est obligatoire.')
+            textarea.focus()
+            return
+        }
+        if (motif.length > 2000) {
+            afficherErreur('Le motif de rejet est limité à 2000 caractères.')
+            return
+        }
+
+        // Requête en cours : boutons désactivés pour éviter un double envoi.
+        confirmerBtn.disabled = true
+        annulerBtn.disabled = true
+        errorP.hidden = true
+
+        const { data, error, errorMessage } = await apiHelper.safe(() =>
+            apiHelper.post('acteurs/declarationheures/reject', { ...linePayload(line), motif }))
+
+        // Échec : la popup reste ouverte et affiche le message d'erreur.
+        if (error) {
+            confirmerBtn.disabled = false
+            annulerBtn.disabled = false
+            afficherErreur(errorMessage || "La déclaration n'a pas pu être rejetée.")
+            return
+        }
+
+        // Succès : fermeture de la popup, signalement d'un éventuel échec du mail puis rechargement.
+        document.removeEventListener('keydown', onKeydown)
+        fermerPopupRejet(overlay)
+
+        if (data?.emailEnvoye === false && data?.emailMessage) window.alert(data.emailMessage)
+
+        applyData(data)
+    })
+
+    document.body.appendChild(overlay)
+    textarea.focus()
+}
+
+/**
+ * Supprime une déclaration (après confirmation).
+ *
+ * @param {object} line Déclaration à supprimer.
+ * @param {HTMLButtonElement} button Bouton « Supprimer ».
+ * @returns {Promise<void>}
+ */
+async function supprimerLine(line, button) {
+    if (!window.confirm('Supprimer cette déclaration ?')) return
+
+    button.disabled = true
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/declarationheures/delete', linePayload(line)))
+
+    if (error) {
+        if (button.isConnected) button.disabled = false
+        window.alert(errorMessage || "La déclaration n'a pas pu être supprimée.")
+        return
+    }
+
+    applyData(data)
+}
+
+/** Ouvre la liste des enseignants sous le sélecteur. */
+function openSelecter() {
+    selecter_open = true
+    selecter.style.display = 'block'
+    selecter.style.left = select_pers.offsetLeft + 'px'
+    selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + 'px'
+}
+
+/** Ferme la liste des enseignants. */
+function closeSelecter() {
+    selecter_open = false
+    selecter.style.display = 'none'
+}
+
+/** Ouvre ou referme la liste des enseignants. */
+function toggleSelecter() {
+    if (selecter_open) closeSelecter()
+    else openSelecter()
+}
+
+/**
+ * Sélectionne un enseignant et recharge sa fiche.
+ *
+ * Demande confirmation si un brouillon ou une édition est en cours, puis
+ * vérifie que l'enseignant est toujours autorisé auprès de l'API avant
+ * d'afficher ses déclarations.
+ *
+ * @param {object} ens Enseignant choisi dans le sélecteur.
+ * @returns {Promise<void>}
+ */
+async function selectEns(ens) {
+    if (current_ens && String(current_ens.id) === String(ens.id)) {
+        closeSelecter()
+        return
+    }
+
+    if ((draft || editing_key) && current_ens) {
+        const message = draft ? 'Le brouillon local sera abandonné. Continuer ?' : 'Les modifications en cours seront abandonnées. Continuer ?'
+        if (!window.confirm(message)) {
+            closeSelecter()
+            return
+        }
+        draft = null
+        resetEdition()
+    }
+
+    let cible = ens
+    if (await rechargerEnseignants()) {
+        cible = ens_list.find(item => item.id === String(ens.id)) ?? null
+        if (!cible) {
+            closeSelecter()
+            window.alert("Cet enseignant n'est plus disponible.")
+            return
+        }
+    }
+
+    current_ens = cible
+    if (select_pers_label) select_pers_label.textContent = displayEns(cible)
+    closeSelecter()
+
+    await refreshArray()
+}
+
+/**
+ * Construit la liste déroulante des enseignants.
+ *
+ * Les vacataires sont mis en évidence (classe est-vacataire) et une légende
+ * est ajoutée au bas de la liste dès qu'un vacataire y figure.
+ *
+ * @param {Array<object>} list Enseignants à proposer.
+ * @returns {void}
+ */
+function initSelecter(list) {
+    selecter.innerHTML = ''
+
+    list.forEach(ens => {
+        const p = document.createElement('p')
+        p.textContent = displayEns(ens)
+        if (ens.estVacataire) {
+            p.classList.add('est-vacataire')
+            p.title = 'Enseignant vacataire'
+        }
+        p.addEventListener('click', () => selectEns(ens))
+        selecter.appendChild(p)
+    })
+
+    if (list.some(ens => ens.estVacataire)) {
+        const legende = document.createElement('div')
+        legende.className = 'legende-selecter'
+        const pastille = document.createElement('span')
+        pastille.className = 'pastille-vacataire'
+        const texte = document.createElement('span')
+        texte.textContent = 'Enseignant vacataire'
+        legende.append(pastille, texte)
+        selecter.appendChild(legende)
+    }
+}
+
+/**
+ * Normalise la liste des enseignants renvoyée par l'API (identifiants en
+ * chaînes et rôles sous forme de tableau de chaînes).
+ *
+ * @param {Array<object>} data Données de getallens.
+ * @returns {Array<object>}
+ */
+function normaliserEnseignants(data) {
+    return (Array.isArray(data) ? data : []).map(ens => ({
+        ...ens,
+        id: String(ens.id ?? ens.PER_ID ?? ''),
+        roles: Array.isArray(ens.roles) ? ens.roles.map(String) : [],
+    }))
+}
+
+/**
+ * Recharge la liste des enseignants pour vérifier les rôles à jour de la
+ * cible (un rôle retiré ne doit pas laisser croire qu'une déclaration est
+ * encore possible).
+ *
+ * @returns {Promise<boolean>} True si la liste a été rechargée.
+ */
+async function rechargerEnseignants() {
+    const { data, error } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/declarationheures/getallens'))
+
+    if (error || !Array.isArray(data)) return false
+
+    ens_list = normaliserEnseignants(data)
+    initSelecter(ens_list)
+    return true
+}
+
+// Sélecteur d'enseignants : ouverture/fermeture et fermeture au clic extérieur.
+select_pers?.addEventListener('click', toggleSelecter)
+
+document.addEventListener('click', event => {
+    if (!selecter_open) return
+    if (select_pers?.contains(event.target) || selecter.contains(event.target)) return
+    closeSelecter()
+})
+
+/**
+ * Crée un brouillon local pour l'enseignant affiché.
+ *
+ * Le brouillon reste en mémoire tant qu'il n'est pas enregistré ou annulé ;
+ * il est prérempli avec le mois universitaire courant et la première
+ * ressource assignée (ou Stage si l'enseignant n'a que des stages autorisés).
+ */
+addBtn.addEventListener('click', async () => {
+    if (!current_ens || draft || editing_key) return
+    if (!peutCreerPourCible()) return
+
+    if (resource_list.length === 0) await loadData()
+    if (!current_ens) return
+
+    const stagePossible = stageAutorise(current_ens)
+    if (resource_list.length === 0 && !stagePossible) {
+        window.alert("Aucune ressource n'est assignée à cet enseignant.")
+        return
+    }
+
+    // Sans ressource assignée, le brouillon démarre en Stage si le rôle le permet.
+    const commenceParStage = resource_list.length === 0 && stagePossible
+    const month = currentMonthValue()
+
+    draft = {
+        id: String(current_ens.id),
+        periode: periodePourMois(month),
+        resource: commenceParStage ? null : (resource_list[0]?.id ?? null),
+        resourceNom: resource_list[0]?.nom ?? null,
+        nature: commenceParStage ? 'Stage' : 'Cours',
+        statut: 'non-envoye',
+        motif: null,
+        heures: { CM: 0, TD: 0, TP: 0, STAGE_2A: 0, STAGE_3A: 0 },
+        total: 0,
+    }
+
+    renderAll()
+    declas.scrollTop = 0
+})
+
+// Chargement initial : liste des enseignants puis fiche adaptée aux droits.
+const { data: ensData, error: ensError, errorMessage: ensErrorMessage } = await apiHelper.safe(() =>
+    apiHelper.get('acteurs/declarationheures/getallens'))
+
+if (ensError) {
+    console.warn('Impossible de charger la liste des enseignants : ' + ensErrorMessage)
+}
+
+ens_list = normaliserEnseignants(!ensError && Array.isArray(ensData) ? ensData : [])
+
+initSelecter(ens_list)
+
+// Admin et validateur : sélecteur visible, aucune fiche présélectionnée.
+if (canReadAll) {
+    tip.style.display = 'none'
+    select_pers.style.display = 'flex'
+    if (select_pers_label) select_pers_label.textContent = 'Sélectionnez un enseignant'
+    current_ens = null
+    renderAll(ensError ? 'Impossible de charger la liste des enseignants.' : null)
+} else {
+    // Enseignants : fiche personnelle directe, sans sélecteur.
+    tip.style.display = ''
+    select_pers.style.display = 'none'
+    current_ens = ens_list.find(ens => ens.id === myId) ?? null
+
+    // Fiche personnelle chargée directement, ou message si aucune fiche enseignant n'existe.
+    if (current_ens) {
+        if (select_pers_label) select_pers_label.textContent = displayEns(current_ens)
+        await refreshArray()
+    } else renderAll('Votre fiche enseignant est introuvable.')
+}

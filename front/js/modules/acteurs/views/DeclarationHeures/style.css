@@ -1,0 +1,384 @@
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+button {
+    cursor: pointer;
+}
+
+.title {
+    position: relative;
+    display: grid;
+    align-items: center;
+}
+
+.title > h1 {
+    justify-self: center;
+}
+
+.title > button {
+    position: absolute;
+    margin-left: 30px;
+}
+
+.h1 {
+    text-align: center;
+    font-weight: 700;
+}
+
+#main-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+    margin: 0 30px 30px 30px;
+    padding: 10px;
+    background-color: grey;
+    border-radius: 20px;
+}
+
+#main-container p {
+    margin: 0;
+    height: min-content;
+}
+
+.top-of-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.top-of-container button {
+    display: none;
+}
+
+#main-container .top-of-container > p {
+    margin-left: auto;
+    color: white;
+}
+
+.select_pers {
+    position: relative;
+    display: none;
+    width: 300px;
+    max-width: 100%;
+    height: min-content;
+    margin-left: auto;
+    text-align: center;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+    justify-content: center;
+}
+
+.select_pers .picker-icon {
+    position: absolute;
+    right: 5px;
+    transform: rotate(90deg);
+    user-select: none;
+}
+
+.select_pers:hover {
+    opacity: 75%;
+}
+
+.selecter {
+    position: absolute;
+    display: none;
+    width: 300px;
+    max-width: 100%;
+    max-height: 300px;
+    z-index: 2;
+    overflow-y: scroll;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+}
+
+.selecter p:hover {
+    background-color: #00000050;
+}
+
+.selecter p.est-vacataire {
+    background-color: #ffe3a3;
+}
+
+.selecter p.est-vacataire:hover {
+    background-color: #f2c96b;
+}
+
+.selecter .legende-selecter {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background-color: white;
+    border-top: 1px solid #b0b0b0;
+    font-size: 0.8em;
+    color: #333333;
+}
+
+.selecter .pastille-vacataire {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    background-color: #ffe3a3;
+    border: 1px solid #d9a83c;
+}
+
+.declas {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.line {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 10px;
+    justify-content: center;
+    background-color: white;
+    border-radius: 10px;
+}
+
+.statut {
+    position: absolute;
+    right: 10px;
+}
+
+.statut.non-envoye {
+    color: red;
+}
+
+.statut.en-attente {
+    color: orange;
+}
+
+.statut.valide {
+    color: green;
+}
+
+.statut.refuse {
+    color: purple;
+}
+
+.bandeau {
+    display: flex;
+    align-items: center;
+}
+
+#main-container .bandeau > p:not(:nth-child(2), :first-child) {
+    margin-left: 20px;
+}
+
+#main-container .bandeau > p:not(:first-of-type) {
+    margin-right: 5px;
+}
+
+.array {
+    display: flex;
+    flex-direction: column;
+}
+
+.legend {
+    background-color: aquamarine;
+}
+
+.array-line {
+    display: flex;
+    padding: 2px;
+    text-align: center;
+    align-items: center;
+    border-bottom: 1px solid rgb(29, 226, 160);
+}
+
+.array-line > p {
+    flex: 1;
+    inset: 0;
+}
+
+.array-line p[contenteditable="true"] {
+    cursor: text;
+    outline: none;
+    border-radius: 3px;
+}
+
+.array-line p[contenteditable="true"]:focus {
+    background-color: #e0fff4;
+    box-shadow: inset 0 0 0 1px rgb(29, 226, 160);
+}
+
+.motif {
+    padding: 0 4px;
+    color: #a00000;
+}
+
+.empty-message {
+    color: white;
+    text-align: center;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.modal-rejet {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(480px, 100%);
+    padding: 20px;
+    background-color: white;
+    border-radius: 10px;
+}
+
+.modal-rejet h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.modal-rejet label {
+    font-weight: 700;
+}
+
+.modal-rejet textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 110px;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    border: 1px solid #b0b0b0;
+    border-radius: 5px;
+    resize: vertical;
+}
+
+.modal-error {
+    margin: 0;
+    color: #a00000;
+    font-size: 13px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.array-line:not(.legend) > p:not(:first-child) {
+    border-left: 1px solid rgb(159, 233, 208);
+}
+
+.btn-container {
+    display: flex;
+    width: min-content;
+    gap: 10px;
+    margin: auto;
+}
+
+@media (max-width: 800px) {
+    .title > h1 {
+        max-width: 85%;
+        margin: 12px 0;
+    }
+
+    .title > button {
+        margin-left: -5px;
+    }
+
+    #main-container {
+        margin: 0 10px 10px 10px;
+    }
+
+    .top-of-container {
+        flex-direction: column-reverse;
+    }
+
+    .select_pers {
+        margin: 0;
+    }
+
+    .bandeau {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 6px;
+    }
+
+    #main-container .bandeau > p:not(.statut) {
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    #main-container .bandeau > p.statut {
+        position: static;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        text-align: center;
+    }
+
+    #main-container .bandeau > p:nth-child(2) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    #main-container .bandeau > select:nth-of-type(1) {
+        grid-column: 2 / span 3;
+        grid-row: 2;
+    }
+
+    #main-container .bandeau > p:nth-child(4) {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    #main-container .bandeau > select:nth-of-type(2) {
+        grid-column: 2;
+        grid-row: 3;
+    }
+
+    #main-container .bandeau > p:nth-child(7) {
+        grid-column: 1 / span 4;
+        grid-row: 4;
+    }
+
+    #main-container .bandeau > select:nth-of-type(3) {
+        grid-column: 2;
+        grid-row: 4;
+    }
+
+    #main-container .bandeau > p.year {
+        grid-column: 4;
+        grid-row: 3;
+    }
+
+    #main-container .bandeau select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .declas {
+        height: min-content;
+    }
+}

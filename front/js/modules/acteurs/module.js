@@ -20,6 +20,7 @@ export default class ModuleActeurs extends Module {
             new Route("/acteurs/bilanhoraire", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/BilanHoraire/BilanHoraire.html`, ['navbar', 'footer'], ['101', '304', '305']),
             new Route("/acteurs/dossierspaiements", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/DossiersEtPaiements/DossiersEtPaiements.html`, ['navbar', 'footer'], ['101', '305', '503']),
             new Route("/acteurs/mailsautomatises", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/MailsAutomatises/MailsAutomatises.html`, ['navbar', 'footer'], ['101', '305']),
+            new Route("/acteurs/declarationheures", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/DeclarationHeures/DeclarationHeures.html`, ['navbar', 'footer'], ['101', '201', '502', '503', '504']),
         ];
         this.defineApi({});
     }

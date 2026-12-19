@@ -44,5 +44,16 @@ return [
         ['GET', 'acteurs/mailsautomatises/get', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getOne'],
         ['POST', 'acteurs/mailsautomatises/save', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@save'],
         ['POST', 'acteurs/mailsautomatises/send', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@sendAll'],
+
+        // Déclaration des heures
+        ['GET', 'acteurs/declarationheures/getallens', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@getAllEns'],
+        ['GET', 'acteurs/declarationheures/getresourcesassigned', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@getResourcesAssigned'],
+        ['GET', 'acteurs/declarationheures/getlines', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@getLines'],
+        ['POST', 'acteurs/declarationheures/create', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@create'],
+        ['POST', 'acteurs/declarationheures/update', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@update'],
+        ['POST', 'acteurs/declarationheures/validate', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@validate'],
+        ['POST', 'acteurs/declarationheures/reject', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@reject'],
+        ['POST', 'acteurs/declarationheures/unreject', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@unreject'],
+        ['POST', 'acteurs/declarationheures/delete', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@delete'],
     ],
 ];
