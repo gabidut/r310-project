@@ -22,6 +22,12 @@ class ModuleLoader {
         return mod;
     }
 
+    getModules() {
+        return this.modules
+            .map(({instance}) => instance)
+            .filter(Boolean);
+    }
+
     getAllRoutes() {
         const allRoutes = [];
 
@@ -58,3 +64,8 @@ export const modulesReady = Promise.all(
         moduleLoader.loadModule(`./${name}/module.js`)
     )
 );
+
+if (typeof window !== "undefined") {
+    window.moduleLoader = moduleLoader;
+    window.modulesReady = modulesReady;
+}

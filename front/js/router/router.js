@@ -1,17 +1,22 @@
 import Route from "./route.js";
+import apiHelper from "../api/index.js";
 import {moduleLoader, modulesReady} from "../modules/module_loader.js";
 
 const app = document.getElementById("app");
 const ROOT_PATH = new URL("../../", import.meta.url).pathname.replace(/\/$/, "");
 
 document.addEventListener("DOMContentLoaded", async () => {
-    await modulesReady;
+    const authApi = window.apiHelper || apiHelper;
+    await Promise.all([
+        modulesReady,
+        authApi?.checkSession?.(),
+    ]);
 
     const router = new Router();
     window.router = router;
 
-    router.addRoute(new Route("/", "./views/main.html", ["navbar"]));
-    router.addRoute(new Route("/login", "./views/login.html", ["navbar"]));
+    router.addRoute(new Route("/", `${ROOT_PATH}/views/main.html`.replace(/\/+/g, "/"), ["navbar"]));
+    router.addRoute(new Route("/login", `${ROOT_PATH}/views/login.html`.replace(/\/+/g, "/"), ["navbar"]));
 
     for (const route of moduleLoader.getAllRoutes()) {
         router.addRoute(route);
@@ -20,12 +25,97 @@ document.addEventListener("DOMContentLoaded", async () => {
     await router.setupEventListeners();
 });
 class Router {
+    static PUBLIC_PATHS = new Set(["/", "/login", "/404"]);
+
     /**
      * @type {Route[]}
      */
     routes = [];
 
+    _navigationId = 0;
+
     constructor() {}
+
+    getCurrentUser() {
+        const authApi = window.apiHelper || apiHelper;
+        return authApi?.getUser?.() || null;
+    }
+
+    isAuthenticated() {
+        return Boolean(this.getCurrentUser());
+    }
+
+    isPublicPath(path) {
+        return Router.PUBLIC_PATHS.has(path);
+    }
+
+    hasRequiredRoles(user, requiredRoles = []) {
+        if (!Array.isArray(requiredRoles) || requiredRoles.length === 0) {
+            return true;
+        }
+        if (!user) return false;
+
+        const userRoles = Array.isArray(user.roles) ? user.roles : [];
+        const normalizedUserRoles = new Set();
+
+        for (const role of userRoles) {
+            if (role && typeof role === "object") {
+                if (role.ROL_ID !== undefined && role.ROL_ID !== null) {
+                    normalizedUserRoles.add(String(role.ROL_ID).trim().toLowerCase());
+                }
+                if (role.ROL_LIBELLE) {
+                    normalizedUserRoles.add(String(role.ROL_LIBELLE).trim().toLowerCase());
+                }
+            } else if (role !== undefined && role !== null) {
+                normalizedUserRoles.add(String(role).trim().toLowerCase());
+            }
+        }
+
+        return requiredRoles.some((req) =>
+            normalizedUserRoles.has(String(req).trim().toLowerCase())
+        );
+    }
+
+    getSafeRedirectTarget(search = window.location.search) {
+        const params = new URLSearchParams(search);
+        const raw = params.get("redirect");
+        if (!raw) return "/";
+
+        const trimmed = raw.trim();
+        if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
+            return "/";
+        }
+
+        try {
+            const parsed = new URL(trimmed, window.location.origin);
+            if (parsed.origin !== window.location.origin || parsed.pathname === "/login") {
+                return "/";
+            }
+            return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        } catch {
+            return "/";
+        }
+    }
+
+    buildLoginRedirectUrl(targetPath = "") {
+        const trimmed = String(targetPath || "").trim();
+        if (!trimmed || trimmed === "/" || trimmed === "/login" || !trimmed.startsWith("/") || trimmed.startsWith("//")) {
+            return "/login";
+        }
+        return `/login?redirect=${encodeURIComponent(trimmed)}`;
+    }
+
+    executeScripts(container) {
+        if (!container) return;
+        container.querySelectorAll("script").forEach((oldScript) => {
+            const newScript = document.createElement("script");
+            Array.from(oldScript.attributes).forEach((attr) =>
+                newScript.setAttribute(attr.name, attr.value)
+            );
+            newScript.textContent = oldScript.textContent;
+            oldScript.replaceWith(newScript);
+        });
+    }
 
 
     /**
@@ -104,6 +194,13 @@ class Router {
                 const url = this.resolveComponentUrl(elementToInclude);
 
                 try {
+                    const existingContainer =
+                        document.querySelector(`[data-position="${elementToInclude}"]`) ||
+                        document.getElementById(elementToInclude);
+                    if (existingContainer && existingContainer.dataset.component === url) {
+                        return;
+                    }
+
                     const response = await fetch(url);
                     if (!response.ok) {
                         throw new Error(`HTTP ${response.status}`);
@@ -122,7 +219,12 @@ class Router {
                     const container = this.getTargetContainer(position);
 
                     if (container) {
+                        if (container.dataset.component === url) {
+                            return;
+                        }
                         container.innerHTML = bodyContent;
+                        container.dataset.component = url;
+                        this.executeScripts(container);
                     }
                 } catch (error) {
                     console.error(
@@ -135,9 +237,18 @@ class Router {
     }
 
     async router() {
+        const navId = ++this._navigationId;
         const currentPath = window.location.pathname;
+        const user = this.getCurrentUser();
+        const isAuth = Boolean(user);
 
         console.log(`Routing to: ${currentPath}`);
+
+        // Si l'utilisateur est déjà connecté et tente d'accéder à /login -> redirection automatique
+        if (currentPath === "/login" && isAuth) {
+            await this.replaceTo(this.getSafeRedirectTarget());
+            return;
+        }
 
         for (const route of this.routes) {
             console.log(`Checking route: ${route.path} against current path: ${currentPath}`);
@@ -145,7 +256,23 @@ class Router {
             const match = currentPath.match(regex);
 
             if (match) {
+                const isProtected =
+                    !this.isPublicPath(route.path) ||
+                    (Array.isArray(route.requiredRoles) && route.requiredRoles.length > 0);
+
+                if (isProtected && !isAuth) {
+                    const target = `${currentPath}${window.location.search}`;
+                    await this.replaceTo(this.buildLoginRedirectUrl(target));
+                    return;
+                }
+
+                if (isAuth && !this.hasRequiredRoles(user, route.requiredRoles)) {
+                    await this.replaceTo("/");
+                    return;
+                }
+
                 await this.loadIncludes(route.includeElements);
+                if (navId !== this._navigationId) return;
 
                 const params = {};
                 paramNames.forEach((name, index) => {
@@ -158,6 +285,8 @@ class Router {
                     const viewUrl = this.resolveViewPath(route.view, route.modulePath);
                     const response = await fetch(viewUrl);
                     const html = await response.text();
+                    if (navId !== this._navigationId) return;
+
                     const doc = new DOMParser().parseFromString(html, "text/html");
 
                     if (!doc.body || !doc.body.innerHTML) {
@@ -167,18 +296,20 @@ class Router {
                     }
 
                     app.innerHTML = doc.body.innerHTML;
-                    app.querySelectorAll("script").forEach((oldScript) => {
-                        const newScript = document.createElement("script");
-                        Array.from(oldScript.attributes).forEach((attr) => newScript.setAttribute(attr.name, attr.value));
-                        newScript.textContent = oldScript.textContent;
-                        oldScript.replaceWith(newScript);
-                    });
+                    this.executeScripts(app);
                 }
+
+                window.dispatchEvent(new CustomEvent("router:navigated", {
+                    detail: { path: currentPath, route }
+                }));
                 return;
             }
         }
 
         app.innerHTML = await this.notFoundView();
+        window.dispatchEvent(new CustomEvent("router:navigated", {
+            detail: { path: currentPath, route: null }
+        }));
     }
 
     async navigateTo(url) {
@@ -186,17 +317,46 @@ class Router {
         await this.router();
     }
 
+    async replaceTo(url) {
+        history.replaceState(null, null, url);
+        await this.router();
+    }
+
     async setupEventListeners() {
         document.body.addEventListener("click", async (e) => {
             const link = e.target.closest("[data-link]");
             if (link) {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                }
+                const href = link.getAttribute("href");
+                if (!href) return;
                 e.preventDefault();
-                await this.navigateTo(link.getAttribute("href"));
+                await this.navigateTo(href);
             }
         });
 
         await this.router();
         window.addEventListener("popstate", () => this.router());
+
+        const authApi = window.apiHelper || apiHelper;
+        if (authApi?.onAuthChange) {
+            let isFirstAuthNotification = true;
+            authApi.onAuthChange((user) => {
+                if (isFirstAuthNotification) {
+                    isFirstAuthNotification = false;
+                    return;
+                }
+
+                const currentPath = window.location.pathname;
+                if (user && currentPath === "/login") {
+                    this.replaceTo(this.getSafeRedirectTarget());
+                } else if (!user && !this.isPublicPath(currentPath)) {
+                    const target = `${currentPath}${window.location.search}`;
+                    this.replaceTo(this.buildLoginRedirectUrl(target));
+                }
+            });
+        }
     }
 
     async notFoundView() {

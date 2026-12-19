@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Connexion — Campus 3</title>
+    <title>Connexion - Campus 3</title>
 </head>
 <body>
 <div class="login-page-wrapper">
@@ -311,13 +311,28 @@
     const togglePasswordBtn = document.getElementById('toggle-password-btn');
     const togglePasswordIcon = document.getElementById('toggle-password-icon');
 
-    // Vérifie si un utilisateur est déjà connecté
+    function getRedirectTarget() {
+        return window.router?.getSafeRedirectTarget
+            ? window.router.getSafeRedirectTarget()
+            : '/';
+    }
+
+    function redirectAfterAuth() {
+        const target = getRedirectTarget();
+        if (window.router?.replaceTo) {
+            window.router.replaceTo(target);
+        } else if (window.router?.navigateTo) {
+            window.router.navigateTo(target);
+        } else {
+            window.location.replace(target);
+        }
+    }
+
+    // Redirige automatiquement si un utilisateur est déjà connecté
     const currentUser = window.apiHelper?.getUser();
     if (currentUser) {
-        if (alreadyLoggedInAlert && loggedUserName) {
-            loggedUserName.textContent = `${currentUser.prenom || currentUser.PER_PRENOM || ''} ${currentUser.nom || currentUser.PER_NOM || ''}`.trim() || currentUser.email || 'Utilisateur';
-            alreadyLoggedInAlert.style.display = 'flex';
-        }
+        redirectAfterAuth();
+        return;
     }
 
     if (btnForceLogout) {
@@ -376,16 +391,11 @@
                     return;
                 }
 
-                showSuccess('Connexion réussie ! Chargement de votre espace...');
+                showSuccess('Connexion réussie ! Redirection...');
 
-                // Redirige vers la page d'accueil après 400ms
-                setTimeout(() => {
-                    if (window.router?.navigateTo) {
-                        window.router.navigateTo('/');
-                    } else {
-                        window.location.href = '/';
-                    }
-                }, 400);
+                if (window.location.pathname === '/login') {
+                    redirectAfterAuth();
+                }
 
             } catch (err) {
                 showError(err.message || 'Impossible de joindre le serveur. Vérifiez votre connexion.');

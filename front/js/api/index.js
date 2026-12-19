@@ -21,6 +21,19 @@ export class ApiHelper {
         // Tente de restaurer l'utilisateur sauvegardé en local
         this._restoreSavedUser();
 
+        // Synchronise automatiquement la déconnexion si le serveur renvoie 401 (session expirée)
+        this.client.addResponseInterceptor(null, (error) => {
+            if (error?.status === 401) {
+                const url = String(error.url || '');
+                const isAuthEndpoint = /\/auth\/(login|logout)(\?|$)/i.test(url);
+                if (!isAuthEndpoint && (this._currentUser || this.client.getAuthToken())) {
+                    this.client.setAuthToken(null);
+                    this._setCurrentUser(null);
+                    this._notifyAuthChange(null);
+                }
+            }
+        });
+
         // Gestionnaire d'authentification dédié
         this.auth = {
             /**
@@ -39,9 +52,8 @@ export class ApiHelper {
                     this.client.setAuthToken(sessionId, true);
                 }
 
-                // Récupère immédiatement le profil utilisateur
+                // Récupère immédiatement le profil utilisateur (notifie aussi les listeners)
                 const user = await this.auth.me();
-                this._notifyAuthChange(user);
 
                 return { sessionId, user };
             },
@@ -67,18 +79,42 @@ export class ApiHelper {
             /**
              * Récupère le profil de l'utilisateur actuellement connecté depuis /back/auth/me.
              *
+             * @param {object} [options={}]
              * @returns {Promise<object|null>}
              */
-            me: async () => {
+            me: async (options = {}) => {
                 try {
-                    const user = await this.client.get('auth/me');
+                    const user = await this.client.get('auth/me', {}, options);
                     this._setCurrentUser(user);
+                    this._notifyAuthChange(user);
                     return user;
                 } catch (err) {
                     if (err?.status === 401) {
+                        const hadAuth = Boolean(this._currentUser || this.client.getAuthToken());
+                        this.client.setAuthToken(null);
                         this._setCurrentUser(null);
+                        if (hadAuth) {
+                            this._notifyAuthChange(null);
+                        }
                     }
                     throw err;
+                }
+            },
+
+            /**
+             * Vérifie silencieusement la session active auprès du back-end au démarrage.
+             * Nettoie le cache local en cas de 401 sans lever d'exception réseau.
+             *
+             * @returns {Promise<object|null>}
+             */
+            checkSession: async () => {
+                try {
+                    return await this.auth.me({ timeout: 3000 });
+                } catch (err) {
+                    if (err?.status === 401) {
+                        return null;
+                    }
+                    return this._currentUser;
                 }
             },
 
@@ -142,6 +178,7 @@ export class ApiHelper {
         this.login = this.auth.login.bind(this.auth);
         this.logout = this.auth.logout.bind(this.auth);
         this.me = this.auth.me.bind(this.auth);
+        this.checkSession = this.auth.checkSession.bind(this.auth);
         this.getUser = this.auth.getUser.bind(this.auth);
         this.isAuthenticated = this.auth.isAuthenticated.bind(this.auth);
         this.onAuthChange = this.auth.onAuthChange.bind(this.auth);

@@ -11,7 +11,6 @@
         <a href="/" data-link class="navbar-brand">
             <span class="brand-icon"><i class="bi bi-buildings"></i></span>
             <span class="brand-text">Campus 3</span>
-            <span class="brand-badge">R310</span>
         </a>
 
         <!-- Liens de navigation centraux -->
@@ -24,7 +23,7 @@
         <!-- Espace Authentification -->
         <div id="navbar-auth-area" class="navbar-auth">
             <!-- Non connecté -->
-            <div id="nav-guest-view" class="nav-auth-item">
+            <div id="nav-guest-view" class="nav-auth-item" style="display: none;">
                 <a href="/login" data-link class="btn btn-primary btn-sm">
                     <i class="bi bi-box-arrow-in-right"></i>
                     <span>Connexion</span>
@@ -197,6 +196,15 @@
     const userNameEl = document.getElementById('nav-user-fullname');
     const userRoleEl = document.getElementById('nav-user-role');
     const logoutBtn = document.getElementById('nav-logout-btn');
+    const navLinks = document.querySelectorAll('.app-navbar .nav-link');
+
+    function updateActiveLinks() {
+        const currentPath = window.location.pathname;
+        navLinks.forEach((link) => {
+            const href = link.getAttribute('href');
+            link.classList.toggle('active', href === currentPath);
+        });
+    }
 
     function updateNavState(user) {
         if (!guestView || !userView) return;
@@ -220,9 +228,27 @@
         }
     }
 
+    updateActiveLinks();
+
+    const onNavigated = () => {
+        if (!guestView?.isConnected && !userView?.isConnected) {
+            window.removeEventListener('router:navigated', onNavigated);
+            return;
+        }
+        updateActiveLinks();
+    };
+    window.addEventListener('router:navigated', onNavigated);
+
     // Écoute les changements d'authentification en direct
+    let unsubscribeAuth = null;
     if (window.apiHelper?.onAuthChange) {
-        window.apiHelper.onAuthChange(updateNavState);
+        unsubscribeAuth = window.apiHelper.onAuthChange((user) => {
+            if (!guestView?.isConnected && !userView?.isConnected) {
+                unsubscribeAuth?.();
+                return;
+            }
+            updateNavState(user);
+        });
     } else {
         updateNavState(window.apiHelper?.getUser());
     }
@@ -230,8 +256,10 @@
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             await window.apiHelper?.logout();
-            if (window.router?.navigateTo) {
-                window.router.navigateTo('/login');
+            if (window.router?.replaceTo) {
+                await window.router.replaceTo('/login');
+            } else if (window.router?.navigateTo) {
+                await window.router.navigateTo('/login');
             } else {
                 window.location.href = '/login';
             }

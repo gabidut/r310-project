@@ -33,7 +33,12 @@ import Module from "../module.js";
 
 export default class ModuleExemple extends Module {
     constructor() {
-        super("ExempleModule"); // Génère automatiquement l'API window.apiHelper.exemple
+        // Le 2e paramètre est optionnel (displayName, description, entrypoint)
+        super("ExempleModule", {
+            displayName: "Exemple",
+            description: "Description courte du module affichée sur l'accueil.",
+            entrypoint: "/exemple",
+        }); // Génère automatiquement l'API window.apiHelper.exemple
 
         // 1. Déclarer vos routes SPA
         this.routes = [
