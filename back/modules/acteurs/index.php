@@ -8,8 +8,10 @@
  * administrateur (101) ; celles du bilan horaire aux rôles 101, 304 et 305 ;
  * celles des dossiers et paiements aux rôles 101, 305 et 503 (le vacataire ne
  * pouvant consulter que son propre dossier) ; celles des mails automatisés aux
- * rôles 101 et 305.
- * Ce contrôle est effectué par le contrôleur (trait RequiresRole), pas ici.
+ * rôles 101 et 305. Les routes de la demande d'ajout d'un enseignant à une
+ * ressource sont réservées aux enseignants responsables d'au moins une
+ * ressource (contrôle effectué dans le contrôleur).
+ * Ce contrôle est effectué par les contrôleurs, pas ici.
  *
  * @author  joang
  * @version 1.2
@@ -55,5 +57,11 @@ return [
         ['POST', 'acteurs/declarationheures/reject', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@reject'],
         ['POST', 'acteurs/declarationheures/unreject', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@unreject'],
         ['POST', 'acteurs/declarationheures/delete', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@delete'],
+
+        // Demande d'ajout d'un enseignant à une ressource
+        ['GET', 'acteurs/demandeenseignant/getallens', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getTitulaires'],
+        ['GET', 'acteurs/demandeenseignant/vacataires', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getVacataires'],
+        ['GET', 'acteurs/demandeenseignant/ressources', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getRessources'],
+        ['POST', 'acteurs/demandeenseignant/envoyer', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@envoyer'],
     ],
 ];

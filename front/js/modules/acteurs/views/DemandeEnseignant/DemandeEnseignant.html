@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <link rel="stylesheet" href="./style.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="../../../../../css/buttons.css">
+        <title>Campus 3 - Demande d'ajout enseignant</title>
+    </head>
+    <body>
+        <div class="title">
+            <button class="btn-icon btn-primary btn-sm">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+
+            <h1 class="h1">Demande d'ajout d'un enseignant à une ressource</h1>
+        </div>
+
+        <div id="main-container">
+            <div class="ens-needed">
+                <p><strong>Enseignant souhaité</strong></p>
+
+                <div>
+                    <input type="radio" name="choice" id="want_tit" checked>
+                    <label for="want_tit">Enseignant titulaire</label>
+                </div>
+
+                <div class="is_ens">
+                    <div class="select_pers">
+                        <p>Sélectionnez un enseignant</p>
+                        <p class="picker-icon">></p>
+                    </div>
+
+                    <div class="selecter"></div>
+                </div>
+                
+                <div>
+                    <input type="radio" name="choice" id="want_vac">
+                    <label for="want_vac">Enseignant vacataire existant</label>
+                </div>
+
+                <div class="is_vac">
+                    <div class="select_pers">
+                        <p>Sélectionnez un vacataire</p>
+                        <p class="picker-icon">></p>
+                    </div>
+
+                    <div class="selecter"></div>
+                </div>
+
+                <div>
+                    <input type="radio" name="choice" id="want_new">
+                    <label for="want_new">Nouvel enseignant vacataire</label>
+                </div>
+
+                <div class="is_new">
+                    <p>Nom</p>
+                    <input type="text" id="new_nom" autocomplete="off">
+                    <p>Prénom</p>
+                    <input type="text" id="new_prenom" autocomplete="off">
+                    <p>Mail</p>
+                    <input type="text" id="new_mail" autocomplete="off">
+                    <p>Téléphone</p>
+                    <input type="text" id="new_tel" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="res-concerned">
+                <p><strong>Ressource concernée</strong></p>
+
+                <div class="select_pers">
+                    <p>Sélectionnez une ressource</p>
+                    <p class="picker-icon">></p>
+                </div>
+
+                <div class="selecter"></div>
+            </div>
+
+            <div class="reason">
+                <p><strong>Motif de la demande</strong></p>
+
+                <textarea id="motif" autocomplete="off"></textarea>
+            </div>
+        </div>
+
+        <button class="btn btn-primary btn-sm">Envoyer</button>
+
+        <script type="module" src="./script.js"></script>
+    </body>
+</html>
