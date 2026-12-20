@@ -167,7 +167,7 @@ class ActeursDemandeEnseignantModel extends Model
      */
     public function estEnseignantResponsable(string $perId): bool
     {
-        $stmt = $this->db->prepare("SELECT 1 FROM TD_ENSEIGNANT JOIN TD_MATIERE USING(PER_ID) = PER_ID WHERE PER_ID = ? LIMIT 1");
+        $stmt = $this->db->prepare("SELECT 1 FROM TD_ENSEIGNANT JOIN TD_MATIERE USING(PER_ID) WHERE PER_ID = ? LIMIT 1");
         $stmt->execute([$perId]);
 
         return $stmt->fetchColumn() !== false;

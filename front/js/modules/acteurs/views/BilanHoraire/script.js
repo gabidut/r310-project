@@ -41,7 +41,6 @@ const array = document.querySelector('.array')
 const echeancier = document.querySelector('.echeancier')
 const chrono_line = document.querySelector('.chrono-line')
 
-let click = false
 let opened = false
 
 let datas = []
@@ -113,36 +112,37 @@ if (Array.isArray(vacs)) vacs.forEach(vac => {
         select_pers.querySelector('p:not(.picker-icon)').textContent = p.textContent
         current_vac = vac
         datas = []
+        closeSelecter()
         await loadDatas()
         renderTable()
-        opened = true
-        openSelecter()
     })
 
     selecter.appendChild(p)
 })
 
-document.addEventListener('pointerup', () => {
-    if (click) {
-        select_pers.style.backgroundColor = "#FFFFFFFF"
-        openSelecter()
-    }
-    click = false
-    opened = !opened
+select_pers.addEventListener('click', () => {
+    if (opened) closeSelecter()
+    else openSelecter()
 })
 
-select_pers.addEventListener('pointerdown', () => {
-    select_pers.style.backgroundColor = "#FFFFFF50"
-    click = true
+document.addEventListener('click', event => {
+    if (!opened) return
+    if (select_pers.contains(event.target) || selecter.contains(event.target)) return
+    closeSelecter()
 })
 
-/** Ouvre ou referme la liste de sélection des vacataires. */
+/** Ouvre la liste de sélection des vacataires sous le champ. */
 function openSelecter() {
-    selecter.style.display = opened ? "none" : "block"
-    if (!opened) {
-        selecter.style.left = select_pers.offsetLeft + "px"
-        selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + "px"
-    }
+    opened = true
+    selecter.style.display = "block"
+    selecter.style.left = select_pers.offsetLeft + "px"
+    selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + "px"
+}
+
+/** Referme la liste de sélection des vacataires. */
+function closeSelecter() {
+    opened = false
+    selecter.style.display = "none"
 }
 
 /** Applique le mode d'affichage courant (annuel ou mensuel) et redessine. */
@@ -162,8 +162,7 @@ function setFormat() {
         setEcheancier()
     }
 
-    selecter.style.display = "none"
-    opened = false
+    closeSelecter()
     if (current_vac) renderTable()
 }
 

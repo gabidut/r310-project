@@ -120,7 +120,7 @@ class Personne extends Model
      */
     public function getRoles()
     {
-        $stmt = $this->db->prepare('select TD_ROLE.ROL_ID,ROL_LIBELLE from TD_ROLE join TD_ATTRIBUE on TD_ROLE.ROL_ID = TD_ATTRIBUE.ROL_ID join TD_PERSONNE on TD_ATTRIBUE.PER_ID = TD_PERSONNE.PER_ID where TD_PERSONNE.PER_ID=?');
+        $stmt = $this->db->prepare('select TD_ROLE.ROL_ID,ROL_LIBELLE from TD_ROLE join TD_ATTRIBUE using (ROL_ID) join TD_PERSONNE using (PER_ID) where TD_PERSONNE.PER_ID=?');
         $stmt->execute([$this->PER_ID]);
         $role = $stmt->fetchAll();
 

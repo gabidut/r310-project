@@ -39,7 +39,6 @@ let current_month = 0
 let current_vac = null
 let is_user_vac = false
 
-let click = false
 let opened = false
 
 let datas = { paie: [], dossier: [] }
@@ -300,39 +299,38 @@ if (is_user_vac) {
             current_vac = vac
             datas = { paie: [], dossier: [] }
             current_month = 0
+            closeSelecter()
 
             const loaded = await loadDatas()
             if (loaded) {
                 setAnnees()
                 setMonth()
             }
-
-            opened = true
-            openSelecter()
         })
 
         selecter.appendChild(p)
     })
 
-    document.addEventListener('pointerup', () => {
-        if (click) {
-            select_pers.style.backgroundColor = "#FFFFFFFF"
-            openSelecter()
-        }
-        click = false
-        opened = !opened
+    select_pers.addEventListener('click', () => {
+        if (opened) closeSelecter()
+        else openSelecter()
     })
 
-    select_pers.addEventListener('pointerdown', () => {
-        select_pers.style.backgroundColor = "#FFFFFF50"
-        click = true
+    document.addEventListener('click', event => {
+        if (!opened) return
+        if (select_pers.contains(event.target) || selecter.contains(event.target)) return
+        closeSelecter()
     })
 
     function openSelecter() {
-        selecter.style.display = opened ? "none" : "block"
-        if (!opened) {
-            selecter.style.left = select_pers.offsetLeft + "px"
-            selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + "px"
-        }
+        opened = true
+        selecter.style.display = "block"
+        selecter.style.left = select_pers.offsetLeft + "px"
+        selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + "px"
+    }
+
+    function closeSelecter() {
+        opened = false
+        selecter.style.display = "none"
     }
 }

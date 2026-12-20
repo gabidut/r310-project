@@ -61,8 +61,8 @@ class ActeursMailsModel extends Model
      */
     public function getPiecesJointes(string $temNum): array
     {
-        $stmt = $this->db->prepare('SELECT p.PJ_ID, p.PJ_NOM_FICHIER, p.PJ_CHEMIN, p.PJ_MIME_TYPE, p.PJ_TAILLE_OCTET FROM TD_JOINDRE j
-                                    JOIN TD_PIECE_JOINTE p ON p.PJ_ID = j.PJ_ID WHERE j.TEM_NUM = ? ORDER BY p.PJ_NOM_FICHIER');
+        $stmt = $this->db->prepare('SELECT PJ_ID, PJ_NOM_FICHIER, PJ_CHEMIN, PJ_MIME_TYPE, PJ_TAILLE_OCTET FROM TD_JOINDRE
+                                    JOIN TD_PIECE_JOINTE USING(PJ_ID) WHERE TEM_NUM = ? ORDER BY PJ_NOM_FICHIER');
         $stmt->execute([$temNum]);
 
         return $stmt->fetchAll();
@@ -75,8 +75,8 @@ class ActeursMailsModel extends Model
      */
     public function getVacataires(): array
     {
-        $stmt = $this->db->query('SELECT p.PER_ID, p.PER_NOM, p.PER_PRENOM, p.PER_MAIL FROM TD_VACATAIRE v
-                                    JOIN TD_PERSONNE p ON p.PER_ID = v.PER_ID ORDER BY p.PER_NOM, p.PER_PRENOM');
+        $stmt = $this->db->query('SELECT PER_ID, PER_NOM, PER_PRENOM, PER_MAIL FROM TD_VACATAIRE
+                                    JOIN TD_PERSONNE USING(PER_ID) ORDER BY PER_NOM, PER_PRENOM');
 
         return $stmt->fetchAll();
     }

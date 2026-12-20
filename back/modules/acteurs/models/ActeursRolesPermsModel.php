@@ -4,7 +4,6 @@ namespace modules\acteurs\models;
 
 use core\Model;
 use models\acteurs\Role;
-use DataBase;
 
 /**
  * Modèle de la gestion des utilisateurs, rôles et permissions.
@@ -77,7 +76,7 @@ class ActeursRolesPermsModel extends Model
      */
     public function getUnassignedRoles($id): array
     {
-        $stmt = DataBase::getInstance()->prepare('SELECT * FROM TD_ROLE WHERE ROL_ID NOT IN (
+        $stmt = $this->db->prepare('SELECT * FROM TD_ROLE WHERE ROL_ID NOT IN (
                                                     SELECT ROL_ID FROM TD_ATTRIBUE WHERE PER_ID = ?)');
         $stmt->execute([$id]);
         $rows = $stmt->fetchAll();
@@ -88,7 +87,7 @@ class ActeursRolesPermsModel extends Model
     /** Retrouve un rôle par son identifiant. */
     public function findRole(string $roleId): ?array
     {
-        $stmt = DataBase::getInstance()->prepare('SELECT ROL_ID, ROL_LIBELLE FROM TD_ROLE WHERE ROL_ID = ? LIMIT 1');
+        $stmt = $this->db->prepare('SELECT ROL_ID, ROL_LIBELLE FROM TD_ROLE WHERE ROL_ID = ? LIMIT 1');
         $stmt->execute([$roleId]);
         $row = $stmt->fetch();
 
@@ -98,7 +97,7 @@ class ActeursRolesPermsModel extends Model
     /** Indique si une adresse mail est déjà utilisée. */
     public function emailExists(string $mail): bool
     {
-        $stmt = DataBase::getInstance()->prepare('SELECT 1 FROM TD_PERSONNE WHERE PER_MAIL = ? LIMIT 1');
+        $stmt = $this->db->prepare('SELECT 1 FROM TD_PERSONNE WHERE PER_MAIL = ? LIMIT 1');
         $stmt->execute([$mail]);
 
         return (bool) $stmt->fetchColumn();
@@ -112,7 +111,7 @@ class ActeursRolesPermsModel extends Model
      */
     public function userExists(string $id): bool
     {
-        $stmt = DataBase::getInstance()->prepare('SELECT 1 FROM TD_PERSONNE WHERE PER_ID = ? LIMIT 1');
+        $stmt = $this->db->prepare('SELECT 1 FROM TD_PERSONNE WHERE PER_ID = ? LIMIT 1');
         $stmt->execute([$id]);
 
         return (bool) $stmt->fetchColumn();
@@ -127,7 +126,7 @@ class ActeursRolesPermsModel extends Model
     /** Génère le prochain identifiant libre PER_<CODE>_<NN>. */
     public function nextPerId(string $prefix): string
     {
-        $stmt = DataBase::getInstance()->prepare('SELECT PER_ID FROM TD_PERSONNE WHERE PER_ID LIKE ?');
+        $stmt = $this->db->prepare('SELECT PER_ID FROM TD_PERSONNE WHERE PER_ID LIKE ?');
         $stmt->execute(['PER_' . $prefix . '_%']);
 
         $max = 0;
@@ -143,12 +142,11 @@ class ActeursRolesPermsModel extends Model
      */
     public function addUser(array $data, string $perId, string $roleId): void
     {
-        $db = DataBase::getInstance();
+        $db = $this->db;
         $db->beginTransaction();
 
         try {
-            $stmt = $db->prepare('INSERT INTO TD_PERSONNE(PER_ID, PER_PASSWORD, PER_NOM, PER_PRENOM, PER_VILLE_NAISSANCE, PER_DATE_NAISSANCE, PER_MAIL, PER_TELEPHONE)
-                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt = $db->prepare('INSERT INTO TD_PERSONNE(PER_ID, PER_PASSWORD, PER_NOM, PER_PRENOM, PER_VILLE_NAISSANCE, PER_DATE_NAISSANCE, PER_MAIL, PER_TELEPHONE) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
 
             $stmt->execute([
                 $perId,
@@ -177,7 +175,7 @@ class ActeursRolesPermsModel extends Model
      */
     public function removeUser(string $id): int
     {
-        $db = DataBase::getInstance();
+        $db = $this->db;
         $deleted = 0;
 
         $db->beginTransaction();
@@ -328,7 +326,7 @@ class ActeursRolesPermsModel extends Model
      */
     public function addRole($per_id, $role_id): void
     {
-        $stmt = DataBase::getInstance()->prepare('INSERT INTO TD_ATTRIBUE(PER_ID, ROL_ID) VALUES (?, ?)');
+        $stmt = $this->db->prepare('INSERT INTO TD_ATTRIBUE(PER_ID, ROL_ID) VALUES (?, ?)');
         $stmt->execute([$per_id, $role_id]);
     }
 
@@ -341,7 +339,7 @@ class ActeursRolesPermsModel extends Model
      */
     public function removeRole($per_id, $role_id): void
     {
-        $stmt = DataBase::getInstance()->prepare('DELETE FROM TD_ATTRIBUE WHERE PER_ID = ? AND ROL_ID = ?');
+        $stmt = $this->db->prepare('DELETE FROM TD_ATTRIBUE WHERE PER_ID = ? AND ROL_ID = ?');
         $stmt->execute([$per_id, $role_id]);
     }
 
@@ -353,7 +351,7 @@ class ActeursRolesPermsModel extends Model
      */
     private function tableExists(string $table): bool
     {
-        $stmt = DataBase::getInstance()->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+        $stmt = $this->db->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
         $stmt->execute([$table]);
 
         return (bool) $stmt->fetchColumn();
@@ -370,11 +368,7 @@ class ActeursRolesPermsModel extends Model
      */
     private function personColumns(string $table): array
     {
-        $stmt = DataBase::getInstance()->prepare(
-            "SELECT COLUMN_NAME FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME LIKE 'PER\\_ID%'
-             ORDER BY ORDINAL_POSITION"
-        );
+        $stmt = $this->db->prepare("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME LIKE 'PER\\_ID%' ORDER BY ORDINAL_POSITION");
         $stmt->execute([$table]);
 
         return $stmt->fetchAll(\PDO::FETCH_COLUMN);

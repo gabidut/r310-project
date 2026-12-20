@@ -48,7 +48,7 @@ class DossierVacataire extends Model
         $stmt = Database::getInstance()->prepare(
             'SELECT d.*, c.CHE_LIBELLE
              FROM TD_DOSSIER_VACATAIRE d
-             INNER JOIN TD_CHECKLIST c ON c.CHE_ID = d.CHE_ID
+             INNER JOIN TD_CHECKLIST c USING (CHE_ID)
              WHERE d.DOV_ID = ? AND d.CHE_ID = ?
              LIMIT 1'
         );
@@ -68,7 +68,7 @@ class DossierVacataire extends Model
         $stmt = Database::getInstance()->query(
             'SELECT d.*, c.CHE_LIBELLE
              FROM TD_DOSSIER_VACATAIRE d
-             INNER JOIN TD_CHECKLIST c ON c.CHE_ID = d.CHE_ID
+             INNER JOIN TD_CHECKLIST c USING (CHE_ID)
              ORDER BY d.DOV_ID, d.CHE_ID'
         );
         $rows = $stmt->fetchAll();
@@ -87,7 +87,7 @@ class DossierVacataire extends Model
         $stmt = Database::getInstance()->prepare(
             'SELECT d.*, c.CHE_LIBELLE
              FROM TD_DOSSIER_VACATAIRE d
-             INNER JOIN TD_CHECKLIST c ON c.CHE_ID = d.CHE_ID
+             INNER JOIN TD_CHECKLIST c USING (CHE_ID)
              WHERE d.PER_ID = ?
              ORDER BY d.CHE_ID'
         );
