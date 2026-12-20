@@ -1,0 +1,245 @@
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    align-items: center;
+}
+
+body > button.btn {
+    width: min-content;
+    margin: 0 auto 20px auto;
+}
+
+button {
+    cursor: pointer;
+}
+
+.title {
+    display: grid;
+    align-items: center;
+}
+
+.title > h1 {
+    justify-self: center;
+}
+
+.title > button {
+    position: absolute;
+    left: 30px;
+}
+
+.h1 {
+    text-align: center;
+    font-weight: 700;
+}
+
+#main-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    width: 70%;
+    gap: 10px;
+    margin: 0 30px 10px 30px;
+    padding: 10px;
+    background-color: lightgrey;
+    border-radius: 20px;
+}
+
+#main-container p {
+    margin: 0;
+    height: min-content;
+}
+
+#main-container > div {
+    display: flex;
+    flex-direction: column;
+    background-color: white;
+    border-radius: 10px;
+}
+
+.select_pers {
+    position: relative;
+    display: flex;
+    width: 300px;
+    max-width: 100%;
+    height: min-content;
+    text-align: center;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+    justify-content: center;
+}
+
+.select_pers .picker-icon {
+    position: absolute;
+    right: 5px;
+    transform: rotate(90deg);
+    user-select: none;
+}
+
+.select_pers:hover {
+    opacity: 75%;
+}
+
+.select_pers.disabled {
+    opacity: 60%;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.select_pers.disabled .picker-icon {
+    visibility: hidden;
+}
+
+.selecter {
+    position: absolute;
+    display: none;
+    width: 300px;
+    max-width: 100%;
+    max-height: 300px;
+    z-index: 2;
+    overflow-y: scroll;
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+}
+
+.selecter p:hover {
+    background-color: #00000050;
+}
+
+.ens-needed {
+    padding: 10px;
+    gap: 10px;
+}
+
+.ens-needed > div[class] {
+    display: none;
+}
+
+#main-container .ens-needed .is_ens {
+    display: block;
+}
+
+.ens-needed > div:last-child {
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 10px;
+}
+
+.ens-needed > div > p {
+    grid-row: 1;
+}
+
+#main-container .res-concerned {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    padding: 10px;
+}
+
+#main-container .reason {
+    gap: 10px;
+    padding: 10px;
+}
+
+.reason textarea {
+    min-height: 48px;
+    overflow-y: hidden;
+    resize: none;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.modal-demande {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+    width: min(520px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 20px;
+    background-color: white;
+    border-radius: 10px;
+}
+
+.modal-demande h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.modal-resume {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.modal-resume p {
+    margin: 0;
+}
+
+.modal-details {
+    color: #555555;
+    font-size: 13px;
+}
+
+.modal-error {
+    margin: 0;
+    color: #a00000;
+    font-size: 13px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+@media (max-width: 900px) {
+    .title > h1 {
+        max-width: 85%;
+    }
+
+    .title > button {
+        left: -5px;
+    }
+
+    #main-container {
+        margin: 0 10px 10px 10px;
+        overflow-y: auto;
+    }
+
+    #main-container .res-concerned {
+        flex-direction: column;
+        gap: 10px;
+        align-items: start;
+    }
+}
+
+@media (max-width: 1010px) {
+    #main-container .ens-needed .is_new {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        row-gap: 5px;
+    }
+
+    #main-container .ens-needed .is_new > p {
+        grid-row: auto;
+    }
+}
