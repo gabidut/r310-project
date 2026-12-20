@@ -2,13 +2,16 @@ import apiHelper from "../../../../api/index.js"
 
 /**
  * Contrôle d'accès de la page : seuls les enseignants responsables d'au moins
- * une ressource (identifiant présent dans TD_MATIERE) peuvent l'utiliser.
- * Le back renvoie 403 pour les autres ; on affiche alors un message de refus.
+ * une ressource (identifiant présent dans TD_MATIERE) peuvent l'utiliser,
+ * ainsi que l'administrateur (101) en lecture seule. Le back renvoie 403 pour
+ * les autres ; on affiche alors un message de refus.
  */
-const { data: ressourcesData, error: ressourcesError, status: ressourcesStatus} = await apiHelper.safe(() => 
+const { data: reponseRessources, error: ressourcesError, status: ressourcesStatus } = await apiHelper.safe(() =>
     apiHelper.get("acteurs/demandeenseignant/ressources"))
 
-if (ressourcesError || !Array.isArray(ressourcesData) || ressourcesData.length === 0) {
+const ressources = Array.isArray(reponseRessources?.ressources) ? reponseRessources.ressources : null
+
+if (ressourcesError || !ressources || ressources.length === 0) {
     if (ressourcesStatus === 401) window.location.assign('/login')
     else {
         const titre = ressourcesStatus === 403 ? "Accès refusé" : "Accès indisponible"
@@ -26,7 +29,8 @@ if (ressourcesError || !Array.isArray(ressourcesData) || ressourcesData.length =
     await new Promise(() => {})
 }
 
-const ressources = ressourcesData
+// Administrateur (101) : accès restreint en lecture seule, envoi impossible.
+const lectureSeule = Boolean(reponseRessources?.lectureSeule)
 
 const want_ens = document.querySelector('#want_tit')
 const want_vac = document.querySelector('#want_vac')
@@ -54,6 +58,18 @@ const new_prenom = document.querySelector('#new_prenom')
 const new_mail = document.querySelector('#new_mail')
 const new_tel = document.querySelector('#new_tel')
 const champsNouveau = [new_nom, new_prenom, new_mail, new_tel]
+
+// Administrateur (101) : bouton d'envoi grisé et message explicatif.
+if (lectureSeule && boutonEnvoyer) {
+    boutonEnvoyer.disabled = true
+    boutonEnvoyer.setAttribute('aria-disabled', 'true')
+    boutonEnvoyer.title = "Accès administrateur en lecture seule : l'envoi est réservé au responsable de la ressource."
+
+    const message = document.createElement('p')
+    message.className = 'lecture-seule'
+    message.textContent = "Accès administrateur en lecture seule : l'envoi de la demande est réservé au responsable de la ressource."
+    boutonEnvoyer.before(message)
+}
 
 const PLACEHOLDER_ENS = "Sélectionnez un enseignant"
 const PLACEHOLDER_VAC = "Sélectionnez un vacataire"
@@ -465,6 +481,7 @@ function ouvrirPopupConfirmation(payload, resumeHtml) {
 
 if (boutonEnvoyer) {
     boutonEnvoyer.addEventListener('click', () => {
+        if (lectureSeule) return
         const resultat = validerDemande()
         if (!resultat.ok) return
         ouvrirPopupConfirmation(resultat.payload, resultat.resumeHtml)

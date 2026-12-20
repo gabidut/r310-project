@@ -13,6 +13,13 @@ body > button.btn {
     margin: 0 auto 20px auto;
 }
 
+.lecture-seule {
+    margin: 0 20px 10px 20px;
+    color: #526262;
+    font-size: 13px;
+    text-align: center;
+}
+
 button {
     cursor: pointer;
 }

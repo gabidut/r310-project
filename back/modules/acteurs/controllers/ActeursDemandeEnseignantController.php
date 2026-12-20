@@ -16,17 +16,18 @@ use modules\acteurs\models\ActeursDemandeEnseignantModel;
  * Règles d'accès : toutes les actions sont réservées aux enseignants
  * (présents dans TD_ENSEIGNANT) qui sont responsables d'au moins une
  * ressource, c'est-à-dire dont l'identifiant figure dans TD_MATIERE, ainsi
- * qu'à l'administrateur (rôle 101). L'administrateur dispose pour l'instant
- * d'un accès complet et voit toutes les ressources ; il sera ensuite limité
- * à la lecture seule (bouton d'envoi grisé). Un utilisateur authentifié qui
- * n'est ni administrateur ni responsable reçoit une erreur 403.
+ * qu'à l'administrateur (rôle 101). L'administrateur dispose d'un accès
+ * restreint en lecture seule : il voit toutes les ressources et peut
+ * consulter la page, mais le bouton d'envoi est grisé et l'envoi d'une
+ * demande lui est refusé (403). Un utilisateur authentifié qui n'est ni
+ * administrateur ni responsable reçoit une erreur 403.
  *
  * @author  joang
- * @version 1.2
+ * @version 1.3
  */
 class ActeursDemandeEnseignantController extends Controller
 {
-    /** Rôle administrateur de la plateforme, autorisé en accès complet. */
+    /** Rôle administrateur de la plateforme, autorisé en lecture seule. */
     private const ADMIN_ROLE = '101';
 
     /** Type de demande : ajout d'un enseignant titulaire. */
@@ -87,12 +88,14 @@ class ActeursDemandeEnseignantController extends Controller
      * Renvoie les ressources proposées dans le sélecteur de la page.
      *
      * Pour un administrateur (101), toutes les ressources sont renvoyées
-     * puisqu'il dispose d'un accès complet. Pour un enseignant, seules les
-     * ressources dont il est responsable sont renvoyées.
+     * puisqu'il dispose d'un accès en lecture seule à l'ensemble des
+     * ressources. Pour un enseignant, seules les ressources dont il est
+     * responsable sont renvoyées.
      *
-     * Chaque entrée est normalisée en `{ id, nom }`. La liste sert aussi à
-     * contrôler l'accès : un utilisateur ni administrateur ni responsable
-     * reçoit une erreur 403.
+     * La réponse contient `{ ressources: [{ id, nom }], lectureSeule: bool }`.
+     * `lectureSeule` vaut true pour un administrateur, ce qui permet au front
+     * de griser le bouton d'envoi. La liste sert aussi à contrôler l'accès :
+     * un utilisateur ni administrateur ni responsable reçoit une erreur 403.
      *
      * @return void
      */
@@ -108,7 +111,7 @@ class ActeursDemandeEnseignantController extends Controller
             'nom' => (string) $row['MAT_NOM'],
         ], $rows);
 
-        Resource::success(200, $ressources);
+        Resource::success(200, ['ressources'   => $ressources, 'lectureSeule' => $acces['admin']]);
     }
 
     /**
@@ -125,12 +128,17 @@ class ActeursDemandeEnseignantController extends Controller
      * Tous les champs sont obligatoires et vérifiés côté serveur. La demande
      * n'est pas enregistrée en base : seul l'e-mail est envoyé.
      *
+     * L'envoi est réservé aux enseignants responsables de la ressource : un
+     * administrateur (101) est en lecture seule et reçoit une erreur 403.
+     *
      * @return void
      */
     public function envoyer(): void
     {
         $model = new ActeursDemandeEnseignantModel();
         $acces = $this->exigerAcces($model);
+        if ($acces['admin']) Resource::error("Les administrateurs disposent d'un accès en lecture seule : seul le responsable de la ressource peut envoyer la demande.", 403);
+
         $user = $this->session->getUser();
         $inputs = $this->getInput();
 
@@ -142,7 +150,7 @@ class ActeursDemandeEnseignantController extends Controller
 
         $ressource = $model->getMatiere($ressourceId);
         if ($ressource === null) Resource::error("Ressource introuvable", 400);
-        if (!$acces['admin'] && (string) $ressource['PER_ID'] !== $acces['perId']) Resource::error("Vous n'êtes pas responsable de cette ressource", 403);
+        if ((string) $ressource['PER_ID'] !== $acces['perId']) Resource::error("Vous n'êtes pas responsable de cette ressource", 403);
 
         $motif = trim((string) ($inputs['motif'] ?? ''));
         if ($motif === '') Resource::error("Veuillez renseigner le motif de la demande.", 400);
