@@ -532,25 +532,35 @@ button {
     color: #5b6770;
 }
 
+
 .decl-scroll {
-    overflow-x: auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
     border: 1px solid #d9e8e3;
     border-radius: 8px;
+    background-color: white;
 }
 
 .decl-table {
-    --cols: repeat(3, minmax(70px, 1fr)) 92px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    --cols: repeat(4, minmax(0, 1fr));
 }
 
 .decl-table.decl-table-stage {
-    --cols: repeat(2, minmax(70px, 1fr)) 92px;
+    --cols: repeat(3, minmax(0, 1fr));
 }
 
 .cours-row {
     display: grid;
     grid-template-columns: var(--cols);
     align-items: stretch;
-    min-width: 320px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .cours-row > .cell {
@@ -559,11 +569,12 @@ button {
     justify-content: center;
     box-sizing: border-box;
     min-width: 0;
-    padding: 6px 6px;
+    padding: 6px 4px;
     border-right: 1px solid #edf5f2;
     border-bottom: 1px solid #e6f0ed;
     text-align: center;
     font-size: 13px;
+    overflow-wrap: anywhere;
 }
 
 .cours-row > .cell:last-child {
@@ -579,12 +590,8 @@ button {
 
 .cours-head > .cell {
     justify-content: center;
-    padding: 7px 6px;
+    padding: 7px 4px;
     border-bottom: 2px solid #b9dfd2;
-}
-
-.decl-head > .cell:last-child {
-    border-right: none;
 }
 
 .cours-line > .cell {
@@ -592,13 +599,14 @@ button {
     color: #1b2b29;
 }
 
-.decl-line > .cell:last-child {
-    border-right: none;
-}
-
 .decl-line {
     background-color: #fbfefd;
 }
+
+.decl-line > .cell {
+    border-bottom: none;
+}
+
 
 .row-total {
     color: #1E5250 !important;
@@ -761,10 +769,6 @@ button {
     .toolbar-group {
         flex-wrap: wrap;
         gap: 6px;
-    }
-
-    .select_pers {
-        width: 170px;
     }
 
     .toolbar-hint {
