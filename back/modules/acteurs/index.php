@@ -58,6 +58,11 @@ return [
         ['POST', 'acteurs/declarationheures/unreject', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@unreject'],
         ['POST', 'acteurs/declarationheures/delete', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@delete'],
 
+        // Affectation des enseignants aux ressources
+        ['GET', 'acteurs/affectationressource/configuration', 'modules\acteurs\controllers\ActeursAffectationRessourceController@getConfiguration'],
+        ['GET', 'acteurs/affectationressource/lignes', 'modules\acteurs\controllers\ActeursAffectationRessourceController@getLignes'],
+        ['POST', 'acteurs/affectationressource/enregistrer', 'modules\acteurs\controllers\ActeursAffectationRessourceController@enregistrer'],
+
         // Demande d'ajout d'un enseignant à une ressource
         ['GET', 'acteurs/demandeenseignant/getallens', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getTitulaires'],
         ['GET', 'acteurs/demandeenseignant/vacataires', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getVacataires'],

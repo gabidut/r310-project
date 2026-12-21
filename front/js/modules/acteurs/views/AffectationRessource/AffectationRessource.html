@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <link rel="stylesheet" href="./style.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="../../../../../css/buttons.css">
+        <title>Campus 3 - Affectation ressource</title>
+    </head>
+    <body>
+        <div class="title">
+            <button class="btn-icon btn-primary btn-sm" title="Retour">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+
+            <h1 class="h1">Affectation des enseignants aux ressources</h1>
+        </div>
+
+        <div id="main-container">
+            <div class="toolbar">
+                <div class="mode-toggle" role="tablist" aria-label="Type d'affectation">
+                    <button type="button" class="mode-btn active" data-mode="cours" role="tab" aria-selected="true">Cours</button>
+                    <button type="button" class="mode-btn" data-mode="stage" role="tab" aria-selected="false">Stages</button>
+                </div>
+
+                <div class="toolbar-group">
+                    <span class="toolbar-label">Année scolaire</span>
+                    <div class="select_pers toolbar-select" id="year-select">
+                        <p class="select-label">Sélectionnez une année</p>
+                        <p class="picker-icon">></p>
+                    </div>
+                    <div class="selecter" id="year-selecter"></div>
+                </div>
+
+                <div class="toolbar-group" id="reprise-group">
+                    <span class="toolbar-label">Reprendre depuis</span>
+                    <div class="select_pers toolbar-select" id="reprise-select">
+                        <p class="select-label">Sélectionnez une année</p>
+                        <p class="picker-icon">></p>
+                    </div>
+                    <div class="selecter" id="reprise-selecter"></div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-reprendre">Reprendre</button>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-sm" id="btn-enregistrer">Enregistrer</button>
+            </div>
+
+            <p class="lecture-seule" hidden>Accès administrateur en lecture seule : l'enregistrement des affectations est réservé au responsable des heures.</p>
+            <p class="feedback" hidden></p>
+
+            <div class="array-scroll">
+                <div class="array"></div>
+            </div>
+        </div>
+
+        <script type="module" src="./script.js"></script>
+    </body>
+</html>
