@@ -68,9 +68,15 @@ function payments(value) {
 
 /** Normalise une ligne d'enseignement (clés en minuscules ou majuscules). */
 function normalizeLine(line) {
+    const rawNature = text(line.nature ?? line.NATURE).trim().toUpperCase()
+    const estStage = Boolean(line.estStage ?? line.EST_STAGE)
+    const ressource = text(line.ressource ?? line.RESSOURCE ?? line.matiere ?? line.MATIERE)
+    const ressourceNom = text(line.ressourceNom ?? line.RESSOURCE_NOM)
+
     return {
-        ressource: text(line.ressource ?? line.RESSOURCE ?? line.matiere ?? line.MATIERE),
-        nature: nature(line.nature ?? line.NATURE),
+        ressource: estStage ? (ressourceNom || rawNature) : ressource,
+        nature: estStage ? rawNature : nature(rawNature),
+        estStage,
         semestre: semestre(line.semestre ?? line.SEMESTRE),
         hetd: number(line.hetd ?? line.HETD ?? line.total_hetd ?? line.TOTAL_HETD),
         total: number(line.total ?? line.TOTAL),
@@ -99,13 +105,7 @@ function normalizeVacataire(vacataire) {
  * @returns {Array} Vacataires normalisés.
  */
 export function normalizeVacataires(data) {
-    const list = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.vacataires)
-            ? data.vacataires
-            : Array.isArray(data?.data)
-                ? data.data
-                : []
+    const list = Array.isArray(data) ? data : Array.isArray(data?.vacataires) ? data.vacataires : Array.isArray(data?.data) ? data.data : []
 
     return list.map(normalizeVacataire)
 }
@@ -125,23 +125,22 @@ function sortLines(lines) {
     return [...lines].sort((left, right) => compare(left.semestre, right.semestre) || compare(left.ressource, right.ressource) || compare(left.nature, right.nature))
 }
 
-/** Agrège les heures d'un mois par ressource (CM / TD / TP et total). */
+/** Agrège les heures d'un mois par ressource (CM / TD / TP, stages et total). */
 function monthlyRows(lines, monthIndex) {
     const rows = new Map()
 
     for (const line of lines) {
         const key = line.ressource || '—'
-        if (!rows.has(key)) rows.set(key, { ressource: key, CM: 0, TD: 0, TP: 0 })
+        if (!rows.has(key)) rows.set(key, { ressource: key, CM: 0, TD: 0, TP: 0, TOTAL: 0 })
 
         const row = rows.get(key)
         const value = line.paiements[monthIndex] ?? 0
 
+        row.TOTAL += value
         if (NATURES.includes(line.nature)) row[line.nature] += value
     }
 
-    return Array.from(rows.values())
-        .map(row => ({ ...row, TOTAL: row.CM + row.TD + row.TP }))
-        .sort((left, right) => compare(left.ressource, right.ressource))
+    return Array.from(rows.values()).sort((left, right) => compare(left.ressource, right.ressource))
 }
 
 /**

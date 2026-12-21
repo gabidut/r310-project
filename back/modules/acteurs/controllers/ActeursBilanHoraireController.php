@@ -4,7 +4,6 @@ namespace modules\acteurs\controllers;
 
 use core\Controller;
 use core\Resource;
-use models\vacataires\Vacataire;
 use models\scolarite\TypeCours;
 use modules\acteurs\models\ActeursBilanHoraireModel;
 use modules\acteurs\resources\VacataireResource;
@@ -13,15 +12,24 @@ use DateTimeImmutable;
 /**
  * Contrôleur du bilan horaire des enseignants vacataires.
  *
- * Regroupe la consultation des vacataires, de leurs heures et des matières,
- * l'ajout / suppression de lignes d'enseignement, la modification des heures
- * mensuelles ainsi que l'export et l'envoi des classeurs XLSX.
+ * Regroupe la consultation des vacataires et de leurs heures (cours et
+ * stages), la modification des heures effectuées des lignes existantes ainsi
+ * que l'export et l'envoi des classeurs XLSX.
  *
- * Toutes les actions sont réservées aux rôles admin (101), secrétaire (304)
- * et représentant des vacataires (305).
+ * La création et la suppression des lignes d'enseignement relèvent de la page
+ * « Affectation des enseignants aux ressources » : aucune ligne n'est créée ni
+ * supprimée ici.
+ *
+ * Règles d'accès :
+ * - rôles autorisés sur la page : admin (101), secrétaire (304) et
+ *   représentant des vacataires (305) ;
+ * - l'administrateur (101) est en lecture seule : la modification des heures
+ *   et l'envoi des bilans lui sont refusés (403) ;
+ * - seuls les rôles 304 et 305 peuvent modifier les heures et envoyer les
+ *   bilans ; chaque modification remet la ligne en attente de validation.
  *
  * @author  joang
- * @version 1.0
+ * @version 2.0
  */
 class ActeursBilanHoraireController extends Controller
 {
@@ -29,6 +37,18 @@ class ActeursBilanHoraireController extends Controller
 
     /** Rôles autorisés : admin (superutilisateur), secrétaire, représentant des vacataires. */
     private const ACCESS_ROLES = ['101', '304', '305'];
+
+    /** Rôles autorisés à modifier les heures et à envoyer les bilans. */
+    private const WRITE_ROLES = ['304', '305'];
+
+    /** Correspondance mois (AAAA-MM) → index de colonne (0 = septembre). */
+    private const MOIS_INDEX = [
+        '09' => 0, '10' => 1, '11' => 2, '12' => 3, '01' => 4,
+        '02' => 5, '03' => 6, '04' => 7, '05' => 8, '06' => 9,
+    ];
+
+    /** Coefficients HETD par nature de cours (TYP_COU_ID). */
+    private const COEFFICIENTS = [1 => 1.5, 2 => 1.0, 3 => 2 / 3, 4 => 0.0, 5 => 0.0];
 
     private int $annee;
 
@@ -47,6 +67,90 @@ class ActeursBilanHoraireController extends Controller
     }
 
     /**
+     * Refuse la requête si l'utilisateur n'a aucun des rôles d'écriture.
+     *
+     * @return void
+     */
+    private function requireWriteRole(): void
+    {
+        $this->requireRole(self::WRITE_ROLES);
+    }
+
+    /**
+     * Regroupe les lignes brutes ENSEIGNER pour la réponse API.
+     *
+     * Les lignes de cours sont groupées par (matière, nature, semestre) et les
+     * lignes de stage par nature. Chaque groupe porte le HETD pondéré, le total
+     * des heures brutes, les heures des dix mois (septembre à juin) et, mois
+     * par mois, la disponibilité d'une ligne permettant la saisie.
+     *
+     * @param array<int, array<string, mixed>> $rows Lignes brutes issues du modèle.
+     * @return array<int, array<string, mixed>> Lignes prêtes pour VacataireResource.
+     */
+    private function rowsToLignes(array $rows): array
+    {
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $isStage = $row['MAT_ID'] === null;
+            $typeId = (int) $row['TYP_COU_ID'];
+
+            $key = $isStage ? "stage|{$typeId}" : 'cours|' . $row['MAT_ID'] . "|{$typeId}|" . (int) $row['SEM_NUMERO'];
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'ressource' => $isStage ? null : (string) $row['MAT_ID'],
+                    'ressourceNom' => $isStage ? (string) $row['TYP_COU_LIBELLE'] : (string) ($row['MAT_NOM'] ?? $row['MAT_ID']),
+                    'nature' => (string) $row['TYP_COU_LIBELLE'],
+                    'semestre' => $isStage ? null : (int) $row['SEM_NUMERO'],
+                    'estStage' => $isStage,
+                    'heures' => 0.0,
+                    'hetd' => 0.0,
+                    'paiements' => array_fill(0, 10, 0.0),
+                    'disponible' => array_fill(0, 10, false),
+                    '_triSem' => $isStage ? 99 : (int) $row['SEM_NUMERO'],
+                    '_triRes' => $isStage ? '' : (string) $row['MAT_ID'],
+                    '_triType' => $typeId,
+                ];
+            }
+
+            $mois = substr((string) $row['ANNEE'], 5, 2);
+            if (!isset(self::MOIS_INDEX[$mois])) continue;
+
+            $index = self::MOIS_INDEX[$mois];
+            $heures = (float) $row['NB_HEURE_EFFECTUE'];
+            $coef = self::COEFFICIENTS[$typeId] ?? 0.0;
+
+            $groups[$key]['paiements'][$index] += $heures;
+            $groups[$key]['disponible'][$index] = true;
+            $groups[$key]['heures'] += $heures;
+            $groups[$key]['hetd'] += $heures * $coef;
+        }
+
+        usort($groups, static function (array $a, array $b): int {
+            return ($a['_triSem'] <=> $b['_triSem']) ?: strcmp($a['_triRes'], $b['_triRes']) ?: ($a['_triType'] <=> $b['_triType']);
+        });
+
+        $lignes = [];
+
+        foreach ($groups as $group) {
+            $lignes[] = [
+                'ressource' => $group['ressource'],
+                'ressourceNom' => $group['ressourceNom'],
+                'nature' => $group['nature'],
+                'semestre' => $group['semestre'],
+                'estStage' => $group['estStage'],
+                'hetd' => round($group['hetd'], 2),
+                'total' => round($group['heures'], 2),
+                'paiements' => array_map(static fn(float $v): float => round($v, 2), $group['paiements']),
+                'disponible' => $group['disponible'],
+            ];
+        }
+
+        return $lignes;
+    }
+
+    /**
      * Renvoie la liste des enseignants vacataires.
      *
      * @return void
@@ -57,34 +161,6 @@ class ActeursBilanHoraireController extends Controller
 
         $rows = (new ActeursBilanHoraireModel())->getAllVac();
         (new VacataireResource(['vacataires' => $rows]))->send(200);
-    }
-
-    /**
-     * Formate les lignes ENSEIGNER d'un vacataire pour la réponse API.
-     *
-     * Chaque ligne reçoit le semestre, la ressource, la nature, le HETD, le
-     * total d'heures et le détail mensuel des dix mois de l'année universitaire.
-     *
-     * @param array<int, array<string, mixed>> $rows  Lignes brutes issues du modèle.
-     * @param string                           $id    Identifiant de la personne (PER_ID).
-     * @return array<int, array<string, mixed>> Lignes prêtes pour VacataireResource.
-     */
-    private function rowsToLignes($rows, $id): array
-    {
-        $lignes = [];
-
-        foreach($rows as $row) {
-            $lignes[] = [
-                'semestre' => $row['SEM_NUMERO'],
-                'ressource' => $row['MAT_ID'],
-                'nature' => $row['TYP_COU_LIBELLE'],
-                'hetd' => (float) $row['HETD'],
-                'total' => (float) $row['PONDEREES'],
-                'paiements' => (new ActeursBilanHoraireModel())->getMonthsHours($id, $row['MAT_ID'], $row['TYP_COU_LIBELLE'], $this->annee, $row['SEM_NUMERO'])
-            ];
-        }
-
-        return $lignes;
     }
 
     /**
@@ -148,11 +224,11 @@ class ActeursBilanHoraireController extends Controller
         $this->requireRole(self::ACCESS_ROLES);
 
         $id = $_GET['id'] ?? null;
-        if (!isset($id)) Resource::error("Identifiant manquant", 400);
+        if (!is_string($id) || trim($id) === '') Resource::error("Identifiant manquant", 400);
 
-        $rows = (new ActeursBilanHoraireModel())->getFromVac($id, $this->annee);
+        $rows = (new ActeursBilanHoraireModel())->getLignesVacataire(trim($id), $this->annee);
 
-        (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(200);
+        (new VacataireResource(['lignes' => $this->rowsToLignes($rows)]))->send(200);
     }
 
     /**
@@ -171,135 +247,73 @@ class ActeursBilanHoraireController extends Controller
 
         $lignesPerVac = [];
         foreach ($vacs as $vac) {
-            $per_id = is_array($vac) ? $vac['PER_ID'] : $vac->PER_ID;
-            $rows = $model->getFromVac($per_id, $this->annee);
-            $lignesPerVac[$per_id] = $this->rowsToLignes($rows, $per_id);
+            $perId = is_array($vac) ? $vac['PER_ID'] : $vac->PER_ID;
+            $rows = $model->getLignesVacataire((string) $perId, $this->annee);
+            $lignesPerVac[$perId] = $this->rowsToLignes($rows);
         }
 
         (new VacataireResource(['vacataires' => $vacs, 'lignes' => $lignesPerVac]))->send(200);
     }
 
     /**
-     * Renvoie la liste des matières utilisables comme ressources.
-     *
-     * @return void
-     */
-    public function getMaterials(): void
-    {
-        $this->requireRole(self::ACCESS_ROLES);
-
-        $rows = (new ActeursBilanHoraireModel())->getAllMatieres();
-
-        Resource::success(200, array_map(fn($row) => [
-            'id' => $row['MAT_ID'],
-            'nom' => $row['MAT_NOM'],
-        ], $rows));
-    }
-
-    /**
-     * Ajoute une ligne d'enseignement (ressource + nature) pour un vacataire.
-     *
-     * La ressource peut être désignée par son identifiant (MAT_ID) ou son nom
-     * (MAT_NOM). Refuse les doublons et renvoie les lignes à jour.
-     *
-     * @return void
-     */
-    public function addLine(): void
-    {
-        $this->requireRole(self::ACCESS_ROLES);
-
-        $inputs = $this->getInput();
-
-        if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource'])) Resource::error("Identifiant vacataire, ressource et/ou nature de cours manquant(s)", 400);
-
-        $id = trim((string) $inputs['id']);
-        $resource = trim((string) $inputs['resource']);
-        $nature = trim((string) $inputs['type']);
-        $sem_num = $this->getSemestre($inputs);
-
-        $type_id = TypeCours::getId($nature);
-        if ($type_id === null) Resource::error("Nature de cours inconnue : $nature", 400);
-
-        $model = new ActeursBilanHoraireModel();
-
-        /* La ressource peut être saisie par identifiant (MAT_ID) ou par nom (MAT_NOM). */
-        $matiere = $model->findMatiere($resource);
-        if ($matiere === null) Resource::error("Ressource introuvable : $resource", 400);
-
-        $mat_id = $matiere['MAT_ID'];
-
-        $exist = $model->exists($id, $mat_id, $type_id, $this->annee, $sem_num);
-        if ($exist) Resource::error("Cette ligne existe déjà", 400);
-
-        $model->addLine($id, $mat_id, $type_id, $this->annee, $sem_num);
-
-        $rows = $model->getFromVac($id, $this->annee);
-        (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(201);
-    }
-
-    /**
-     * Supprime une ligne d'enseignement d'un vacataire.
-     *
-     * La ligne est identifiée par la ressource, la nature et le semestre.
-     * Une erreur 400 est renvoyée si elle n'existe pas.
-     *
-     * @return void
-     */
-    public function deleteLine(): void
-    {
-        $this->requireRole(self::ACCESS_ROLES);
-
-        $inputs = $this->getInput();
-
-        if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource'])) Resource::error("Identifiant vacataire, ressource et/ou nature de cours manquant(s)", 400);
-
-        $id = htmlspecialchars($inputs['id']);
-        $mat_id = htmlspecialchars($inputs['resource']);
-        $nature = htmlspecialchars($inputs['type']);
-        $sem_num = $this->getSemestre($inputs);
-
-        $pdo = new ActeursBilanHoraireModel();
-        $exist = $pdo->exists($id, $mat_id, TypeCours::getId($nature), $this->annee, $sem_num);
-        if ($exist) $pdo->removeLine($id, $mat_id, TypeCours::getId($nature), $this->annee, $sem_num);
-        else Resource::error("Cette ligne n'existe pas", 400);
-
-        $rows = $pdo->getFromVac($id, $this->annee);
-        (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(200);
-    }
-
-    /**
      * Met à jour le nombre d'heures effectuées sur un mois donné.
      *
-     * La période est attendue au format AAAA-MM et doit appartenir à l'année
-     * universitaire en cours ; juillet et août sont refusés.
+     * Seules les lignes déjà enregistrées (par la page d'affectation ou une
+     * déclaration) peuvent être modifiées ; la ligne repasse en attente de
+     * validation et son motif de rejet est effacé. La période est attendue au
+     * format AAAA-MM et doit appartenir à l'année universitaire en cours.
      *
      * @return void
      */
     public function updateHours(): void
     {
-        $this->requireRole(self::ACCESS_ROLES);
+        $this->requireWriteRole();
 
         $inputs = $this->getInput();
-        if (empty($inputs['id']) || empty($inputs['type']) || empty($inputs['resource']) || empty($inputs['periode'])) Resource::error("Identifiant vacataire, resource, nature et période requis", 400);
-        if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $inputs['periode'], $m)) Resource::error("Période invalide, format attendu AAAA-MM", 400);
-    
+
+        $id = trim((string) ($inputs['id'] ?? ''));
+        $nature = trim((string) ($inputs['type'] ?? ''));
+        $periode = trim((string) ($inputs['periode'] ?? ''));
+        $resource = is_string($inputs['resource'] ?? null) ? trim($inputs['resource']) : '';
+
+        if ($id === '' || $nature === '' || $periode === '') Resource::error("Identifiant vacataire, nature et période requis", 400);
+        if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $periode, $m)) Resource::error("Période invalide, format attendu AAAA-MM", 400);
+
         $value = $inputs['value'] ?? null;
-        if (!is_numeric($value) || (float) $value < 0) Resource::error("Nombre d'heures invalide", 400);
-    
-        $id = htmlspecialchars($inputs['id']);
-        $mat_id = htmlspecialchars($inputs['resource']);
-        $nature = htmlspecialchars($inputs['type']);
-        $periode = htmlspecialchars($inputs['periode']);
+        if (!is_numeric($value) || (float) $value < 0 || (float) $value > 999.99) Resource::error("Nombre d'heures invalide", 400);
 
-        if (in_array((int) $m[2], [7, 8])) Resource::error("Mois incorrect", 400);
+        $mois = (int) $m[2];
+        $anneeMois = (int) $m[1];
+        if ($mois === 7 || $mois === 8) Resource::error("Mois incorrect", 400);
 
-        $sem_num = $this->getSemestre($inputs, (int) $m[2]);
+        $anneeAttendue = $mois >= 9 ? $anneeMois : $anneeMois - 1;
+        if ($anneeAttendue !== $this->annee) Resource::error("Le mois ne correspond pas à l'année universitaire en cours", 400);
+
+        $typeId = TypeCours::getId($nature);
+        if ($typeId === null) Resource::error("Nature de cours inconnue : $nature", 400);
+        $typeId = (int) $typeId;
+
+        $estStage = $resource === '';
+        if ($estStage && !in_array($typeId, [4, 5], true)) Resource::error("Ressource manquante", 400);
+        if (!$estStage && in_array($typeId, [4, 5], true)) Resource::error("Ressource inattendue pour un stage", 400);
+
+        $semNum = $estStage ? null : $this->getSemestre($inputs, $mois);
 
         $model = new ActeursBilanHoraireModel();
-        $model->updateHours($id, $mat_id, TypeCours::getId($nature), $periode, $this->annee, $sem_num, $value);
-        
-        $rows = $model->getFromVac($id, $this->annee);
-        (new VacataireResource(['lignes' => $this->rowsToLignes($rows, $id)]))->send(200);
+        $ok = $model->updateHours(
+            $id,
+            $estStage ? null : $resource,
+            $typeId,
+            $periode,
+            $this->annee,
+            $semNum,
+            round((float) $value, 2)
+        );
+
+        if (!$ok) Resource::error("Aucune ligne enregistrée pour ce mois", 404);
+
+        $rows = $model->getLignesVacataire($id, $this->annee);
+        (new VacataireResource(['lignes' => $this->rowsToLignes($rows)]))->send(200);
     }
 
     /**
@@ -314,13 +328,13 @@ class ActeursBilanHoraireController extends Controller
      */
     public function sendAll(): void
     {
-        $this->requireRole(self::ACCESS_ROLES);
+        $this->requireWriteRole();
 
         $inputs = $this->getInput();
 
-        $annee = trim((string) (htmlspecialchars($inputs['annee'] ?? '')));
+        $annee = trim((string) ($inputs['annee'] ?? ''));
         if (!preg_match('/^(\d{4})-(\d{4})$/', $annee, $m) || (int) $m[2] !== (int) $m[1] + 1) Resource::error("Année universitaire invalide, format attendu AAAA-AAAA", 400);
-        
+
         $now = new DateTimeImmutable();
         $ref = (int) $now->format('j') >= 16 ? $now : $now->modify('first day of previous month');
 
@@ -328,8 +342,7 @@ class ActeursBilanHoraireController extends Controller
         $anneeMois = (int) $ref->format('Y');
         if ($mois === 7 || $mois === 8) Resource::error("Aucun bilan horaire pour juillet et août", 400);
 
-        $moisFr = [1=>'Janvier',2=>'Février',3=>'Mars',4=>'Avril',5=>'Mai',6=>'Juin',
-                    7=>'Juillet',8=>'Août',9=>'Septembre',10=>'Octobre',11=>'Novembre',12=>'Décembre'];
+        $moisFr = [1=>'Janvier',2=>'Février',3=>'Mars',4=>'Avril',5=>'Mai',6=>'Juin', 7=>'Juillet',8=>'Août',9=>'Septembre',10=>'Octobre',11=>'Novembre',12=>'Décembre'];
         $libelle = $moisFr[$mois] . ' ' . $anneeMois;
         $slug = sprintf('%04d-%02d', $anneeMois, $mois);
         $anneeUniv = $mois >= 9 ? $anneeMois : $anneeMois - 1;

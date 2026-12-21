@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
@@ -12,55 +12,49 @@
 </head>
 <body>
     <div class="title">
-        <button class="btn-icon btn-primary btn-sm">
+        <button class="btn-icon btn-primary btn-sm" title="Retour">
             <i class="bi bi-arrow-left"></i>
         </button>
 
         <h1 class="h1">Bilan des heures des enseignants vacataires</h1>
-
-        <div class="title-actions">
-            <button class="btn btn-primary btn-sm download-btn" title="Télécharger le tableur">
-                <p class="icon">⬇️</p>
-                <p>Télécharger le tableur</p>
-            </button>
-
-            <button class="btn btn-primary btn-sm send-btn" title="Envoyer les bilans par mail">
-                <p class="icon">✉️</p>
-                <p>Envoyer les bilans</p>
-            </button>
-        </div>
     </div>
 
-    <div id="Bilan-container">
-        <div>
-            <div class="top-of-container">
-                <div class="select_pers">
-                    <p>Sélectionnez un vacataire</p>
-                    <p class="picker-icon">></p>
-                </div>
-
-                <div class="selecter"></div>
-
-                <div class="format">
-                    <p>Format</p>
-                    <div class="choice-format">
-                        <p>Annuel</p>
-                        <p>Mensuel</p>
-                    </div>
-                </div>
-
-                <p class="temporal-text"></p>
+    <div id="main-container">
+        <div class="toolbar">
+            <div class="mode-toggle" role="tablist" aria-label="Période d'affichage">
+                <button type="button" class="mode-btn active" data-mode="annuel" role="tab" aria-selected="true">Annuel</button>
+                <button type="button" class="mode-btn" data-mode="mensuel" role="tab" aria-selected="false">Mensuel</button>
             </div>
 
-            <div class="array-scroll">
-                <div class="array"></div>
+            <span class="toolbar-period" id="period-label"></span>
+
+            <div class="toolbar-group">
+                <span class="toolbar-label">Vacataire</span>
+                <div class="select_pers toolbar-select" id="vac-select" role="button" tabindex="0">
+                    <p class="select-label">Sélectionnez un vacataire</p>
+                    <p class="picker-icon">&gt;</p>
+                </div>
+            </div>
+
+            <div class="toolbar-actions">
+                <button type="button" class="btn btn-secondary btn-sm download-btn" title="Télécharger le tableur">
+                    <i class="bi bi-download"></i>
+                    <span>Télécharger le tableur</span>
+                </button>
+                <button type="button" class="btn btn-primary btn-sm send-btn" title="Envoyer les bilans par mail">
+                    <i class="bi bi-envelope"></i>
+                    <span>Envoyer les bilans</span>
+                </button>
             </div>
         </div>
 
-        
-        
-        <div class="echeancier">
-            <div class="chrono-line"></div>
+        <p class="lecture-seule" hidden>Accès en lecture seule : la saisie des heures et l'envoi des bilans sont réservés aux secrétaires de département et au représentant des vacataires.</p>
+        <p class="feedback" hidden></p>
+
+        <div class="echeancier" id="echeancier" role="tablist" aria-label="Mois du bilan" hidden></div>
+
+        <div class="array-scroll">
+            <div class="array"></div>
         </div>
     </div>
 

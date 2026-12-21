@@ -31,11 +31,8 @@ return [
         // Bilan horaire
         ['GET', 'acteurs/bilanhoraire/getall', 'modules\acteurs\controllers\ActeursBilanHoraireController@getAllPers'],
         ['GET', 'acteurs/bilanhoraire/getfromvac', 'modules\acteurs\controllers\ActeursBilanHoraireController@getFromVac'],
-        ['GET', 'acteurs/bilanhoraire/materials', 'modules\acteurs\controllers\ActeursBilanHoraireController@getMaterials'],
         ['GET', 'acteurs/bilanhoraire/exportall', 'modules\acteurs\controllers\ActeursBilanHoraireController@exportAll'],
-        ['POST', 'acteurs/bilanhoraire/addline', 'modules\acteurs\controllers\ActeursBilanHoraireController@addLine'],
         ['POST', 'acteurs/bilanhoraire/updatehours', 'modules\acteurs\controllers\ActeursBilanHoraireController@updateHours'],
-        ['POST', 'acteurs/bilanhoraire/deleteline', 'modules\acteurs\controllers\ActeursBilanHoraireController@deleteLine'],
         ['POST', 'acteurs/bilanhoraire/sendall', 'modules\acteurs\controllers\ActeursBilanHoraireController@sendAll'],
 
         // Dossiers et paiements vacataires

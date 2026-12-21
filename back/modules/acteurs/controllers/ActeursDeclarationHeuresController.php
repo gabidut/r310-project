@@ -108,10 +108,7 @@ class ActeursDeclarationHeuresController extends Controller
 
             if (!$lectureTout && $rowPerId !== $actor) continue;
 
-            $rolesCible = array_values(array_filter(
-                explode(',', (string) ($row['ROLES'] ?? '')),
-                static fn(string $r): bool => $r !== ''
-            ));
+            $rolesCible = array_values(array_filter(explode(',', (string) ($row['ROLES'] ?? '')), static fn(string $r): bool => $r !== ''));
 
             $resultat[] = [
                 'id' => $rowPerId,
@@ -551,12 +548,20 @@ class ActeursDeclarationHeuresController extends Controller
 
         if (!$estProprietaireRejetee && !$estValidateurPropreEnAttente) Resource::error("Vous n'êtes pas autorisé à supprimer cette déclaration", 403);
 
-        $ids = array_map(static fn(array $r): int => (int) $r['ENS_ID'], $rows);
+        // Les lignes issues de l'affectation (heures prévues non NULL) ne sont
+        // jamais supprimées ici : seule leur déclaration est réinitialisée.
+        $idsDeclaration = [];
+        $idsAffectation = [];
+        foreach ($rows as $r) {
+            if ($r['ENS_NB_HEURE_PREVU'] === null) $idsDeclaration[] = (int) $r['ENS_ID'];
+            else $idsAffectation[] = (int) $r['ENS_ID'];
+        }
 
         try {
             Database::getInstance()->transaction(
-                static function () use ($model, $ids): void {
-                    $model->deleteLignes($ids);
+                static function () use ($model, $idsDeclaration, $idsAffectation): void {
+                    $model->deleteLignes($idsDeclaration);
+                    $model->resetDeclaration($idsAffectation);
                 }
             );
         } catch (Throwable $e) {
@@ -607,7 +612,12 @@ class ActeursDeclarationHeuresController extends Controller
                         null
                     );
                 }
-            } elseif ($existante !== null) $model->deleteLignes([(int) $existante['ENS_ID']]);
+            } elseif ($existante !== null) {
+                // Une ligne d'affectation (heures prévues non NULL) est conservée :
+                // ses heures effectuées repassent à zéro au lieu d'être supprimée.
+                if ($existante['ENS_NB_HEURE_PREVU'] !== null) $model->updateHeures((int) $existante['ENS_ID'], 0.0);
+                else $model->deleteLignes([(int) $existante['ENS_ID']]);
+            }
         }
     }
 
@@ -630,10 +640,7 @@ class ActeursDeclarationHeuresController extends Controller
             $groupes[$cle][] = $row;
         }
 
-        $cartes = array_map(
-            fn(array $groupe): array => $this->formaterCarte($groupe),
-            array_values($groupes)
-        );
+        $cartes = array_map( fn(array $groupe): array => $this->formaterCarte($groupe), array_values($groupes));
 
         usort($cartes, static function (array $a, array $b): int {
             $cmp = strcmp((string) $b['periode'], (string) $a['periode']);
@@ -774,10 +781,7 @@ class ActeursDeclarationHeuresController extends Controller
     {
         $roles = $user->getRoles();
 
-        return array_map(
-            static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''),
-            is_array($roles) ? $roles : []
-        );
+        return array_map(static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''), is_array($roles) ? $roles : []);
     }
 
     /**
@@ -800,6 +804,7 @@ class ActeursDeclarationHeuresController extends Controller
      */
     private function estValidateur(array $roles): bool
     {
+
         return $this->possedeRole($roles, self::VALIDATOR_ROLES);
     }
 

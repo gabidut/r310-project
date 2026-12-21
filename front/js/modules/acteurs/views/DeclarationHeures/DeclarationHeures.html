@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport"
@@ -12,7 +12,7 @@
     </head>
     <body>
         <div class="title">
-            <button class="btn-icon btn-primary btn-sm">
+            <button class="btn-icon btn-primary btn-sm" title="Retour">
                 <i class="bi bi-arrow-left"></i>
             </button>
 
@@ -20,23 +20,41 @@
         </div>
 
         <div id="main-container">
-            <div class="top-of-container">
-                <button class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus-lg"></i>
-                    <p>Nouvelle déclaration</p>
-                </button>
-
-                <p>Pour toutes modifications post-envoie, merci de contacter le responsable des heures ou le responsables des enseignants vacataires</p>
-
-                <div class="select_pers">
-                    <p>Sélectionnez un vacataire</p>
-                    <p class="picker-icon">></p>
+            <div class="toolbar">
+                <div class="mode-toggle" role="tablist" aria-label="Nature des déclarations">
+                    <button type="button" class="mode-btn active" data-mode="toutes" role="tab" aria-selected="true">Toutes</button>
+                    <button type="button" class="mode-btn" data-mode="cours" role="tab" aria-selected="false">Cours</button>
+                    <button type="button" class="mode-btn" data-mode="stage" role="tab" aria-selected="false">Stages</button>
                 </div>
-                
-                <div class="selecter"></div>
+
+                <div class="toolbar-group" id="ens-group" hidden>
+                    <span class="toolbar-label">Enseignant</span>
+                    <div class="select_pers toolbar-select" id="ens-select" role="button" tabindex="0">
+                        <p class="select-label">Sélectionnez un enseignant</p>
+                        <p class="picker-icon">></p>
+                    </div>
+                </div>
+
+                <p class="toolbar-hint" id="tip" hidden>Pour toute modification après envoi, contactez le responsable des heures ou le responsable des enseignants vacataires.</p>
+
+                <div class="toolbar-actions">
+                    <button type="button" class="btn btn-secondary btn-sm btn-export" id="btn-export" hidden title="Export tableur à venir">
+                        <i class="bi bi-file-earmark-spreadsheet"></i>
+                        Exporter
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-nouvelle" hidden>
+                        <i class="bi bi-plus-lg"></i>
+                        Nouvelle déclaration
+                    </button>
+                </div>
             </div>
-            
-            <div class="declas"></div>
+
+            <p class="lecture-seule" hidden>Accès administrateur en lecture seule : consultation des déclarations uniquement.</p>
+            <p class="feedback" hidden></p>
+
+            <div class="array-scroll">
+                <div class="array"></div>
+            </div>
         </div>
 
         <script type="module" src="./script.js"></script>

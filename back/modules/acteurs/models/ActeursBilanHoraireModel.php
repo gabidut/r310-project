@@ -7,12 +7,14 @@ use core\Model;
 /**
  * Modèle du bilan horaire des enseignants vacataires.
  *
- * Fournit les requêtes de lecture (vacataires, matières, heures mensuelles) et
- * d'écriture (ajout, suppression et mise à jour de lignes dans ENSEIGNER) pour
- * une année universitaire et un semestre donnés.
+ * Fournit les requêtes de lecture (vacataires, lignes d'enseignement cours et
+ * stages) et la mise à jour des heures effectuées dans ENSEIGNER. La création
+ * et la suppression des lignes relèvent de la page « Affectation des
+ * enseignants aux ressources » : le bilan horaire ne fait que consulter et
+ * modifier les heures effectuées des lignes existantes.
  *
  * @author  joang
- * @version 1.0
+ * @version 2.0
  */
 class ActeursBilanHoraireModel extends Model
 {
@@ -29,176 +31,82 @@ class ActeursBilanHoraireModel extends Model
     }
 
     /**
-     * Renvoie toutes les matières (identifiant et nom).
+     * Renvoie les lignes brutes d'enseignement d'un vacataire pour une année.
      *
-     * @return array<int, array<string, mixed>> Lignes MAT_ID, MAT_NOM.
-     */
-    public function getAllMatieres(): array
-    {
-        return $this->db->query('SELECT MAT_ID, MAT_NOM FROM TD_MATIERE ORDER BY MAT_ID')->fetchAll();
-    }
-
-    /**
-     * Retrouve une matière par son identifiant ou par son nom.
-     *
-     * @param string $code Identifiant (MAT_ID) ou nom (MAT_NOM) recherché.
-     * @return array<string, mixed>|null Ligne trouvée, ou null.
-     */
-    public function findMatiere(string $code): ?array
-    {
-        $stmt = $this->db->prepare("SELECT MAT_ID, MAT_NOM FROM TD_MATIERE WHERE MAT_ID = ? OR MAT_NOM = ? LIMIT 1");
-        $stmt->execute([$code, $code]);
-        $row = $stmt->fetch();
-
-        return $row ?: null;
-    }
-
-    /**
-     * Renvoie les lignes d'enseignement d'un vacataire pour une année.
-     *
-     * Regroupe par matière, nature et semestre et calcule le total d'heures
-     * pondérées et le HETD.
+     * Les lignes de cours sont rattachées à un semestre de l'année demandée
+     * (`SEM_ID = SEM_<année>_S<n>`) ; les lignes de stage (types 4 et 5) n'ont
+     * ni matière ni semestre et sont ancrées sur septembre (`ANNEE = <année>-09`).
+     * Chaque ligne porte son mois dans `ANNEE` (AAAA-MM) et ses heures
+     * effectuées dans `NB_HEURE_EFFECTUE`.
      *
      * @param string $id    Identifiant de la personne (PER_ID).
      * @param int    $annee Année de début de l'année universitaire.
      * @return array<int, array<string, mixed>>
      */
-    public function getFromVac($id, $annee): array
+    public function getLignesVacataire(string $id, int $annee): array
     {
         $stmt = $this->db->prepare("SELECT
-                                        MAT_ID,
-                                        TYP_COU_LIBELLE,
-                                        SEM_NUMERO,
-                                        COALESCE(SUM(NB_HEURE_EFFECTUE), 0) AS PONDEREES,
-                                        COALESCE(ROUND(SUM(NB_HEURE_EFFECTUE * CASE TYP_COU_LIBELLE
-                                            WHEN 'CM' THEN 1.5
-                                            WHEN 'TD' THEN 1
-                                            WHEN 'TP' THEN 2 / 3
-                                            ELSE 0 END), 2), 0) AS HETD
-                                    FROM ENSEIGNER
-                                    JOIN TD_TYPE_COURS USING(TYP_COU_ID)
-                                    JOIN TD_SEMESTRE USING(SEM_ID)
-                                    WHERE PER_ID = ? AND SEM_ID LIKE CONCAT('SEM_', ?, '_%')
-                                    GROUP BY MAT_ID, TYP_COU_LIBELLE, SEM_NUMERO
-                                    ORDER BY SEM_NUMERO, MAT_ID");
-        $stmt->execute([$id, $annee]);
-        
+                                        e.ENS_ID,
+                                        e.MAT_ID,
+                                        m.MAT_NOM,
+                                        e.TYP_COU_ID,
+                                        tc.TYP_COU_LIBELLE,
+                                        e.SEM_ID,
+                                        s.SEM_NUMERO,
+                                        e.ANNEE,
+                                        e.NB_HEURE_EFFECTUE
+                                    FROM ENSEIGNER e
+                                    JOIN TD_TYPE_COURS tc USING (TYP_COU_ID)
+                                    LEFT JOIN TD_MATIERE m ON m.MAT_ID = e.MAT_ID
+                                    LEFT JOIN TD_SEMESTRE s ON s.SEM_ID = e.SEM_ID
+                                    WHERE e.PER_ID = ?
+                                      AND (
+                                          (e.MAT_ID IS NOT NULL AND e.SEM_ID LIKE ?)
+                                          OR (e.MAT_ID IS NULL AND e.SEM_ID IS NULL AND e.ANNEE = ? AND e.TYP_COU_ID IN (4, 5))
+                                      )
+                                    ORDER BY e.MAT_ID, e.TYP_COU_ID, s.SEM_NUMERO, e.ANNEE");
+        $stmt->execute([$id, "SEM_{$annee}_%", "{$annee}-09"]);
+
         return $stmt->fetchAll();
     }
 
     /**
-     * Renvoie les heures mensuelles d'une ligne (septembre à juin).
+     * Met à jour les heures effectuées d'une ligne existante pour un mois.
      *
-     * @param string $id     Identifiant de la personne.
-     * @param string $mat_id Identifiant de la matière.
-     * @param string $nature Libellé de la nature de cours (CM, TD, TP).
-     * @param int    $annee  Année de début de l'année universitaire.
-     * @param int    $sem_num Numéro du semestre.
-     * @return float[] Dix valeurs, de septembre à juin.
+     * La ligne repasse en attente de validation et son éventuel motif de rejet
+     * est effacé. Aucune ligne n'est créée : si la combinaison n'existe pas
+     * pour ce mois, la méthode renvoie false.
+     *
+     * @param string      $id      Identifiant de la personne.
+     * @param string|null $matId   Identifiant de la matière (null pour un stage).
+     * @param int         $typeId  Identifiant de la nature (TYP_COU_ID).
+     * @param string      $periode Mois concerné, au format AAAA-MM.
+     * @param int         $annee   Année de début de l'année universitaire.
+     * @param int|null    $semNum  Numéro du semestre (null pour un stage).
+     * @param mixed       $value   Nouveau nombre d'heures.
+     * @return bool Vrai si une ligne existante a été mise à jour.
      */
-    public function getMonthsHours($id, $mat_id, $nature, $annee, $sem_num): array
+    public function updateHours(string $id, ?string $matId, int $typeId, string $periode, int $annee, ?int $semNum, $value): bool
     {
-        $stmt = $this->db->prepare("SELECT
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='09' THEN NB_HEURE_EFFECTUE END),0) AS SEPTEMBRE,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='10' THEN NB_HEURE_EFFECTUE END),0) AS OCTOBRE,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='11' THEN NB_HEURE_EFFECTUE END),0) AS NOVEMBRE,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='12' THEN NB_HEURE_EFFECTUE END),0) AS DECEMBRE,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='01' THEN NB_HEURE_EFFECTUE END),0) AS JANVIER,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='02' THEN NB_HEURE_EFFECTUE END),0) AS FEVRIER,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='03' THEN NB_HEURE_EFFECTUE END),0) AS MARS,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='04' THEN NB_HEURE_EFFECTUE END),0) AS AVRIL,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='05' THEN NB_HEURE_EFFECTUE END),0) AS MAI,
-                                        COALESCE(SUM(CASE WHEN SUBSTRING(ANNEE,6,2)='06' THEN NB_HEURE_EFFECTUE END),0) AS JUIN
-                                    FROM ENSEIGNER
-                                    JOIN TD_TYPE_COURS USING(TYP_COU_ID)
-                                    WHERE PER_ID = ? AND MAT_ID = ? AND TYP_COU_LIBELLE = ? AND SEM_ID = CONCAT('SEM_', ?, '_S', ?)");
-        $stmt->execute([$id, $mat_id, $nature, $annee, $sem_num]);
-        $row = $stmt->fetch();
-
-        return array_map('floatval', array_values($row));
-    }
-
-    /**
-     * Indique si une ligne d'enseignement existe déjà.
-     *
-     * @param string $id      Identifiant de la personne.
-     * @param string $mat_id  Identifiant de la matière.
-     * @param int    $nature  Identifiant de la nature de cours (TYP_COU_ID).
-     * @param int    $annee   Année de début de l'année universitaire.
-     * @param int    $sem_num Numéro du semestre.
-     * @return int Nombre de lignes correspondantes.
-     */
-    public function exists($id, $mat_id, $nature, $annee, $sem_num): int
-    {
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM ENSEIGNER WHERE PER_ID = ? AND MAT_ID = ? AND TYP_COU_ID = ? AND SEM_ID LIKE CONCAT('SEM_', ?, '_S', ?)");
-        $stmt->execute([$id, $mat_id, $nature, $annee, $sem_num]);
-        
-        return (int) $stmt->fetchColumn();    
-    }
-
-    /**
-     * Ajoute une ligne d'enseignement pour un semestre.
-     *
-     * Crée une ligne ENSEIGNER par mois du semestre (heures prévues et
-     * effectuées à zéro).
-     *
-     * @param string $id      Identifiant de la personne.
-     * @param string $mat_id  Identifiant de la matière.
-     * @param int    $nature  Identifiant de la nature de cours (TYP_COU_ID).
-     * @param int    $annee   Année de début de l'année universitaire.
-     * @param int    $sem_num Numéro du semestre.
-     * @return void
-     */
-    public function addLine($id, $mat_id, $nature, $annee, $sem_num): void
-    {
-        $mois = $sem_num % 2 === 1 ? [['09', $annee], ['10', $annee], ['11', $annee], ['12', $annee], ['01', $annee + 1]] : [['02', $annee + 1], ['03', $annee + 1], ['04', $annee + 1], ['05', $annee + 1], ['06', $annee + 1]];
-
-        $placeholders = [];
-        $params = [];
-
-        foreach ($mois as [$mm, $anneeCalendaire]) {
-            $placeholders[] = '(?, ?, 0, 0, ?, ?, ?)';
-            $params = array_merge($params, [$mat_id, $id, $nature, "{$anneeCalendaire}-{$mm}", "SEM_{$annee}_S{$sem_num}"]);
+        if ($matId === null) {
+            $where = 'PER_ID = ? AND MAT_ID IS NULL AND TYP_COU_ID = ? AND ANNEE = ? AND SEM_ID IS NULL';
+            $params = [$id, $typeId, $periode];
+        } else {
+            $semId = "SEM_{$annee}_S{$semNum}";
+            $where = 'PER_ID = ? AND MAT_ID = ? AND TYP_COU_ID = ? AND ANNEE = ? AND SEM_ID = ?';
+            $params = [$id, $matId, $typeId, $periode, $semId];
         }
 
-        $sql = 'INSERT INTO ENSEIGNER (MAT_ID, PER_ID, ENS_NB_HEURE_PREVU, NB_HEURE_EFFECTUE, TYP_COU_ID, ANNEE, SEM_ID) VALUES ' . implode(', ', $placeholders);
+        $check = $this->db->prepare("SELECT COUNT(*) FROM ENSEIGNER WHERE $where");
+        $check->execute($params);
+        if ((int) $check->fetchColumn() === 0) return false;
 
-        $this->db->prepare($sql)->execute($params);
-    }
+        $stmt = $this->db->prepare("UPDATE ENSEIGNER
+                                    SET NB_HEURE_EFFECTUE = ?, ENS_STATUT = 'en_attente', ENS_MOTIF_REJET = NULL
+                                    WHERE $where");
+        $stmt->execute(array_merge([$value], $params));
 
-    /**
-     * Supprime les lignes d'enseignement d'un vacataire pour une matière,
-     * une nature et un semestre.
-     *
-     * @param string $id      Identifiant de la personne.
-     * @param string $mat_id  Identifiant de la matière.
-     * @param int    $nature  Identifiant de la nature de cours (TYP_COU_ID).
-     * @param int    $annee   Année de début de l'année universitaire.
-     * @param int    $sem_num Numéro du semestre.
-     * @return void
-     */
-    public function removeLine($id, $mat_id, $nature, $annee, $sem_num): void
-    {
-        $stmt = $this->db->prepare("DELETE FROM ENSEIGNER WHERE PER_ID = ? AND MAT_ID = ? AND TYP_COU_ID = ? AND SEM_ID LIKE CONCAT('SEM_', ?, '_S', ?)");
-        $stmt->execute([$id, $mat_id, $nature, $annee, $sem_num]);
-    }
-
-    /**
-     * Met à jour le nombre d'heures effectuées d'une ligne pour un mois.
-     *
-     * @param string $id      Identifiant de la personne.
-     * @param string $mat_id  Identifiant de la matière.
-     * @param int    $nature  Identifiant de la nature de cours (TYP_COU_ID).
-     * @param string $periode Mois concerné, au format AAAA-MM.
-     * @param int    $annee   Année de début de l'année universitaire.
-     * @param int    $sem_num Numéro du semestre.
-     * @param mixed  $value   Nouveau nombre d'heures.
-     * @return void
-     */
-    public function updateHours($id, $mat_id, $nature, $periode, $annee, $sem_num, $value): void
-    {
-        $stmt = $this->db->prepare("UPDATE ENSEIGNER SET NB_HEURE_EFFECTUE = ? WHERE PER_ID = ? AND MAT_ID = ? AND TYP_COU_ID = ? AND ANNEE = ? AND SEM_ID LIKE CONCAT('SEM_', ?, '_S', ?)");
-        $stmt->execute([$value, $id, $mat_id, $nature, $periode, $annee, $sem_num]);
+        return true;
     }
 
     /**

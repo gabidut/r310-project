@@ -90,18 +90,18 @@ class ActeursDeclarationHeuresModel extends Model
      */
     public function getEnseignants(): array
     {
-        return $this->db->query("SELECT PER_ID,
-                                        PER_NOM,
-                                        PER_PRENOM,
-                                        PER_MAIL,
-                                        GROUP_CONCAT(DISTINCT ROL_ID ORDER BY ROL_ID SEPARATOR ',') AS ROLES,
-                                        CASE WHEN PER_ID IS NULL THEN 0 ELSE 1 END AS EST_VACATAIRE
-                                    FROM TD_PERSONNE
+        return $this->db->query("SELECT p.PER_ID,
+                                        p.PER_NOM,
+                                        p.PER_PRENOM,
+                                        p.PER_MAIL,
+                                        GROUP_CONCAT(DISTINCT a.ROL_ID ORDER BY a.ROL_ID SEPARATOR ',') AS ROLES,
+                                        CASE WHEN v.PER_ID IS NOT NULL THEN 1 ELSE 0 END AS EST_VACATAIRE
+                                    FROM TD_PERSONNE p
                                     JOIN TD_ENSEIGNANT USING(PER_ID)
-                                    LEFT JOIN TD_ATTRIBUE USING(PER_ID)
-                                    LEFT JOIN TD_VACATAIRE USING(PER_ID)
-                                    GROUP BY PER_ID, PER_NOM, PER_PRENOM, PER_MAIL, PER_ID
-                                    ORDER BY PER_NOM, PER_PRENOM, PER_ID")->fetchAll();
+                                    LEFT JOIN TD_ATTRIBUE a USING(PER_ID)
+                                    LEFT JOIN TD_VACATAIRE v USING(PER_ID)
+                                    GROUP BY p.PER_ID, p.PER_NOM, p.PER_PRENOM, p.PER_MAIL, v.PER_ID
+                                    ORDER BY p.PER_NOM, p.PER_PRENOM, p.PER_ID")->fetchAll();
     }
 
     /**
@@ -116,7 +116,7 @@ class ActeursDeclarationHeuresModel extends Model
      */
     public function getMatieresAssignee(string $perId): array
     {
-        $stmt = $this->db->prepare('SELECT DISTINCT MAT_ID, MAT_NOM FROM ENSEIGNER JOIN TD_MATIERE USING(MAT_ID) WHERE PER_ID = ? AND MAT_ID IS NOT NULL AND ENS_NB_HEURE_PREVU IS NOT NULL ORDER BY MAT_ID');
+        $stmt = $this->db->prepare('SELECT DISTINCT e.MAT_ID, m.MAT_NOM FROM ENSEIGNER e JOIN TD_MATIERE m USING(MAT_ID) WHERE e.PER_ID = ? AND e.MAT_ID IS NOT NULL AND e.ENS_NB_HEURE_PREVU IS NOT NULL ORDER BY e.MAT_ID');
         $stmt->execute([$perId]);
 
         return $stmt->fetchAll();
@@ -146,23 +146,23 @@ class ActeursDeclarationHeuresModel extends Model
      */
     public function getLignesEnseigner(string $perId): array
     {
-        $stmt = $this->db->prepare('SELECT ENS_ID,
-                                            MAT_ID,
-                                            PER_ID,
-                                            ENS_NB_HEURE_PREVU,
-                                            NB_HEURE_EFFECTUE,
-                                            TYP_COU_ID,
-                                            ANNEE,
-                                            SEM_ID,
-                                            ENS_STATUT,
-                                            ENS_MOTIF_REJET,
-                                            TYP_COU_LIBELLE,
-                                            MAT_NOM
-                                    FROM ENSEIGNER
-                                    JOIN TD_TYPE_COURS USING(TYP_COU_ID)
-                                    LEFT JOIN TD_MATIERE USING(MAT_ID)
-                                    WHERE PER_ID = ?
-                                    ORDER BY ANNEE DESC, TYP_COU_ID, ENS_ID');
+        $stmt = $this->db->prepare('SELECT e.ENS_ID,
+                                            e.MAT_ID,
+                                            e.PER_ID,
+                                            e.ENS_NB_HEURE_PREVU,
+                                            e.NB_HEURE_EFFECTUE,
+                                            e.TYP_COU_ID,
+                                            e.ANNEE,
+                                            e.SEM_ID,
+                                            e.ENS_STATUT,
+                                            e.ENS_MOTIF_REJET,
+                                            tc.TYP_COU_LIBELLE,
+                                            m.MAT_NOM
+                                    FROM ENSEIGNER e
+                                    JOIN TD_TYPE_COURS tc USING(TYP_COU_ID)
+                                    LEFT JOIN TD_MATIERE m USING(MAT_ID)
+                                    WHERE e.PER_ID = ?
+                                    ORDER BY e.ANNEE DESC, e.TYP_COU_ID, e.ENS_ID');
         $stmt->execute([$perId]);
 
         return $stmt->fetchAll();
@@ -240,6 +240,22 @@ class ActeursDeclarationHeuresModel extends Model
         $placeholders = implode(',', array_fill(0, count($ensIds), '?'));
         $stmt = $this->db->prepare("UPDATE ENSEIGNER SET ENS_STATUT = ?, ENS_MOTIF_REJET = ? WHERE ENS_ID IN ($placeholders)");
         $stmt->execute(array_merge([$statut, $motif], array_values($ensIds)));
+    }
+
+    /**
+     * Réinitialise la déclaration portée par une liste de lignes ENSEIGNER
+     * d'affectation : heures effectuées à zéro, statut validé et motif effacé.
+     *
+     * @param int[] $ensIds Identifiants techniques des lignes.
+     * @return void
+     */
+    public function resetDeclaration(array $ensIds): void
+    {
+        if ($ensIds === []) return;
+
+        $placeholders = implode(',', array_fill(0, count($ensIds), '?'));
+        $stmt = $this->db->prepare("UPDATE ENSEIGNER SET NB_HEURE_EFFECTUE = 0, ENS_STATUT = 'validee', ENS_MOTIF_REJET = NULL WHERE ENS_ID IN ($placeholders)");
+        $stmt->execute(array_values($ensIds));
     }
 
     /**
