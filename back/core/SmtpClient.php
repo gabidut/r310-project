@@ -741,11 +741,20 @@ class SmtpClient
                 ? '=?UTF-8?B?' . base64_encode($cleanAttachmentName) . '?='
                 : addcslashes($cleanAttachmentName, '"\\');
 
-            $parts[] = $attachment['content']
-                    |> base64_encode(...)
-                    |> (fn($x) => chunk_split($x, 76, "\r\n"))
-                    |> (fn($x) => rtrim($x, "\r\n"))
-                    |> (fn($x) => sprintf("Content-Type: %s; name=\"%s\"\r\n" . "Content-Disposition: attachment; filename=\"%s\"\r\n" . "Content-Transfer-Encoding: base64\r\n\r\n" . "%s", $attachment['mime'], $nameParam, $nameParam, $x));
+            $encoded = base64_encode($attachment['content']);
+            $encoded = chunk_split($encoded, 76, "\r\n");
+            $encoded = rtrim($encoded, "\r\n");
+
+            $parts[] = sprintf(
+                "Content-Type: %s; name=\"%s\"\r\n"
+                . "Content-Disposition: attachment; filename=\"%s\"\r\n"
+                . "Content-Transfer-Encoding: base64\r\n\r\n"
+                . "%s",
+                $attachment['mime'],
+                $nameParam,
+                $nameParam,
+                $encoded
+            );
         }
 
         $mixedBody = "--{$mixedBoundary}\r\n"
