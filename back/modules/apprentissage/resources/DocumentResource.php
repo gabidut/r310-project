@@ -17,6 +17,7 @@ class DocumentResource extends Resource
             'visible' => $r['DOC_VISIBLE'] === '' ? [] : explode(',', $r['DOC_VISIBLE']),
             'nomFichier' => $r['DOC_NOM_FICHIER'],
             'date' => $r['DOC_DATE'],
+            'apprentiId' => $r['PER_ID'],
             'concerne' => $r['PER_ID'] === null ? null : "{$r['PER_PRENOM']} {$r['PER_NOM']}",
         ];
 

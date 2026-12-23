@@ -37,6 +37,7 @@
 
             <form class="app-carte" id="depot" hidden>
                 <h2>Déposer un document</h2>
+                <p class="app-discret" id="aide-depot">Téléchargez le document, remplissez-le, puis renvoyez-le ici. Le secrétariat le reçoit.</p>
                 <div class="app-champs">
                     <div class="form-group">
                         <label class="form-label" for="titre">Nom du document</label>
@@ -58,7 +59,7 @@
                 <strong>Visible par</strong>
                 <div class="app-ligne">
                     <label class="app-case"><input type="checkbox" name="visible" value="etudiant" checked> Étudiants / apprentis</label>
-                    <label class="app-case"><input type="checkbox" name="visible" value="entreprise" checked> Entreprises</label>
+                    <label class="app-case" id="visible-entreprise"><input type="checkbox" name="visible" value="entreprise" checked> Entreprises</label>
                     <label class="app-case"><input type="checkbox" name="visible" value="enseignant" checked> Enseignants</label>
                 </div>
                 <button type="submit" class="btn btn-primary">Publier</button>

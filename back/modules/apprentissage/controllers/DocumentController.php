@@ -8,7 +8,7 @@ use modules\apprentissage\resources\DocumentResource;
 use modules\apprentissage\resources\ListeResource;
 
 /**
- * Documents du service (déposés par le secrétariat), CV et lettres (déposés par l'étudiant).
+ * Documents du service (déposés par le secrétariat ou l'entreprise), CV et lettres (déposés par l'étudiant).
  */
 class DocumentController extends ApprentissageBaseController
 {
@@ -39,12 +39,13 @@ class DocumentController extends ApprentissageBaseController
     // POST /apprentissage/documents
     public function store(): void
     {
-        $user = $this->requireProfil('secretariat', 'etudiant', 'apprenti');
+        $user = $this->requireProfil('secretariat', 'entreprise', 'etudiant', 'apprenti');
         $input = $this->getInput();
         [$nom, $contenu] = $this->lireFichier($input);
 
-        if ($this->profil($user) === 'secretariat') {
-            $data = $this->lireDepot($input);
+        $profil = $this->profil($user);
+        if ($profil === 'secretariat' || $profil === 'entreprise') {
+            $data = $this->lireDepot($input, $profil === 'entreprise');
         } else {
             $data = [
                 'PER_ID' => $user->PER_ID,
@@ -115,14 +116,15 @@ class DocumentController extends ApprentissageBaseController
         Resource::error('Document introuvable', 404);
     }
 
-    private function lireDepot(array $input): array
+    // l'entreprise dépose seulement pour son apprenti, et elle voit toujours ce qu'elle dépose
+    private function lireDepot(array $input, bool $entreprise): array
     {
-        $visible = [];
+        $visible = $entreprise ? ['entreprise'] : [];
         foreach ((array) ($input['visible'] ?? []) as $public) {
             $visible[] = $this->lireChoix(['visible' => $public], 'visible', ['etudiant', 'entreprise', 'enseignant']);
         }
 
-        $apprenti = $this->lireTexte($input, 'apprentiId', 32, false);
+        $apprenti = $this->lireTexte($input, 'apprentiId', 32, $entreprise);
         if ($apprenti !== null) {
             $this->requireFiche($apprenti);
         }

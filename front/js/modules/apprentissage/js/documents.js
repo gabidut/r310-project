@@ -42,12 +42,12 @@ export default async function documents() {
         supprimer,
     });
 
-    if (secretariat) {
+    const apprentis = donnees[1].map((apprenti) => [apprenti.id, nomComplet(apprenti)]);
+    if (secretariat || apprentis.length) {
         document.getElementById("categorie").innerHTML = options(Object.entries(CATEGORIES).map(([cle, [nom]]) => [cle, nom]));
-        document.getElementById("concerne").innerHTML = options([
-            ["", "Toute la promo"],
-            ...donnees[1].map((apprenti) => [apprenti.id, nomComplet(apprenti)]),
-        ]);
+        document.getElementById("concerne").innerHTML = options(secretariat ? [["", "Toute la promo"], ...apprentis] : apprentis);
+        document.getElementById("visible-entreprise").hidden = !secretariat;
+        document.getElementById("aide-depot").hidden = secretariat;
         document.getElementById("depot").hidden = false;
         document.getElementById("depot").addEventListener("submit", publier);
     }

@@ -206,4 +206,7 @@ INSERT IGNORE INTO TD_APP_DOCUMENT (DOC_ID, PER_ID, DOC_TITRE, DOC_CATEGORIE, DO
 ('DOC_05', NULL, 'Guide NetYParéo', 'modele', 'etudiant,entreprise,enseignant', 'guide_netypareo.pdf', @pdf, '2026-09-01'),
 ('DOC_06', 'PER_APP_01', 'Contrat d''apprentissage', 'legal', 'etudiant,entreprise', 'contrat_apprenti_01.pdf', @pdf, '2026-09-01'),
 ('DOC_07', 'PER_APP_01', 'Règlement intérieur', 'legal', 'etudiant,entreprise', 'reglement_norman_tech.pdf', @pdf, '2026-09-02'),
-('DOC_08', 'PER_ETU_01', 'CV', 'candidature', 'etudiant', 'cv_roussel.pdf', @pdf, '2026-09-12');
+('DOC_08', 'PER_ETU_01', 'CV', 'candidature', 'etudiant', 'cv_roussel.pdf', @pdf, '2026-09-12'),
+('DOC_09', 'PER_APP_01', 'LEA', 'pedagogique', 'etudiant,entreprise,enseignant', 'lea_apprenti_01.pdf', @pdf, '2026-09-02'),
+('DOC_10', 'PER_APP_01', 'Résultats de BUT1', 'pedagogique', 'etudiant', 'resultats_but1_apprenti_01.pdf', @pdf, '2026-09-02'),
+('DOC_11', 'PER_APP_01', 'Justificatif d''absence du 10/11/2026', 'administratif', '', 'attestation_entreprise.pdf', @pdf, '2026-11-12');
