@@ -75,4 +75,73 @@ abstract class StageBaseController extends Controller
 
         return $user;
     }
+
+    /**
+     * Lit un champ texte du corps de la requête. Répond 400 si le champ est absent
+     * alors qu'il est obligatoire, s'il n'est pas une chaîne ou s'il est trop long.
+     *
+     * @return string|null Texte nettoyé, ou null si le champ est vide et facultatif
+     */
+    protected function lireTexte(array $input, string $cle, int $max, bool $obligatoire): ?string
+    {
+        $valeur = $input[$cle] ?? null;
+
+        if ($valeur === null || (is_string($valeur) && trim($valeur) === '')) {
+            if ($obligatoire) {
+                Resource::error("Le champ '{$cle}' est obligatoire", 400);
+            }
+            return null;
+        }
+
+        if (!is_string($valeur)) {
+            Resource::error("Le champ '{$cle}' doit être une chaîne de caractères", 400);
+        }
+
+        $valeur = trim($valeur);
+
+        // Longueur en caractères UTF-8 (sans dépendre de l'extension mbstring)
+        $longueur = preg_match_all('/./us', $valeur);
+        if ($longueur === false) {
+            Resource::error("Le champ '{$cle}' contient des caractères invalides", 400);
+        }
+        if ($longueur > $max) {
+            Resource::error("Le champ '{$cle}' dépasse {$max} caractères", 400);
+        }
+
+        return $valeur;
+    }
+
+    /**
+     * Lit une date obligatoire au format AAAA-MM-JJ. Répond 400 si elle est invalide.
+     */
+    protected function lireDate(array $input, string $cle): string
+    {
+        $valeur = $this->lireTexte($input, $cle, 10, true);
+        $date = \DateTime::createFromFormat('!Y-m-d', $valeur);
+
+        if (!$date || $date->format('Y-m-d') !== $valeur) {
+            Resource::error("Le champ '{$cle}' doit être une date au format AAAA-MM-JJ", 400);
+        }
+
+        return $valeur;
+    }
+
+    /**
+     * Lit une date et heure obligatoire : AAAA-MM-JJ HH:MM[:SS] ou AAAA-MM-JJTHH:MM[:SS].
+     *
+     * @return string Date normalisée au format AAAA-MM-JJ HH:MM:SS
+     */
+    protected function lireDateHeure(array $input, string $cle): string
+    {
+        $valeur = $this->lireTexte($input, $cle, 19, true);
+
+        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d\TH:i:s', 'Y-m-d\TH:i'] as $format) {
+            $date = \DateTime::createFromFormat('!' . $format, $valeur);
+            if ($date && $date->format($format) === $valeur) {
+                return $date->format('Y-m-d H:i:s');
+            }
+        }
+
+        Resource::error("Le champ '{$cle}' doit être une date et une heure (AAAA-MM-JJ HH:MM)", 400);
+    }
 }

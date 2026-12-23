@@ -93,7 +93,7 @@ class StageController extends StageBaseController
         $data = [];
 
         if ($creation) {
-            $etudiant = $this->text($input, 'etudiantId', 32, true);
+            $etudiant = $this->lireTexte($input, 'etudiantId', 32, true);
             if (!$model->etudiantExists($etudiant)) {
                 Resource::error("Étudiant introuvable : {$etudiant}", 400);
             }
@@ -101,7 +101,7 @@ class StageController extends StageBaseController
         }
 
         if ($creation || array_key_exists('tuteurUniversitaireId', $input)) {
-            $tuteur = $this->text($input, 'tuteurUniversitaireId', 32, true);
+            $tuteur = $this->lireTexte($input, 'tuteurUniversitaireId', 32, true);
             if (!$model->enseignantExists($tuteur)) {
                 Resource::error("Enseignant introuvable : {$tuteur}", 400);
             }
@@ -109,7 +109,7 @@ class StageController extends StageBaseController
         }
 
         if ($creation || array_key_exists('representantId', $input)) {
-            $representant = $this->text($input, 'representantId', 32, true);
+            $representant = $this->lireTexte($input, 'representantId', 32, true);
             if (!$model->representantExists($representant)) {
                 Resource::error("Représentant d'entreprise introuvable : {$representant}", 400);
             }
@@ -117,24 +117,24 @@ class StageController extends StageBaseController
         }
 
         if ($creation || array_key_exists('statut', $input)) {
-            $data['STA_STATUT'] = $this->text($input, 'statut', 32, true);
+            $data['STA_STATUT'] = $this->lireTexte($input, 'statut', 32, true);
         }
 
         if ($creation || array_key_exists('dateDebut', $input)) {
-            $data['STA_DATE_DEBUT'] = $this->date($input, 'dateDebut');
+            $data['STA_DATE_DEBUT'] = $this->lireDate($input, 'dateDebut');
         }
 
         if ($creation || array_key_exists('dateFin', $input)) {
-            $data['STA_DATE_FIN'] = $this->date($input, 'dateFin');
+            $data['STA_DATE_FIN'] = $this->lireDate($input, 'dateFin');
         }
 
         if (array_key_exists('convention', $input)) {
-            $data['STA_CONVENTION'] = $this->text($input, 'convention', 255, false) ?? '';
+            $data['STA_CONVENTION'] = $this->lireTexte($input, 'convention', 255, false) ?? '';
         }
 
         foreach (['sujet' => 'STA_SUJET', 'lieu' => 'STA_LIEU', 'adresseEtudiant' => 'STA_ADRESSE_ETUDIANT'] as $cle => $colonne) {
             if (array_key_exists($cle, $input)) {
-                $data[$colonne] = $this->text($input, $cle, 255, false);
+                $data[$colonne] = $this->lireTexte($input, $cle, 255, false);
             }
         }
 
@@ -147,47 +147,6 @@ class StageController extends StageBaseController
         }
 
         return $data;
-    }
-
-    private function text(array $input, string $cle, int $max, bool $obligatoire): ?string
-    {
-        $valeur = $input[$cle] ?? null;
-
-        if ($valeur === null || (is_string($valeur) && trim($valeur) === '')) {
-            if ($obligatoire) {
-                Resource::error("Le champ '{$cle}' est obligatoire", 400);
-            }
-            return null;
-        }
-
-        if (!is_string($valeur)) {
-            Resource::error("Le champ '{$cle}' doit être une chaîne de caractères", 400);
-        }
-
-        $valeur = trim($valeur);
-
-        // Longueur en caractères UTF-8 (sans dépendre de l'extension mbstring)
-        $longueur = preg_match_all('/./us', $valeur);
-        if ($longueur === false) {
-            Resource::error("Le champ '{$cle}' contient des caractères invalides", 400);
-        }
-        if ($longueur > $max) {
-            Resource::error("Le champ '{$cle}' dépasse {$max} caractères", 400);
-        }
-
-        return $valeur;
-    }
-
-    private function date(array $input, string $cle): string
-    {
-        $valeur = $this->text($input, $cle, 10, true);
-        $date = \DateTime::createFromFormat('!Y-m-d', $valeur);
-
-        if (!$date || $date->format('Y-m-d') !== $valeur) {
-            Resource::error("Le champ '{$cle}' doit être une date au format AAAA-MM-JJ", 400);
-        }
-
-        return $valeur;
     }
 
     private function checkDates(string $debut, string $fin): void
