@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Gestion des apprentis</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Gestion des apprentis</h1>
+                <p class="app-sous-titre">Statuts et tuteurs de tous les étudiants suivis.</p>
+            </header>
+
+            <div class="app-ligne">
+                <button type="button" class="btn btn-secondary btn-sm" id="exporter">Exporter (CSV)</button>
+                <button type="button" class="btn btn-primary btn-sm" id="ajouter">+ Ajouter un étudiant</button>
+            </div>
+
+            <div class="app-grille app-grille-courte" id="compteurs"></div>
+
+            <div class="app-filtres" id="filtres">
+                <div class="form-group">
+                    <label class="form-label" for="texte">Rechercher un étudiant</label>
+                    <input class="form-control" type="search" id="texte" placeholder="Nom ou entreprise">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="statut">Statut</label>
+                    <select class="form-control" id="statut"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="tuteur">Tuteur</label>
+                    <select class="form-control" id="tuteur"></select>
+                </div>
+            </div>
+
+            <form class="app-filtres" id="selection" hidden>
+                <strong id="nombre" aria-live="polite"></strong>
+                <div class="form-group">
+                    <label class="form-label" for="nouveau-statut">Changer le statut</label>
+                    <select class="form-control form-control-sm" id="nouveau-statut"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="nouveau-tuteur">Attribuer un tuteur</label>
+                    <select class="form-control form-control-sm" id="nouveau-tuteur"></select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Appliquer</button>
+            </form>
+
+            <div class="app-tableau">
+                <table>
+                    <thead>
+                        <tr>
+                            <th></th><th>Étudiant</th><th>Promo</th><th>Statut</th><th>Entreprise</th><th>Tuteur IUT</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="etudiants"></tbody>
+                </table>
+            </div>
+
+            <section class="app-carte" id="fiche" hidden></section>
+
+            <dialog class="app-dialogue" id="dialogue">
+                <form>
+                    <h2>Ajouter un étudiant</h2>
+                    <div class="form-group">
+                        <label class="form-label" for="etudiant">Étudiant pas encore suivi</label>
+                        <select class="form-control" id="etudiant" name="etudiant" required></select>
+                    </div>
+                    <div class="app-ligne">
+                        <button type="button" class="btn btn-tertiary" data-fermer>Annuler</button>
+                        <button type="submit" class="btn btn-primary">Ajouter</button>
+                    </div>
+                </form>
+            </dialog>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/gestion.js").then((page) => page.default());</script>
+</body>
+</html>

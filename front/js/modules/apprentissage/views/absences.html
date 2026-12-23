@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Suivi des absences</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Suivi des absences</h1>
+                <p class="app-sous-titre">Absences des apprentis à l'IUT et en entreprise.</p>
+            </header>
+
+            <div class="app-filtres" id="filtres">
+                <div class="form-group">
+                    <label class="form-label" for="promo">Promo</label>
+                    <select class="form-control" id="promo"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="du">Du</label>
+                    <input class="form-control" type="date" id="du">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="au">Au</label>
+                    <input class="form-control" type="date" id="au">
+                </div>
+                <button type="button" class="btn btn-primary" id="saisir">+ Saisir une absence</button>
+            </div>
+
+            <div class="app-colonne" id="alertes"></div>
+
+            <div class="app-deux app-deux-large">
+                <div class="app-tableau">
+                    <table>
+                        <thead>
+                            <tr><th>Apprenti</th><th>Date</th><th>Créneau</th><th>Lieu</th><th>Justifiée</th><th></th></tr>
+                        </thead>
+                        <tbody id="absences"></tbody>
+                    </table>
+                </div>
+
+                <section class="app-carte">
+                    <h2>Ce mois-ci</h2>
+                    <dl class="app-infos" id="mois"></dl>
+                </section>
+            </div>
+
+            <dialog class="app-dialogue" id="dialogue">
+                <form>
+                    <h2>Saisir une absence</h2>
+                    <div class="form-group">
+                        <label class="form-label" for="apprenti">Apprenti</label>
+                        <select class="form-control" id="apprenti" name="apprentiId" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="date">Date</label>
+                        <input class="form-control" type="date" id="date" name="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="creneau">Créneau</label>
+                        <select class="form-control" id="creneau" name="creneau">
+                            <option>Journée</option>
+                            <option>Matin</option>
+                            <option>Après-midi</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="lieu">Lieu</label>
+                        <select class="form-control" id="lieu" name="lieu">
+                            <option>IUT</option>
+                            <option>Entreprise</option>
+                        </select>
+                    </div>
+                    <div class="app-ligne">
+                        <button type="button" class="btn btn-tertiary" data-fermer>Annuler</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    </div>
+                </form>
+            </dialog>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/absences.js").then((page) => page.default());</script>
+</body>
+</html>
