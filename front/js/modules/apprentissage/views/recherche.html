@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Trouver un apprentissage</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Trouver un apprentissage</h1>
+                <p class="app-sous-titre">Offres et entreprises qui prennent des apprentis du département.</p>
+            </header>
+
+            <form class="app-filtres" id="filtres">
+                <div class="form-group">
+                    <label class="form-label" for="texte">Rechercher</label>
+                    <input class="form-control" type="search" id="texte" placeholder="Entreprise, techno, ville">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ville">Ville</label>
+                    <select class="form-control" id="ville"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="domaine">Domaine</label>
+                    <select class="form-control" id="domaine"></select>
+                </div>
+                <button type="submit" class="btn btn-primary">Rechercher</button>
+            </form>
+
+            <div class="app-ligne" id="tags"></div>
+
+            <div class="app-deux">
+                <section class="app-colonne">
+                    <h2 id="nombre" aria-live="polite"></h2>
+                    <div class="app-colonne" id="offres"></div>
+                </section>
+
+                <div class="app-colonne">
+                    <section class="app-carte">
+                        <h2>Entreprises partenaires</h2>
+                        <ul class="app-liste" id="entreprises"></ul>
+                        <button type="button" class="btn btn-tertiary btn-sm" id="toutes" data-action="toutes">Voir toutes les entreprises</button>
+                    </section>
+                    <section class="app-carte" id="contact" hidden></section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/recherche.js").then((page) => page.default());</script>
+</body>
+</html>

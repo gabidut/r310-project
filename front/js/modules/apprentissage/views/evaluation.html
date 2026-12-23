@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Évaluation de soutenance</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Évaluation de soutenance</h1>
+                <p class="app-sous-titre" id="sous-titre"></p>
+            </header>
+
+            <div class="app-filtres">
+                <div class="form-group">
+                    <label class="form-label" for="apprenti">Apprenti</label>
+                    <select class="form-control" id="apprenti"></select>
+                </div>
+            </div>
+
+            <div class="app-ligne" id="onglets"></div>
+
+            <form class="app-colonne" id="formulaire">
+                <div class="app-tableau">
+                    <table>
+                        <thead>
+                            <tr><th>Critère</th><th>Barème</th><th>Note</th><th>Commentaire</th></tr>
+                        </thead>
+                        <tbody id="criteres"></tbody>
+                    </table>
+                </div>
+                <h2>Total : <span class="app-marque" id="total"></span></h2>
+                <div class="form-group">
+                    <label class="form-label" for="commentaire">Commentaire général</label>
+                    <textarea class="form-control" id="commentaire" rows="4" maxlength="1000"></textarea>
+                </div>
+                <div class="app-ligne" id="boutons">
+                    <button type="button" class="btn btn-secondary" id="brouillon">Enregistrer le brouillon</button>
+                    <button type="submit" class="btn btn-primary">Valider l'évaluation</button>
+                </div>
+            </form>
+
+            <p class="app-discret" id="vide" hidden>Cette évaluation n'est pas encore remplie.</p>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/evaluation.js").then((page) => page.default());</script>
+</body>
+</html>

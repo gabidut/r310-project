@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Mon apprentissage</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Mon apprentissage</h1>
+                <p class="app-sous-titre" id="sous-titre"></p>
+            </header>
+
+            <div class="app-grille">
+                <section class="app-carte" id="entreprise"></section>
+                <section class="app-carte" id="maitre"></section>
+                <section class="app-carte" id="tuteur"></section>
+            </div>
+
+            <section class="app-carte">
+                <h2>Calendrier d'alternance</h2>
+                <div class="app-semaines" id="semaines"></div>
+                <div class="app-ligne" id="legende"></div>
+            </section>
+
+            <div class="app-deux">
+                <section class="app-carte">
+                    <h2>Mes dates importantes</h2>
+                    <div class="app-tableau">
+                        <table>
+                            <thead>
+                                <tr><th>Étape</th><th>Date</th><th></th></tr>
+                            </thead>
+                            <tbody id="dates"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="app-carte">
+                    <h2>Mes documents</h2>
+                    <p class="app-discret">Contrat, règlement intérieur de l'entreprise et autres documents à ton nom.</p>
+                    <ul class="app-liste" id="documents"></ul>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/monapprentissage.js").then((page) => page.default());</script>
+</body>
+</html>

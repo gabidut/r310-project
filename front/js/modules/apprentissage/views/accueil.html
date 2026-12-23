@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Accueil</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1 id="titre"></h1>
+                <p class="app-sous-titre">Tout pour trouver, préparer et suivre ton apprentissage.</p>
+            </header>
+
+            <section class="app-carte">
+                <h2>Ma situation</h2>
+                <div class="app-ligne" id="situation"></div>
+            </section>
+
+            <h2>Prochaines étapes</h2>
+            <div class="app-grille app-grille-courte" id="etapes"></div>
+
+            <h2>Accès rapide</h2>
+            <div class="app-grille" id="acces"></div>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/accueil.js").then((page) => page.default());</script>
+</body>
+</html>

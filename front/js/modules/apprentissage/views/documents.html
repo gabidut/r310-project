@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Documents</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Documents</h1>
+                <p class="app-sous-titre">Documents administratifs, pédagogiques et légaux de l'apprentissage.</p>
+            </header>
+
+            <div class="app-filtres">
+                <div class="app-ligne" id="onglets"></div>
+                <div class="form-group">
+                    <label class="form-label" for="texte">Rechercher un document</label>
+                    <input class="form-control" type="search" id="texte">
+                </div>
+            </div>
+
+            <div class="app-tableau">
+                <table>
+                    <thead>
+                        <tr><th>Document</th><th>Catégorie</th><th>Concerne</th><th>Visible par</th><th></th></tr>
+                    </thead>
+                    <tbody id="documents"></tbody>
+                </table>
+            </div>
+
+            <input type="file" accept="application/pdf" id="remplacement" aria-label="Nouveau fichier" hidden>
+
+            <form class="app-carte" id="depot" hidden>
+                <h2>Déposer un document</h2>
+                <p class="app-discret" id="aide-depot">Téléchargez le document, remplissez-le, puis renvoyez-le ici. Le secrétariat le reçoit.</p>
+                <div class="app-champs">
+                    <div class="form-group">
+                        <label class="form-label" for="titre">Nom du document</label>
+                        <input class="form-control" id="titre" maxlength="150" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="categorie">Catégorie</label>
+                        <select class="form-control" id="categorie"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="concerne">Concerne</label>
+                        <select class="form-control" id="concerne"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="fichier">Fichier (PDF, 2 Mo max)</label>
+                        <input class="form-control" type="file" accept="application/pdf" id="fichier" required>
+                    </div>
+                </div>
+                <strong>Visible par</strong>
+                <div class="app-ligne">
+                    <label class="app-case"><input type="checkbox" name="visible" value="etudiant" checked> Étudiants / apprentis</label>
+                    <label class="app-case" id="visible-entreprise"><input type="checkbox" name="visible" value="entreprise" checked> Entreprises</label>
+                    <label class="app-case"><input type="checkbox" name="visible" value="enseignant" checked> Enseignants</label>
+                </div>
+                <button type="submit" class="btn btn-primary">Publier</button>
+            </form>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/documents.js").then((page) => page.default());</script>
+</body>
+</html>

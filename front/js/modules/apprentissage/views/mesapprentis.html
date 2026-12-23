@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Mes apprentis</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Mes apprentis</h1>
+                <p class="app-sous-titre" id="sous-titre"></p>
+            </header>
+
+            <div class="app-filtres" id="filtres">
+                <div class="form-group">
+                    <label class="form-label" for="texte">Rechercher un apprenti</label>
+                    <input class="form-control" type="search" id="texte" placeholder="Nom ou entreprise">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="promo">Promo</label>
+                    <select class="form-control" id="promo"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="avancement">Avancement</label>
+                    <select class="form-control" id="avancement">
+                        <option value="0-100">Tous</option>
+                        <option value="0-49">Moins de 50 %</option>
+                        <option value="50-99">50 % et plus</option>
+                        <option value="100-100">Terminé</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="app-tableau">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Apprenti</th><th>Promo</th><th>Entreprise</th><th>Maître d'app.</th>
+                            <th>Avancement</th><th>Soutenance</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="apprentis"></tbody>
+                </table>
+            </div>
+
+            <section class="app-carte" id="fiche" hidden></section>
+
+            <section class="app-carte">
+                <h2>Documents</h2>
+                <ul class="app-liste" id="documents"></ul>
+            </section>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/mesapprentis.js").then((page) => page.default());</script>
+</body>
+</html>

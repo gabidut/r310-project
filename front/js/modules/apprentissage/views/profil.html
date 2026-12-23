@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Mon profil</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Mon profil</h1>
+                <p class="app-sous-titre">Ces infos sont vues par le secrétariat, ton tuteur et les entreprises où tu postules.</p>
+            </header>
+
+            <section class="app-carte" id="completion"></section>
+
+            <form class="app-colonne" id="formulaire">
+                <div class="app-deux">
+                    <section class="app-carte">
+                        <h2>Informations personnelles</h2>
+                        <p class="app-discret">Les champs grisés viennent de l'université (non modifiables)</p>
+                        <div class="app-champs">
+                            <div class="form-group">
+                                <label class="form-label" for="nom">Nom</label>
+                                <input class="form-control" id="nom" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="prenom">Prénom</label>
+                                <input class="form-control" id="prenom" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="id">N° étudiant</label>
+                                <input class="form-control" id="id" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="mail">Mail universitaire</label>
+                                <input class="form-control" id="mail" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="telephone">Téléphone</label>
+                                <input class="form-control" type="tel" id="telephone" autocomplete="tel">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="mailPerso">Mail perso (facultatif)</label>
+                                <input class="form-control" type="email" id="mailPerso" maxlength="100">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="promo">Promo</label>
+                                <input class="form-control" id="promo" disabled>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="app-carte">
+                        <h2>Ma recherche</h2>
+                        <div id="statut"></div>
+                        <strong>Mobilité</strong>
+                        <div class="app-ligne" id="mobilite"></div>
+                        <button type="button" class="btn btn-primary" id="trouve">J'ai trouvé une entreprise</button>
+                    </section>
+                </div>
+
+                <div class="app-deux">
+                    <section class="app-carte">
+                        <h2>Mes documents</h2>
+                        <p class="app-discret">PDF, 2 Mo max. Un nouveau fichier remplace l'ancien.</p>
+                        <ul class="app-liste" id="fichiers"></ul>
+                    </section>
+
+                    <section class="app-carte">
+                        <h2>Compétences</h2>
+                        <div class="app-ligne" id="competences"></div>
+                        <div class="form-group">
+                            <label class="form-label" for="competence">Ajouter une compétence</label>
+                            <input class="form-control" id="competence" maxlength="50" placeholder="Ex. : JavaScript, puis Entrée">
+                        </div>
+                    </section>
+                </div>
+
+                <div class="app-ligne">
+                    <button type="button" class="btn btn-tertiary" id="annuler">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+
+            <dialog class="app-dialogue" id="dialogue">
+                <form>
+                    <h2>J'ai trouvé une entreprise</h2>
+                    <p class="app-discret">Le secrétariat est prévenu par mail et te recontacte pour la suite.</p>
+                    <div class="form-group">
+                        <label class="form-label" for="entreprise">Nom de l'entreprise</label>
+                        <input class="form-control" id="entreprise" name="entreprise" maxlength="100" required>
+                    </div>
+                    <div class="app-ligne">
+                        <button type="button" class="btn btn-tertiary" data-fermer>Annuler</button>
+                        <button type="submit" class="btn btn-primary">Prévenir le secrétariat</button>
+                    </div>
+                </form>
+            </dialog>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/profil.js").then((page) => page.default());</script>
+</body>
+</html>
