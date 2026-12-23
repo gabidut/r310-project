@@ -4,5 +4,6 @@ return [
     'routes' => [
         ['GET', 'scolarite', 'scolarite/MainScolariteController@index'],
         ['GET', 'scolarite/query/:queryIndex', 'scolarite/MainScolariteController@query'],
-    ],
+        ['GET', 'scolarite/etudiant/:id/absences', 'modules\\scolarite\\controllers\\AbsenceController@indexByEtudiant'],
+    ]
 ];
