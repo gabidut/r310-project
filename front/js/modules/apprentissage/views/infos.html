@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Infos et procédure</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Infos, procédure et dates</h1>
+                <p class="app-sous-titre">Tout ce qu'il faut savoir avant de signer un contrat.</p>
+            </header>
+
+            <div class="app-ligne" id="onglets">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="aller" data-id="procedure">Procédure</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="aller" data-id="dates">Dates clés</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="aller" data-id="modalites">Modalités</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="aller" data-id="tuto">Tuto NetYParéo</button>
+            </div>
+
+            <div class="app-deux">
+                <section class="app-carte" id="procedure">
+                    <h2>Procédure de demande</h2>
+                    <p class="app-discret">5 étapes, dans l'ordre</p>
+                    <ol class="app-etapes">
+                        <li>
+                            <strong>Chercher une entreprise</strong>
+                            <p class="app-discret">Offres, réseau, forum entreprises.</p>
+                        </li>
+                        <li>
+                            <strong>Obtenir l'accord de l'entreprise</strong>
+                            <p class="app-discret">L'entreprise confirme par mail.</p>
+                        </li>
+                        <li>
+                            <strong>Remplir ta fiche sur NetYParéo</strong>
+                            <p class="app-discret">Entreprise, maître d'apprentissage, missions.</p>
+                        </li>
+                        <li>
+                            <strong>Validation par le responsable</strong>
+                            <p class="app-discret">Il vérifie les missions confiées.</p>
+                        </li>
+                        <li>
+                            <strong>Signature du contrat</strong>
+                            <p class="app-discret">Le CFA envoie le contrat pour signature.</p>
+                        </li>
+                    </ol>
+                </section>
+
+                <section class="app-carte" id="dates">
+                    <h2>Dates clés</h2>
+                    <dl class="app-infos" id="liste-dates"></dl>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="agenda">Ajouter à mon agenda (.ics)</button>
+                </section>
+
+                <section class="app-carte" id="modalites">
+                    <h2>Modalités</h2>
+                    <strong>Rythme d'alternance</strong>
+                    <p class="app-discret">BUT2 : 2 semaines IUT / 2 semaines entreprise. BUT3 : 1 mois / 1 mois.</p>
+                    <details>
+                        <summary>Rémunération et aides</summary>
+                        <p>
+                            Le salaire est un pourcentage du SMIC. Il dépend de ton âge et de ton année de contrat.
+                            <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2918" target="_blank" rel="noopener">Voir les montants à jour</a>
+                        </p>
+                    </details>
+                    <details>
+                        <summary>Statut de l'apprenti</summary>
+                        <p>Tu es salarié de l'entreprise et étudiant à l'IUT : tu as un contrat de travail, un salaire et des congés payés.</p>
+                    </details>
+                    <details>
+                        <summary>Rupture ou changement d'entreprise</summary>
+                        <p>Préviens d'abord ton tuteur et le secrétariat : ils t'expliquent la démarche et t'aident à trouver une autre entreprise.</p>
+                    </details>
+                </section>
+
+                <div class="app-colonne">
+                    <section class="app-carte" id="tuto">
+                        <h2>Tuto NetYParéo</h2>
+                        <p class="app-discret">Remplir sa fiche, étape par étape</p>
+                        <button type="button" class="btn btn-primary btn-sm" id="guide" data-action="document">Télécharger le guide PDF</button>
+                    </section>
+
+                    <section class="app-carte">
+                        <h2>Documents</h2>
+                        <ul class="app-liste" id="documents"></ul>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/infos.js").then((page) => page.default());</script>
+</body>
+</html>
