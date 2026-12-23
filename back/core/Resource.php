@@ -44,6 +44,18 @@ abstract class Resource
     }
 
     /**
+     * Envoie une réponse de succès JSON sans passer par une ressource concrète
+     *
+     * @param int $status statut de la réponse; defaut 200
+     * @param mixed $data données à renvoyer dans la clé "data"; defaut null
+     * @return void
+     */
+    public static function success(int $status = 200, mixed $data = null): void
+    {
+        self::respond(['data' => $data], $status);
+    }
+
+    /**
      * Envoie une erreur JSON formatée avec le code HTTP correspondant (404, 400, 403...)
      *
      * @param string $message message d'erreur
