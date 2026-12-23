@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Espace entreprise</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1 id="titre"></h1>
+                <p class="app-sous-titre" id="sous-titre">Espace entreprise</p>
+            </header>
+
+            <div class="app-deux">
+                <div class="app-colonne" id="apprentis"></div>
+
+                <div class="app-colonne">
+                    <section class="app-carte">
+                        <h2>Contacts à l'IUT</h2>
+                        <dl class="app-infos" id="contacts"></dl>
+                    </section>
+                    <section class="app-carte">
+                        <h2>Documents</h2>
+                        <ul class="app-liste" id="documents"></ul>
+                        <a class="btn btn-secondary btn-sm" data-link href="/apprentissage/documents">Tous les documents</a>
+                    </section>
+                </div>
+            </div>
+
+            <section class="app-carte">
+                <h2>Candidatures reçues pour vos offres</h2>
+                <div class="app-tableau">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Candidat</th><th>Formation</th><th>Offre</th><th>Reçue le</th><th>CV</th><th>Statut</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="candidatures"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <dialog class="app-dialogue" id="dialogue">
+                <form>
+                    <h2>Signaler une absence en entreprise</h2>
+                    <div class="form-group">
+                        <label class="form-label" for="apprenti">Apprenti</label>
+                        <select class="form-control" id="apprenti" name="apprentiId" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="date">Date</label>
+                        <input class="form-control" type="date" id="date" name="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="creneau">Créneau</label>
+                        <select class="form-control" id="creneau" name="creneau">
+                            <option>Journée</option>
+                            <option>Matin</option>
+                            <option>Après-midi</option>
+                        </select>
+                    </div>
+                    <div class="app-ligne">
+                        <button type="button" class="btn btn-tertiary" data-fermer>Annuler</button>
+                        <button type="submit" class="btn btn-primary">Signaler</button>
+                    </div>
+                </form>
+            </dialog>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/entreprise.js").then((page) => page.default());</script>
+</body>
+</html>

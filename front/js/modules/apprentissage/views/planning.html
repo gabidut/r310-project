@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Apprentissage - Planning des soutenances</title>
+</head>
+<body>
+    <link rel="stylesheet" href="/js/modules/apprentissage/css/apprentissage.css">
+
+    <div class="app-page">
+        <nav class="app-menu" id="app-menu"></nav>
+
+        <main class="app-contenu" id="app-contenu" hidden>
+            <header>
+                <h1>Planning des soutenances</h1>
+                <p class="app-sous-titre">Dates, heures et salles des soutenances des apprentis.</p>
+            </header>
+
+            <div class="app-ligne" id="boutons">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="affichage" data-id="liste">Liste</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="affichage" data-id="calendrier">Calendrier</button>
+                <button type="button" class="btn btn-tertiary btn-sm" data-action="exporter">Exporter (.ics)</button>
+                <button type="button" class="btn btn-tertiary btn-sm" data-action="miennes" id="miennes" aria-pressed="false">Seulement mes soutenances</button>
+            </div>
+
+            <div class="app-filtres" id="filtres">
+                <div class="form-group">
+                    <label class="form-label" for="jour">Jour</label>
+                    <select class="form-control" id="jour"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="salle">Salle</label>
+                    <select class="form-control" id="salle"></select>
+                </div>
+            </div>
+
+            <div class="app-tableau" id="liste">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Jour</th><th>Heure</th><th>Salle</th><th>Apprenti</th><th>Entreprise</th>
+                            <th>Tuteur IUT</th><th>Maître d'app.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="soutenances"></tbody>
+                </table>
+            </div>
+
+            <div class="app-grille" id="calendrier" hidden></div>
+
+            <p class="app-discret" id="nombre"></p>
+        </main>
+    </div>
+
+    <script>import("/js/modules/apprentissage/js/planning.js").then((page) => page.default());</script>
+</body>
+</html>
