@@ -69,6 +69,7 @@ async function ouvrirFiche(id) {
             <dl class="app-infos">
                 <dt>Entreprise</dt><dd>${e(fiche.entreprise?.nom ?? "—")}</dd>
                 <dt>Adresse</dt><dd>${e(fiche.entreprise?.adresse ?? "—")}</dd>
+                <dt>Téléphone</dt><dd>${e(fiche.entreprise?.telephone ?? "—")}</dd>
                 <dt>Maître d'app.</dt><dd>${e(nomComplet(fiche.maitre))}</dd>
                 <dt>Missions</dt><dd>${e(fiche.missions ?? "—")}</dd>
                 <dt>Avancement</dt><dd>${progression(fiche.avancement)}</dd>

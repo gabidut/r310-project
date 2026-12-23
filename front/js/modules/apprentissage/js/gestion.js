@@ -1,6 +1,6 @@
 import {
-    api, appeler, charger, contient, e, montrerPage, nomComplet, options, ouvrirPage, preparerDialogue, statut,
-    surClic, telecharger, toast,
+    api, appeler, charger, contient, e, listeDocuments, montrerPage, nomComplet, options, ouvrirDocument, ouvrirPage,
+    preparerDialogue, statut, surClic, telecharger, toast,
 } from "./commun.js";
 import { afficherJalons } from "./jalons.js";
 
@@ -34,7 +34,7 @@ export default async function gestion() {
         selection[target.checked ? "add" : "delete"](target.value);
         afficherListe();
     });
-    surClic(document.getElementById("etudiants"), { fiche: ouvrirFiche });
+    surClic(document.getElementById("app-contenu"), { fiche: ouvrirFiche, document: ouvrirDocument });
 
     const dialogue = preparerDialogue("dialogue", ajouter);
     document.getElementById("ajouter").addEventListener("click", () => {
@@ -156,8 +156,9 @@ async function ajouter({ etudiant }) {
 // ---------------------------------------------------------------- fiche
 
 async function ouvrirFiche(id) {
-    const { ok, data: fiche } = await appeler(() => api.getApprenti(id));
-    if (!ok) return;
+    const donnees = await charger(() => api.getApprenti(id), () => api.getDocuments());
+    if (!donnees) return;
+    const [fiche, documents] = donnees;
 
     ouvert = id;
     remplacer(fiche);
@@ -204,7 +205,11 @@ async function ouvrirFiche(id) {
                 </div>
                 <div><button type="submit" class="btn btn-tertiary btn-sm">Enregistrer la soutenance</button></div>
             </form>
-        </div>`;
+        </div>
+
+        <h3>Documents de l'apprenti</h3>
+        <ul class="app-liste">${listeDocuments(documents.filter((document) => document.apprentiId === id))}</ul>
+        <div><a class="btn btn-secondary btn-sm" data-link href="/apprentissage/documents">Déposer un document</a></div>`;
     zone.hidden = false;
 
     afficherJalons(document.getElementById("jalons"), fiche, () => ouvrirFiche(id));
