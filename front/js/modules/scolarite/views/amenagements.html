@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Aménagements de scolarité</title>
+</head>
+<body>
+<h1>Aménagements de scolarité</h1>
+
+<label for="type">Type de demande</label>
+<select id="type">
+    <option>Tiers-temps</option>
+    <option>Dispense d'assiduité</option>
+    <option>Aménagement d'emploi du temps</option>
+    <option>Matériel adapté</option>
+</select>
+<button id="envoyer">Envoyer la demande</button>
+
+<p id="message"></p>
+<h2>Mes demandes</h2>
+<ul id="liste"></ul>
+
+<script type="module">
+    const liste = document.getElementById("liste");
+    const message = document.getElementById("message");
+
+    function afficher(demandes) {
+        liste.innerHTML = "";
+        for (const demande of demandes) {
+            const ligne = document.createElement("li");
+            ligne.textContent = demande.libelle + " : " + demande.statut;
+            liste.append(ligne);
+        }
+    }
+
+    async function charger() {
+        try {
+            afficher(await window.apiHelper.get("scolarite/amenagements"));
+        } catch (erreur) {
+            message.textContent = erreur.message;
+        }
+    }
+
+    async function envoyer() {
+        const libelle = document.getElementById("type").value;
+        try {
+            const demandes = await window.apiHelper.post("scolarite/amenagements", {libelle: libelle});
+            afficher(demandes);
+            message.textContent = "Demande envoyée.";
+        } catch (erreur) {
+            message.textContent = erreur.message;
+        }
+    }
+
+    document.getElementById("envoyer").addEventListener("click", envoyer);
+    charger();
+</script>
+</body>
+</html>
