@@ -82,3 +82,55 @@ export function champCsv(valeur) {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return `"${s.replace(/"/g, '""')}"`;
 }
+
+// ---- Documents ----
+export const TYPES_DOCUMENT = {
+    convention: "Convention",
+    protocole: "Protocole",
+    fiche_evaluation: "Évaluation",
+    info: "Information",
+    autre: "Autre",
+};
+export const EXTENSIONS_DOCUMENT = ["pdf", "png", "jpg", "jpeg", "docx", "odt", "doc"];
+export const TAILLE_MAX_DOCUMENT = 4 * 1024 * 1024;
+export const GESTIONNAIRES = ["administrateur", "secretaire", "responsable_stage"];
+
+export const extension = (nom) => (String(nom).split(".").pop() || "").toLowerCase();
+
+/** "820 Ko", "1,2 Mo" */
+export function formatTaille(octets) {
+    if (octets == null) return "";
+    if (octets < 1024 * 1024) return `${Math.max(1, Math.round(octets / 1024))} Ko`;
+    return `${(octets / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
+}
+
+/** Vérifie un fichier choisi ; renvoie un message d'erreur ou null. */
+export function verifierFichier(fichier) {
+    if (!EXTENSIONS_DOCUMENT.includes(extension(fichier.name)))
+        return `${fichier.name} : format non autorisé (${EXTENSIONS_DOCUMENT.join(", ")}).`;
+    if (fichier.size > TAILLE_MAX_DOCUMENT)
+        return `${fichier.name} : le fichier dépasse 4 Mo.`;
+    return null;
+}
+
+/** Lit un fichier et renvoie son contenu en base64. */
+export function lireBase64(fichier) {
+    return new Promise((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resolve(String(lecteur.result).split(",")[1] ?? "");
+        lecteur.onerror = () => reject(new Error(`Lecture impossible : ${fichier.name}`));
+        lecteur.readAsDataURL(fichier);
+    });
+}
+
+/** Télécharge un document déjà enregistré. */
+export async function telechargerDocument(id) {
+    const f = await apiHelper.get(`stage/documents/${encodeURIComponent(id)}/fichier`);
+    const octets = Uint8Array.from(atob(f.contenuBase64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([octets], { type: f.mime }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: f.nomFichier });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}

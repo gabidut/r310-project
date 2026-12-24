@@ -34,3 +34,14 @@
 
 @media (max-width: 640px) { .stage-title { font-size: 26px; } .stage-page { padding: 16px 12px 32px; } }
 .stage-section-title { font-size: 22px; margin: 24px 0 8px; }
+
+/* Documents */
+.stage-drop { border: 2px dashed var(--color-border-default, #C5C5C5); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.stage-drop.survol { border-color: var(--color-primary, #1E5250); background: #EAF1F0; }
+.stage-drop h2 { margin: 0 0 8px; font-size: 18px; }
+.stage-hint { font-size: 12px; color: #666; margin: 4px 0 12px; }
+.stage-doc { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.stage-doc-nom { font-weight: 700; margin: 0; }
+.stage-doc-meta { font-size: 12px; color: #555; margin: 2px 0 0; }
+.stage-doc-actions { display: flex; gap: 8px; }
+.stage-files { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
