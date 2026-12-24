@@ -1,0 +1,36 @@
+/* Module Stage : styles propres aux pages (les boutons et champs viennent de css/buttons.css et css/inputs.css). */
+.stage-page { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; color: var(--color-text-dark, #121211); }
+.stage-crumbs { font-size: 12px; font-weight: 600; color: var(--color-primary, #1E5250); margin-bottom: 12px; }
+.stage-role { font-size: 12px; color: #666; margin: 0 0 8px; }
+.stage-title { font-size: 34px; line-height: 1.15; margin: 0 0 6px; }
+.stage-subtitle { margin: 0 0 20px; color: #444; }
+.stage-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; align-items: center; }
+.stage-footer { margin-top: 24px; font-size: 12px; color: #666; }
+
+.stage-card { border: 1px solid var(--color-border-default, #C5C5C5); border-radius: 12px; padding: 16px 20px; background: #FAFAFA; margin-bottom: 16px; }
+.stage-card h2 { font-size: 18px; margin: 0 0 12px; color: var(--color-primary, #1E5250); }
+.stage-card-primary { background: var(--color-primary, #1E5250); color: #fff; border-color: var(--color-primary, #1E5250); }
+.stage-card-primary h2 { color: #fff; }
+
+/* Menu d'accueil */
+.stage-hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; margin-top: 16px; }
+.stage-hub-card { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
+.stage-hub-card h2 { color: var(--color-text-dark, #121211); }
+.stage-hub-card p { margin: 0 0 12px; font-size: 13px; color: #555; }
+
+/* Formulaire du registre */
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; }
+.stage-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.stage-field input, .stage-field select { width: 100%; box-sizing: border-box; min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-border-default, #C5C5C5); border-radius: 8px; background: var(--color-input-bg, #E4E2E2); font: inherit; }
+.stage-field input[readonly] { color: #444; background: #EFEFEF; }
+.stage-select { max-width: 360px; margin-bottom: 16px; }
+
+.stage-msg { padding: 10px 14px; border-radius: 8px; margin: 12px 0; font-size: 14px; }
+.stage-msg-ok { border: 1px solid var(--color-success-border, #28B870); color: var(--color-success-text, #1EA05A); }
+.stage-msg-err { border: 1px solid var(--color-error-border, #D13627); color: var(--color-error-text, #C0281A); }
+
+.stage-denied { text-align: center; padding: 80px 16px; }
+.stage-denied-text { font-size: 24px; font-weight: 700; margin-bottom: 20px; }
+
+@media (max-width: 640px) { .stage-title { font-size: 26px; } .stage-page { padding: 16px 12px 32px; } }
+.stage-section-title { font-size: 22px; margin: 24px 0 8px; }
