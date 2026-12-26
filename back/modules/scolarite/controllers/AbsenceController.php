@@ -113,8 +113,12 @@ class AbsenceController extends Controller
         $input = $this->getInput();
         $justificatif = $input['ABS_JUSTIFICATIF'] ?? null;
 
-        if (!$justificatif) {
-            Resource::error("Le justificatif est manquant", 400);
+        if (!is_string($justificatif) || trim($justificatif) === '') {
+            Resource::error("Le justificatif est manquant ou invalde", 400);
+        }
+
+        if (strlen($justificatif) > 255) {
+            Resource::error("Le justificatif est trop long. La longueur maximale est de 255 caractères.", 400);
         }
 
         // Récupérer l'extension en minuscules
@@ -123,7 +127,7 @@ class AbsenceController extends Controller
         // Vérifier les extensions autorisées
         $extensionsAutorisees = ['pdf', 'jpg', 'jpeg', 'png'];
 
-        if(!in_array($extension, $extensionsAutorisees)) {
+        if(!in_array($extension, $extensionsAutorisees,true)) {
             Resource::error("Le justificatif doit être un fichier PDF , JPG, JPEG ou PNG", 400);
         }
 
