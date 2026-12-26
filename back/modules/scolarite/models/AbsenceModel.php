@@ -13,4 +13,11 @@ class AbsenceModel extends Model
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([$id, $etudiantId, $dateDebut, $dateFin, $statut]);
     }
+    
+    public function modifierStatut(string $id, string $statut): bool
+    {
+        $sql = "UPDATE TD_ABSENCE SET ABS_STATUT = ? WHERE ABS_ID = ?";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([$statut, $id]);
+    }
 }

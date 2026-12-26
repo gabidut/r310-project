@@ -68,6 +68,46 @@ class AbsenceController extends Controller
         (new AbsenceResource($absence))->send(201);
         
     }
+
+    public function updateStatut(string $id): void {
+        $input = $this->getInput();
+        $statut = $input['ABS_STATUT'] ?? null;
+
+        if (!$statut) {
+            Resource::error("Le statut est manquant", 400);
+        }
+        
+        if (!in_array($statut, ['En attente', 'Justifiee', 'Non justifiee'])) {
+            Resource::error("Statut invalide. Les valeurs possibles sont : 'En attente', 'Justifiee', 'Non justifiee'", 400);
+        }
+
+        $absence = Absence::findById($id);
+
+        if (!$absence) {
+            Resource::error("Absence introuvable", 404);
+        }
+
+        // Vérifier la présence d'un justificatif
+        if ($statut === 'Justifiee' && empty($absence->ABS_JUSTIFICATIF ?? null)) {
+            Resource::error("Impossible de justifier une absence sans justificatif", 400);
+        }
+
+        $model = new AbsenceModel();
+        $ok = $model->modifierStatut($id, $statut);
+
+        if (!$ok) {
+            Resource::error("Erreur lors de la mise à jour du statut de l'absence", 500);
+        }
+
+        // Récupérer l'absence mise à jour
+        $absenceUpdated = Absence::findById($id);
+
+        if (!$absenceUpdated) {
+            Resource::error("Absence mise à jour mais impossible de la récupérer", 500);
+        }
+
+        (new AbsenceResource($absenceUpdated))->send(200);
+    }
 }
 
 
