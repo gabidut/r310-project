@@ -57,7 +57,7 @@ class AmenagementModel extends Model
     {
         $sql = self::SELECTION . "
             JOIN TD_GROUPE g ON g.GRP_ID = e.GRP_ID
-            WHERE a.AME_STATUT = 'Acceptee'
+            WHERE a.AME_STATUT = 'Valide'
             AND g.PRO_ID IN (
                 SELECT ev.PRO_ID FROM TD_EVALUATION ev
                 JOIN ENSEIGNER en ON en.MAT_ID = ev.MAT_ID

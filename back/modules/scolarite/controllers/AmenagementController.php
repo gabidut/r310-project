@@ -121,9 +121,9 @@ class AmenagementController extends Controller
         $actuel = trim($demande['AME_STATUT']);
         $autorises = [];
         if ($actuel === 'En attente' && in_array(self::SECRETAIRE, $roles, true)) {
-            $autorises = ['Acceptee', 'Refusee', 'Transmise au chef'];
+            $autorises = ['Valide', 'Refuse', 'Transmise au chef'];
         } else if ($actuel === 'Transmise au chef' && in_array(self::CHEF, $roles, true)) {
-            $autorises = ['Acceptee', 'Refusee'];
+            $autorises = ['Valide', 'Refuse'];
         }
 
         if (!in_array($statut, $autorises, true)) {
@@ -180,9 +180,13 @@ class AmenagementController extends Controller
 
     private function envoyerListe(array $lignes, int $status): void
     {
+        $stockage = new JustificatifStockage();
+
         $liste = [];
         foreach ($lignes as $ligne) {
-            $liste[] = (new AmenagementResource($ligne))->toArray();
+            $demande = (new AmenagementResource($ligne))->toArray();
+            $demande['aUnJustificatif'] = $stockage->chemin($demande['id']) !== null;
+            $liste[] = $demande;
         }
 
         Resource::success($status, $liste);

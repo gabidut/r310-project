@@ -2,34 +2,66 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Aménagements de scolarité</title>
+    <title>Ma demande d'aménagement</title>
 </head>
 <body>
-<h1>Aménagements de scolarité</h1>
-
-<label for="type">Type de demande</label>
-<select id="type">
-    <option>Tiers-temps</option>
-    <option>Dispense d'assiduité</option>
-    <option>Aménagement d'emploi du temps</option>
-    <option>Matériel adapté</option>
-</select>
-<button id="envoyer">Envoyer la demande</button>
-
-<p id="message"></p>
-<h2>Mes demandes</h2>
-<ul id="liste"></ul>
-
+<link rel="stylesheet" href="/front/js/modules/scolarite/views/amenagements.css">
+<div class="ame-page">
+    <h1>Ma demande d'aménagement</h1>
+    <p id="message" role="status"></p>
+    <div class="ame-colonnes">
+        <div class="ame-carte">
+            <label for="type">Type de demande</label>
+            <select id="type">
+                <option>Tiers-temps</option>
+                <option>Dispense d'assiduité</option>
+                <option>Aménagement d'emploi du temps</option>
+                <option>Matériel adapté</option>
+            </select>
+            <label for="justificatif">Justificatif (médecin, spécialiste) : PDF, JPG ou PNG, 2 Mo maximum</label>
+            <input id="justificatif" type="file" accept=".pdf,.jpg,.jpeg,.png">
+            <br>
+            <button id="envoyer" class="ame-bouton">Envoyer ma demande</button>
+        </div>
+        <div class="ame-carte">
+            <h2>Suivi de ma demande</h2>
+            <div id="liste"></div>
+        </div>
+    </div>
+</div>
 <script type="module">
+    import {nomStatut, creerElement} from "/front/js/modules/scolarite/views/amenagements-commun.js";
+
     const liste = document.getElementById("liste");
     const message = document.getElementById("message");
+    const champ = document.getElementById("justificatif");
 
     function afficher(demandes) {
         liste.innerHTML = "";
         for (const demande of demandes) {
-            const ligne = document.createElement("li");
-            ligne.textContent = demande.libelle + " : " + demande.statut;
-            liste.append(ligne);
+            liste.append(creerElement("p", demande.libelle, ""));
+
+            const etapes = ["En attente"];
+            if (demande.statut === "Transmise au chef") {
+                etapes.push("Transmise au chef");
+            }
+            if (demande.statut === "Valide" || demande.statut === "Refuse") {
+                etapes.push(demande.statut);
+            }
+            if (!etapes.includes(demande.statut)) {
+                etapes.length = 0;
+                etapes.push(demande.statut);
+            }
+            for (const etape of etapes) {
+                let classe = "ame-badge";
+                if (etape === demande.statut) {
+                    classe = "ame-badge ame-actif";
+                }
+                liste.append(creerElement("span", nomStatut(etape), classe));
+            }
+        }
+        if (demandes.length === 0) {
+            liste.textContent = "Aucune demande.";
         }
     }
 
@@ -42,11 +74,17 @@
     }
 
     async function envoyer() {
-        const libelle = document.getElementById("type").value;
+        if (champ.files.length === 0) {
+            message.textContent = "Ajoute un justificatif.";
+            return;
+        }
+        const donnees = new FormData();
+        donnees.append("AME_LIBELLE", document.getElementById("type").value);
+        donnees.append("justificatif", champ.files[0]);
         try {
-            const demandes = await window.apiHelper.post("scolarite/amenagements", {AME_LIBELLE: libelle});
-            afficher(demandes);
-            message.textContent = "Demande envoyée.";
+            afficher(await window.apiHelper.post("scolarite/amenagements", donnees));
+            champ.value = "";
+            message.textContent = "Demande envoyée. Elle a été transmise à la scolarité.";
         } catch (erreur) {
             message.textContent = erreur.message;
         }

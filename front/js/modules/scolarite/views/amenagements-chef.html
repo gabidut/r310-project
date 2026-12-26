@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dossiers à arbitrer</title>
+</head>
+<body>
+<link rel="stylesheet" href="/front/js/modules/scolarite/views/amenagements.css">
+<div class="ame-page">
+    <h1>Dossiers à arbitrer</h1>
+    <p>Chef de département : aménagements transmis par la scolarité.</p>
+    <p id="message" role="status"></p>
+    <div id="liste"></div>
+</div>
+<script type="module">
+    import {afficherGestion} from "/front/js/modules/scolarite/views/amenagements-commun.js";
+
+    afficherGestion("Transmise au chef", [
+        {texte: "Accorder", statut: "Valide"},
+        {texte: "Refuser", statut: "Refuse"}
+    ]);
+</script>
+</body>
+</html>
