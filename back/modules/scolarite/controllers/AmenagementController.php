@@ -4,13 +4,10 @@ namespace modules\scolarite\controllers;
 
 use core\Controller;
 use core\Resource;
-use Database;
-use models\vieetudiante\Amenagement;
-use modules\scolarite\resources\AmenagementsResource;
+use models\acteurs\Etudiant;
+use modules\scolarite\models\AmenagementModel;
+use modules\scolarite\resources\AmenagementResource;
 
-/**
- * Demandes d'aménagement de l'étudiant connecté.
- */
 class AmenagementController extends Controller
 {
     // 32 caractères maximum (taille de la colonne AME_LIBELLE)
@@ -21,57 +18,62 @@ class AmenagementController extends Controller
         "Matériel adapté",
     ];
 
-    public function mesDemandes(): void
+    public function index(): void
     {
-        $perId = $this->session->get('PER_ID');
-        if ($perId === null) {
-            Resource::error('Non authentifié', 401);
-        }
-
-        $requete = Database::getInstance()->prepare('SELECT * FROM TD_AMENAGEMENT WHERE PER_ID = ?');
-        $requete->execute([$perId]);
-
-        $demandes = [];
-        foreach ($requete->fetchAll() as $ligne) {
-            $demandes[] = Amenagement::fromArray($ligne);
-        }
-
-        (new AmenagementsResource($demandes))->send();
+        $this->envoyerListe($this->etudiantConnecte(), 200);
     }
 
-    public function demander(): void
+    public function store(): void
     {
-        $perId = $this->session->get('PER_ID');
-        if ($perId === null) {
-            Resource::error('Non authentifié', 401);
-        }
+        $idEtudiant = $this->etudiantConnecte();
 
-        $donnees = $this->getInput();
-        $libelle = $donnees['libelle'] ?? '';
+        $input = $this->getInput();
+        $libelle = $input['AME_LIBELLE'] ?? null;
+
         if (!in_array($libelle, self::TYPES, true)) {
             Resource::error("Type d'aménagement inconnu", 400);
         }
 
-        // Seul un étudiant peut faire une demande
-        $requete = Database::getInstance()->prepare('SELECT PER_ID FROM TD_ETUDIANT WHERE PER_ID = ?');
-        $requete->execute([$perId]);
-        if (!$requete->fetch()) {
-            Resource::error('Réservé aux étudiants', 403);
+        $model = new AmenagementModel();
+
+        if ($model->existeEnAttente($idEtudiant, $libelle)) {
+            Resource::error("Cette demande est déjà en attente", 409);
         }
 
-        $requete = Database::getInstance()->prepare(
-            "SELECT AME_ID FROM TD_AMENAGEMENT WHERE PER_ID = ? AND AME_LIBELLE = ? AND AME_STATUT = 'EN_ATTENTE'"
-        );
-        $requete->execute([$perId, $libelle]);
-        if ($requete->fetch()) {
-            Resource::error('Cette demande est déjà en attente', 409);
+        $id = bin2hex(random_bytes(16));
+        $ok = $model->ajouterAmenagement($id, $idEtudiant, $libelle);
+
+        if (!$ok) {
+            Resource::error("Erreur lors de l'ajout de la demande", 500);
         }
 
-        $requete = Database::getInstance()->prepare(
-            "INSERT INTO TD_AMENAGEMENT (AME_ID, PER_ID, AME_LIBELLE, AME_STATUT) VALUES (?, ?, ?, 'EN_ATTENTE')"
-        );
-        $requete->execute([bin2hex(random_bytes(16)), $perId, $libelle]);
+        $this->envoyerListe($idEtudiant, 201);
+    }
 
-        $this->mesDemandes();
+    private function etudiantConnecte(): string
+    {
+        $id = $this->session->get('PER_ID');
+
+        if ($id === null) {
+            Resource::error("Non authentifié", 401);
+        }
+
+        if (!Etudiant::findById($id)) {
+            Resource::error("Réservé aux étudiants", 403);
+        }
+
+        return $id;
+    }
+
+    private function envoyerListe(string $idEtudiant, int $status): void
+    {
+        $model = new AmenagementModel();
+
+        $liste = [];
+        foreach ($model->listerParEtudiant($idEtudiant) as $ligne) {
+            $liste[] = (new AmenagementResource($ligne))->toArray();
+        }
+
+        Resource::success($status, $liste);
     }
 }

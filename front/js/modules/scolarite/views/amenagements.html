@@ -44,7 +44,7 @@
     async function envoyer() {
         const libelle = document.getElementById("type").value;
         try {
-            const demandes = await window.apiHelper.post("scolarite/amenagements", {libelle: libelle});
+            const demandes = await window.apiHelper.post("scolarite/amenagements", {AME_LIBELLE: libelle});
             afficher(demandes);
             message.textContent = "Demande envoyée.";
         } catch (erreur) {
