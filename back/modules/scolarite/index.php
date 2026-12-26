@@ -6,5 +6,6 @@ return [
         ['GET', 'scolarite/query/:queryIndex', 'scolarite/MainScolariteController@query'],
         ['GET', 'scolarite/etudiant/:id/absences', 'modules\\scolarite\\controllers\\AbsenceController@indexByEtudiant'],
         ['GET', 'scolarite/absences/:id', 'modules\\scolarite\\controllers\\AbsenceController@show'],
+        ['POST', 'scolarite/absences', 'modules\\scolarite\\controllers\\AbsenceController@store'],
     ]
 ];

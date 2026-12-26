@@ -10,7 +10,7 @@ class AbsenceResource extends Resource
             'id' => $this->resource->ABS_ID,
             'dateDebut' => $this->resource->ABS_DATE_DEBUT,
             'dateFin' => $this->resource->ABS_DATE_FIN,
-            'justificatif' => $this->resource->ABS_JUSTIFICATIF,
+            'justificatif' => $this->resource->ABS_JUSTIFICATIF ?? null,
             'statut' => $this->resource->ABS_STATUT,
         ];
     }
