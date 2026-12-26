@@ -108,6 +108,47 @@ class AbsenceController extends Controller
 
         (new AbsenceResource($absenceUpdated))->send(200);
     }
+
+    public function updateJustificatif(string $id): void {
+        $input = $this->getInput();
+        $justificatif = $input['ABS_JUSTIFICATIF'] ?? null;
+
+        if (!$justificatif) {
+            Resource::error("Le justificatif est manquant", 400);
+        }
+
+        // Récupérer l'extension en minuscules
+        $extension = strtolower(pathinfo($justificatif, PATHINFO_EXTENSION));
+
+        // Vérifier les extensions autorisées
+        $extensionsAutorisees = ['pdf', 'jpg', 'jpeg', 'png'];
+
+        if(!in_array($extension, $extensionsAutorisees)) {
+            Resource::error("Le justificatif doit être un fichier PDF , JPG, JPEG ou PNG", 400);
+        }
+
+        $absence = Absence::findById($id);
+
+        if (!$absence) {
+            Resource::error("Absence introuvable", 404);
+        }
+
+        $model = new AbsenceModel();
+        $ok = $model->modifierJustificatif($id, $justificatif);
+
+        if (!$ok) {
+            Resource::error("Erreur lors de la mise à jour du justificatif de l'absence", 500);
+        }
+
+        // Récupérer l'absence mise à jour
+        $absenceUpdated = Absence::findById($id);
+
+        if (!$absenceUpdated) {
+            Resource::error("Absence mise à jour mais impossible de la récupérer", 500);
+        }
+
+        (new AbsenceResource($absenceUpdated))->send(200);
+    }
 }
 
 

@@ -8,6 +8,6 @@ return [
         ['GET', 'scolarite/absences/:id', 'modules\\scolarite\\controllers\\AbsenceController@show'],
         ['POST', 'scolarite/absences', 'modules\\scolarite\\controllers\\AbsenceController@store'],
         ['PUT', 'scolarite/absences/:id/statut', 'modules\\scolarite\\controllers\\AbsenceController@updateStatut'],
-       
+        ['PUT', 'scolarite/absences/:id/justificatif', 'modules\\scolarite\\controllers\\AbsenceController@updateJustificatif'],
     ]
 ];
