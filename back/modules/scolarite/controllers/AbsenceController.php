@@ -9,25 +9,57 @@ use models\acteurs\Etudiant;
 use modules\scolarite\resources\AbsenceResource;
 use modules\scolarite\models\AbsenceModel;
 
+
 class AbsenceController extends Controller
 {
-    public function indexByEtudiant(string $id): void{
+    use RequiresRoleScolarite;
+
+    private const ETUDIANTS = ['601', '602'];//etudiants et etudiants apprenti 
+    private const ENSEIGNANTS = ['501', '502', '503'];//Directeur etude,enseignant titu et vac
+    private const SECRETAIRE = '304';
+    private const PERSONNEL = ['501', '502', '503', '304', '301'];//DE,ET,EV,S,CD
+
+    private function estPersonnel(array $roles): bool
+    {
+        return count(array_intersect(self::PERSONNEL, $roles)) > 0;
+    }
+
+    public function indexByEtudiant(string $id): void
+    {
+
+        $roles = $this->exigerRole(array_merge(self::ETUDIANTS, self::PERSONNEL));
+
+        if (!$this->estPersonnel($roles) && trim($this->session->get('PER_ID')) !== trim($id)) {
+
+            Resource::error("Accès refusé", 403);
+        }
+        
         $etudiant = Etudiant::findById($id);
-        if(!$etudiant){
+        if (!$etudiant) {
             Resource::error("Etudiant introuvable",404);
         }
         $absences =$etudiant->getAbsences();
         AbsenceResource::collection($absences, 200);
     }
-    public function show(string $id): void{
+
+    public function show(string $id): void
+    {
+        $roles = $this->exigerRole(array_merge(self::ETUDIANTS, self::PERSONNEL));
         $absence = Absence::findById($id);
-        if(!$absence){
+
+        if (!$absence) {
             Resource::error("Absence introuvable",404);
+        }
+        if (!$this->estPersonnel($roles) && trim($this->session->get('PER_ID')) !== trim($absence->PER_ID)) {
+            Resource::error("Accès refusé", 403);
         }
         (new AbsenceResource($absence))->send(200);
     }
 
-    public function store(): void{
+    public function store(): void
+    {
+
+        $this->exigerRole(array_merge(self::ENSEIGNANTS, [self::SECRETAIRE]));
         
         $input =  $this->getInput();
 
@@ -35,17 +67,17 @@ class AbsenceController extends Controller
         $dateDebut = $input['ABS_DATE_DEBUT'] ?? null;
         $dateFin = $input['ABS_DATE_FIN'] ?? null;
 
-        if(!$idetudiant || !$dateDebut || !$dateFin){
+        if (!$idetudiant || !$dateDebut || !$dateFin) {
             Resource::error("Paramètres manquants",400);
         }
 
         $etudiant = Etudiant::findById($idetudiant);
 
-        if(!$etudiant){
+        if (!$etudiant) {
             Resource::error("Etudiant introuvable",404);
         }
 
-        if($dateDebut > $dateFin) {
+        if ($dateDebut > $dateFin) {
             Resource::error("La date de début ne peut pas être postérieure à la date de fin", 400);
         }
 
@@ -56,7 +88,7 @@ class AbsenceController extends Controller
         
         $ok = $model->ajouterAbsence($id, $idetudiant, $dateDebut, $dateFin, $statut);
 
-        if(!$ok){
+        if (!$ok) {
             Resource::error("Erreur lors de l'ajout de l'absence", 500);
         }
 
@@ -69,15 +101,20 @@ class AbsenceController extends Controller
         
     }
 
-    public function updateStatut(string $id): void {
+    public function updateStatut(string $id): void 
+    {
+
+        $this->exigerRole([self::SECRETAIRE]);
+
         $input = $this->getInput();
+
         $statut = $input['ABS_STATUT'] ?? null;
 
         if (!$statut) {
             Resource::error("Le statut est manquant", 400);
         }
         
-        if (!in_array($statut, ['En attente', 'Justifiee', 'Non justifiee'])) {
+        if (!in_array($statut, ['En attente', 'Justifiee', 'Non justifiee'], true)) {
             Resource::error("Statut invalide. Les valeurs possibles sont : 'En attente', 'Justifiee', 'Non justifiee'", 400);
         }
 
@@ -109,12 +146,17 @@ class AbsenceController extends Controller
         (new AbsenceResource($absenceUpdated))->send(200);
     }
 
-    public function updateJustificatif(string $id): void {
+    public function updateJustificatif(string $id): void 
+    {
+
+        $this->exigerRole(self::ETUDIANTS);
+
         $input = $this->getInput();
+
         $justificatif = $input['ABS_JUSTIFICATIF'] ?? null;
 
         if (!is_string($justificatif) || trim($justificatif) === '') {
-            Resource::error("Le justificatif est manquant ou invalde", 400);
+            Resource::error("Le justificatif est manquant ou invalide", 400);
         }
 
         if (strlen($justificatif) > 255) {
@@ -127,7 +169,7 @@ class AbsenceController extends Controller
         // Vérifier les extensions autorisées
         $extensionsAutorisees = ['pdf', 'jpg', 'jpeg', 'png'];
 
-        if(!in_array($extension, $extensionsAutorisees,true)) {
+        if (!in_array($extension, $extensionsAutorisees, true)) {
             Resource::error("Le justificatif doit être un fichier PDF , JPG, JPEG ou PNG", 400);
         }
 
@@ -135,6 +177,9 @@ class AbsenceController extends Controller
 
         if (!$absence) {
             Resource::error("Absence introuvable", 404);
+        }
+        if (trim($this->session->get('PER_ID')) !== trim($absence->PER_ID)) {
+            Resource::error("Accès refusé", 403);
         }
 
         $model = new AbsenceModel();
