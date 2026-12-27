@@ -34,7 +34,7 @@ class AbsenceModel extends Model
         FROM TD_ABSENCE a 
         JOIN TD_PERSONNE p ON a.PER_ID = p.PER_ID 
         WHERE a.ABS_STATUT = ?
-        ORDER BY a.ABS_DATE_DEBUT;
+        ORDER BY a.ABS_DATE_DEBUT";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$statut]);
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
