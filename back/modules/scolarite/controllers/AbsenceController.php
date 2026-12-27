@@ -8,6 +8,7 @@ use models\vieetudiante\Absence;
 use models\acteurs\Etudiant;
 use modules\scolarite\resources\AbsenceResource;
 use modules\scolarite\models\AbsenceModel;
+use modules\scolarite\resources\AbsenceGestionResource;
 
 
 class AbsenceController extends Controller
@@ -197,6 +198,18 @@ class AbsenceController extends Controller
         }
 
         (new AbsenceResource($absenceUpdated))->send(200);
+    }
+
+    public function aTraiter(): void
+    {
+        $this->exigerRole([self::SECRETAIRE]);
+
+        $model = new AbsenceModel();
+        $absences = $model->listerParStatut('En attente');
+        // Utiliser la ressource AbsenceGestionResource pour transformer les absences
+        $ressources = array_map(fn($absence) => (new AbsenceGestionResource($absence))->toArray(), $absences);
+
+        Resource::success(200, $ressources);
     }
 }
 

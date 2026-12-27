@@ -27,4 +27,16 @@ class AbsenceModel extends Model
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([$justificatif, $id]);
     }
+
+    public function listerParStatut(string $statut): array
+    {
+        $sql = "SELECT a.*, p.PER_NOM, p.PER_PRENOM 
+        FROM TD_ABSENCE a 
+        JOIN TD_PERSONNE p ON a.PER_ID = p.PER_ID 
+        WHERE a.ABS_STATUT = ?
+        ORDER BY a.ABS_DATE_DEBUT;
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$statut]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
 }
