@@ -60,6 +60,10 @@ return [
         ['GET', 'acteurs/affectationressource/lignes', 'modules\acteurs\controllers\ActeursAffectationRessourceController@getLignes'],
         ['POST', 'acteurs/affectationressource/enregistrer', 'modules\acteurs\controllers\ActeursAffectationRessourceController@enregistrer'],
 
+        // Heures effectuées par ressource (lecture seule)
+        ['GET', 'acteurs/heureseffectuees/configuration', 'modules\acteurs\controllers\ActeursHeuresEffectueesController@getConfiguration'],
+        ['GET', 'acteurs/heureseffectuees/donnees', 'modules\acteurs\controllers\ActeursHeuresEffectueesController@getDonnees'],
+
         // Demande d'ajout d'un enseignant à une ressource
         ['GET', 'acteurs/demandeenseignant/getallens', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getTitulaires'],
         ['GET', 'acteurs/demandeenseignant/vacataires', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getVacataires'],
