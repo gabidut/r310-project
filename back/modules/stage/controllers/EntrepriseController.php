@@ -22,8 +22,52 @@ class EntrepriseController extends StageBaseController
         $this->requireLecture();
 
         $recherche = $this->lireTexte($_GET, 'q', 64, false);
+        $ville = $this->lireTexte($_GET, 'ville', 32, false);
 
-        (new EntrepriseListResource((new EntrepriseModel())->findAll($recherche)))->send(200);
+        (new EntrepriseListResource((new EntrepriseModel())->findAll($recherche, $ville)))->send(200);
+    }
+
+    // GET /stage/entreprises/villes   (villes proposées dans le filtre de la liste)
+    public function villes(): void
+    {
+        $this->requireLecture();
+
+        Resource::success(200, (new EntrepriseModel())->villes());
+    }
+
+    // PUT /stage/entreprises/:id   (secteur, e-mail et responsable des stages)
+    public function update(string $id): void
+    {
+        $this->requireRole(self::ROLE_SECRETAIRE, self::ROLE_RESP_STAGE);
+
+        $model = new EntrepriseModel();
+        if ($model->findById($id) === null) {
+            Resource::error("Entreprise introuvable : {$id}", 404);
+        }
+
+        $input = $this->getInput();
+        $data = [];
+
+        if (array_key_exists('secteur', $input)) {
+            $data['ENT_SECTEUR'] = $this->lireTexte($input, 'secteur', 100, false);
+        }
+        if (array_key_exists('responsableStages', $input)) {
+            $data['ENT_RESPONSABLE'] = $this->lireTexte($input, 'responsableStages', 100, false);
+        }
+        if (array_key_exists('email', $input)) {
+            $email = $this->lireTexte($input, 'email', 255, false);
+            if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                Resource::error("Le champ 'email' n'est pas une adresse e-mail valide", 400);
+            }
+            $data['ENT_MAIL'] = $email;
+        }
+        if ($data === []) {
+            Resource::error('Aucun champ à modifier', 400);
+        }
+
+        $model->update($id, $data);
+
+        (new EntrepriseResource($model->findById($id)))->send(200);
     }
 
     // GET /stage/entreprises/:id
