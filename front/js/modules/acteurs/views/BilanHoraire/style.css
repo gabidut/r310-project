@@ -415,6 +415,7 @@ button {
 
 .cours-table {
     min-width: 0;
+    max-width: 100%;
 }
 
 .annual-table {
@@ -426,6 +427,8 @@ button {
 }
 
 .cours-scroll {
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     border: 1px solid #d9e8e3;
     border-radius: 8px;
@@ -658,5 +661,39 @@ button {
     .ech-month .pastille {
         width: 14px;
         height: 14px;
+    }
+
+    .array {
+        padding: 8px;
+    }
+
+    /* Tableau mensuel : colonnes fluides, aucun défilement horizontal. */
+    .monthly-table {
+        --cols: minmax(0, 1fr) repeat(4, minmax(34px, 46px));
+    }
+
+    .monthly-table .cours-row {
+        min-width: 0;
+    }
+
+    .monthly-table .cours-row > .cell {
+        padding: 5px 2px;
+        font-size: 12px;
+    }
+
+    .monthly-table .cours-row > .cell-ens {
+        padding-left: 6px;
+        padding-right: 4px;
+        line-height: 28px;
+    }
+
+    .monthly-table .month-input {
+        max-width: 100%;
+        padding: 3px 1px;
+        font-size: 12px;
+    }
+
+    .monthly-table .stage-tag {
+        display: none;
     }
 }

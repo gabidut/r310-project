@@ -235,12 +235,14 @@ class ActeursBilanHoraireController extends Controller
      * Renvoie tous les vacataires avec leurs lignes d'enseignement.
      *
      * Sert de source à l'export XLSX et à l'envoi des bilans par mail.
+     * Réservé aux rôles d'écriture (304 et 305) ; l'administrateur (101) est
+     * en lecture seule.
      *
      * @return void
      */
     public function exportAll(): void
     {
-        $this->requireRole(self::ACCESS_ROLES);
+        $this->requireWriteRole();
 
         $model = new ActeursBilanHoraireModel();
         $vacs = $model->getAllVac();

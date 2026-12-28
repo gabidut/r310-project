@@ -608,13 +608,17 @@ function createLine(line) {
         meta.textContent = [libelleMois, annee].filter(Boolean).join(' ') || String(line.periode ?? '')
     }
 
-    titre.append(natureChip, nom, meta)
+    titre.append(natureChip, nom)
+
+    const sousTitre = document.createElement('div')
+    sousTitre.className = 'decl-sub'
 
     const chip = document.createElement('span')
     chip.className = `statut-chip statut-${STATUT_CLASSES[statut] ?? 'non-envoye'}`
     chip.textContent = STATUT_LABELS[statut] ?? 'Non envoyé'
 
-    header.append(titre, chip)
+    sousTitre.append(meta, chip)
+    header.append(titre, sousTitre)
     bloc.appendChild(header)
 
     const body = document.createElement('div')

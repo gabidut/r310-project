@@ -349,7 +349,8 @@ function updateToolbar() {
     renderEcheancier()
 
     lectureSeuleEl.hidden = !lectureSeule
-    downloadBtn.disabled = actionEnCours
+    downloadBtn.disabled = lectureSeule || actionEnCours
+    downloadBtn.title = lectureSeule ? "Accès en lecture seule : le téléchargement du bilan est réservé aux rôles 304 et 305." : 'Télécharger le tableur'
     sendBtn.disabled = lectureSeule || actionEnCours
     sendBtn.title = lectureSeule ? "Accès en lecture seule : l'envoi des bilans est réservé aux rôles 304 et 305." : 'Envoyer les bilans par mail'
 }
@@ -890,7 +891,7 @@ function bytesToBase64(bytes) {
 }
 
 downloadBtn.addEventListener('click', async () => {
-    if (actionEnCours) return
+    if (lectureSeule || actionEnCours) return
 
     actionEnCours = true
     updateToolbar()

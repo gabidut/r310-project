@@ -413,6 +413,13 @@ button {
     min-width: 0;
 }
 
+.decl-sub {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 10px;
+}
+
 .decl-chip {
     padding: 1px 7px;
     background-color: white;
@@ -785,6 +792,30 @@ button {
     }
 
     .decl-header {
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 9px 10px;
+    }
+
+    .decl-title {
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .decl-resource {
+        flex: 1;
+        min-width: 0;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+
+    .decl-sub {
+        justify-content: space-between;
+        gap: 8px;
     }
 }
