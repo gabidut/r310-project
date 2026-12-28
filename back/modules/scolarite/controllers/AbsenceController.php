@@ -40,7 +40,8 @@ class AbsenceController extends Controller
             Resource::error("Etudiant introuvable",404);
         }
         $absences =$etudiant->getAbsences();
-        AbsenceResource::collection($absences, 200);
+        $ressources = array_map(fn($absence) => (new AbsenceResource($absence))->toArray(), $absences);
+        Resource::success(200, $ressources);
     }
 
     public function show(string $id): void
