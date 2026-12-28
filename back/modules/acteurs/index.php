@@ -60,6 +60,13 @@ return [
         ['GET', 'acteurs/affectationressource/lignes', 'modules\acteurs\controllers\ActeursAffectationRessourceController@getLignes'],
         ['POST', 'acteurs/affectationressource/enregistrer', 'modules\acteurs\controllers\ActeursAffectationRessourceController@enregistrer'],
 
+        // Programme national et adaptations locales
+        ['GET', 'acteurs/programmenational/configuration', 'modules\acteurs\controllers\ActeursProgrammeNationalController@getConfiguration'],
+        ['GET', 'acteurs/programmenational/maquette', 'modules\acteurs\controllers\ActeursProgrammeNationalController@getMaquette'],
+        ['POST', 'acteurs/programmenational/enregistrer', 'modules\acteurs\controllers\ActeursProgrammeNationalController@enregistrer'],
+        ['POST', 'acteurs/programmenational/ajouter-annee', 'modules\acteurs\controllers\ActeursProgrammeNationalController@ajouterAnnee'],
+        ['POST', 'acteurs/programmenational/ajouter-ressource', 'modules\acteurs\controllers\ActeursProgrammeNationalController@ajouterRessource'],
+
         // Demande d'ajout d'un enseignant à une ressource
         ['GET', 'acteurs/demandeenseignant/getallens', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getTitulaires'],
         ['GET', 'acteurs/demandeenseignant/vacataires', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getVacataires'],
