@@ -1,3 +1,13 @@
+[hidden] {
+    display: none !important;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
     display: flex;
     flex-direction: column;
@@ -5,19 +15,6 @@ body {
     height: 100vh;
     margin: 0;
     overflow: hidden;
-    align-items: center;
-}
-
-body > button.btn {
-    width: min-content;
-    margin: 0 auto 20px auto;
-}
-
-.lecture-seule {
-    margin: 0 20px 10px 20px;
-    color: #526262;
-    font-size: 13px;
-    text-align: center;
 }
 
 button {
@@ -25,6 +22,7 @@ button {
 }
 
 .title {
+    position: relative;
     display: grid;
     align-items: center;
 }
@@ -46,11 +44,15 @@ button {
 #main-container {
     display: flex;
     flex-direction: column;
+    flex: 0 1 auto;
+    height: min-content;
+    width: calc(100% - 60px);
+    max-width: 1500px;
     min-height: 0;
-    width: 70%;
     gap: 10px;
-    margin: 0 30px 10px 30px;
-    padding: 10px;
+    margin: 0 auto 16px auto;
+    padding: 12px;
+    overflow-y: auto;
     background-color: lightgrey;
     border-radius: 20px;
 }
@@ -60,39 +62,140 @@ button {
     height: min-content;
 }
 
-#main-container > div {
+/* ---------- Barre d'outils ---------- */
+
+.toolbar {
     display: flex;
     flex-direction: column;
-    background-color: white;
-    border-radius: 10px;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+    background-color: #f7faf9;
+    border: 1px solid #d5e4e0;
+    border-radius: 12px;
 }
+
+.toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.teacher-fields {
+    position: relative;
+    min-width: 0;
+    padding-top: 10px;
+    border-top: 1px solid #e0ece8;
+}
+
+.toolbar-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334644;
+    white-space: nowrap;
+}
+
+.mode-toggle {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 3px;
+    gap: 2px;
+    background-color: white;
+    border: 1px solid #b9c9c5;
+    border-radius: 8px;
+}
+
+.mode-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 6px;
+    color: #455a57;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .15s, color .15s;
+}
+
+.mode-btn:hover {
+    background-color: #e8f4f0;
+}
+
+.mode-btn.active {
+    background-color: #1E5250;
+    color: white;
+}
+
+.mode-btn:focus-within {
+    outline: 2px solid #1E5250;
+    outline-offset: 1px;
+}
+
+.mode-btn input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- Sélecteurs ---------- */
 
 .select_pers {
     position: relative;
     display: flex;
-    width: 300px;
+    align-items: center;
+    justify-content: center;
+    width: 280px;
     max-width: 100%;
-    height: min-content;
+    height: 34px;
+    padding: 0 24px 0 10px;
     text-align: center;
     background-color: white;
-    border: 1px solid black;
-    border-radius: 5px;
-    justify-content: center;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1b2b29;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.select_pers p:not(.picker-icon) {
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .select_pers .picker-icon {
     position: absolute;
-    right: 5px;
+    right: 8px;
+    margin: 0;
     transform: rotate(90deg);
+    transition: transform .15s;
     user-select: none;
+    font-size: 12px;
 }
 
 .select_pers:hover {
-    opacity: 75%;
+    border-color: #1E5250;
+}
+
+.select_pers:focus-visible {
+    outline: 2px solid #1E5250;
+    outline-offset: 1px;
 }
 
 .select_pers.disabled {
-    opacity: 60%;
+    opacity: .55;
     cursor: not-allowed;
     pointer-events: none;
 }
@@ -104,70 +207,166 @@ button {
 .selecter {
     position: absolute;
     display: none;
-    width: 300px;
+    box-sizing: border-box;
+    width: 280px;
     max-width: 100%;
     max-height: 300px;
-    z-index: 2;
-    overflow-y: scroll;
+    padding: 4px 0;
+    z-index: 50;
+    overflow-y: auto;
     background-color: white;
-    border: 1px solid black;
-    border-radius: 5px;
+    border: 1px solid #6f8f89;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+
+.selecter p {
+    margin: 0;
+    padding: 7px 12px;
+    font-size: 13px;
+    text-align: left;
+    color: #1b2b29;
+    white-space: normal;
+    cursor: pointer;
 }
 
 .selecter p:hover {
-    background-color: #00000050;
+    background-color: #e8f4f0;
 }
 
-.ens-needed {
-    padding: 10px;
-    gap: 10px;
+/* ---------- Formulaire ---------- */
+
+.form-card {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    gap: 12px;
+    padding: 12px;
+    background-color: white;
+    border: 1px solid #d5e4e0;
+    border-radius: 10px;
 }
 
-.ens-needed > div[class] {
+.is_ens,
+.is_vac,
+.is_new {
+    position: relative;
     display: none;
 }
 
-#main-container .ens-needed .is_ens {
-    display: block;
+.is_ens,
+.is_vac {
+    padding: 2px;
 }
 
-.ens-needed > div:last-child {
-    grid-template-columns: repeat(4, 1fr);
-    column-gap: 10px;
-}
-
-.ens-needed > div > p {
-    grid-row: 1;
-}
-
-#main-container .res-concerned {
+.res-concerned {
     position: relative;
-    flex-direction: row;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 20px;
-    padding: 10px;
+    gap: 8px;
+    padding: 2px;
 }
 
-#main-container .reason {
-    gap: 10px;
-    padding: 10px;
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.form-field > span {
+    color: #334644;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.form-field input,
+.form-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    background-color: white;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
+    color: #12211f;
+    font: inherit;
+    font-size: 13px;
+}
+
+.form-field input {
+    height: 36px;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+    outline: 2px solid #1E5250;
+    outline-offset: -1px;
+    border-color: #1E5250;
+}
+
+.reason {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 12px;
+    border-top: 1px solid #e6f0ed;
 }
 
 .reason textarea {
     min-height: 48px;
+    padding: 10px;
     overflow-y: hidden;
     resize: none;
+    font-size: 14px;
+    line-height: 1.5;
 }
+
+/* ---------- Lecture seule et bouton ---------- */
+
+.lecture-seule {
+    align-self: center;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 0 16px 10px 16px;
+    padding: 8px 12px;
+    background-color: #fff4d6;
+    border: 1px solid #e0b84a;
+    border-radius: 8px;
+    color: #6b4e00;
+    font-size: 13px;
+    text-align: center;
+}
+
+body > button.btn {
+    align-self: center;
+    width: min-content;
+    min-width: 140px;
+    height: 36px;
+    margin: 0 auto 16px auto;
+}
+
+body > button.btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* ---------- Modales ---------- */
 
 .modal-overlay {
     position: fixed;
     inset: 0;
-    z-index: 10;
+    z-index: 2000;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    background-color: rgba(0, 0, 0, 0.45);
+    padding: 16px;
+    background-color: rgba(15, 35, 33, .45);
 }
 
 .modal-demande {
@@ -175,24 +374,30 @@ button {
     flex-direction: column;
     gap: 12px;
     box-sizing: border-box;
-    width: min(520px, 100%);
-    max-height: calc(100vh - 40px);
+    width: min(540px, 100%);
+    max-height: calc(100vh - 32px);
     overflow-y: auto;
-    padding: 20px;
+    padding: 18px;
     background-color: white;
-    border-radius: 10px;
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .28);
 }
 
 .modal-demande h2 {
     margin: 0;
-    font-size: 18px;
+    color: #1E5250;
+    font-size: 17px;
 }
 
 .modal-resume {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 14px;
+    padding: 10px 12px;
+    background-color: #f7faf9;
+    border: 1px solid #d5e4e0;
+    border-radius: 8px;
+    font-size: 13px;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
@@ -202,20 +407,29 @@ button {
 }
 
 .modal-details {
-    color: #555555;
-    font-size: 13px;
+    color: #526262;
+    font-size: 12px;
 }
 
 .modal-error {
     margin: 0;
-    color: #a00000;
+    padding: 8px 10px;
+    background-color: #fde7e7;
+    border: 1px solid #e9a8a8;
+    border-radius: 8px;
+    color: #8b1c1c;
     font-size: 13px;
 }
 
 .modal-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 8px;
+}
+
+.modal-actions .btn {
+    height: 34px;
 }
 
 @media (max-width: 900px) {
@@ -228,25 +442,25 @@ button {
     }
 
     #main-container {
-        margin: 0 10px 10px 10px;
-        overflow-y: auto;
+        width: calc(100% - 16px);
+        margin: 0 auto 10px auto;
+        padding: 8px;
     }
 
-    #main-container .res-concerned {
-        flex-direction: column;
-        gap: 10px;
-        align-items: start;
+    .toolbar {
+        gap: 8px;
+        padding: 8px;
     }
-}
 
-@media (max-width: 1010px) {
-    #main-container .ens-needed .is_new {
+    .toolbar-group {
+        gap: 6px;
+    }
+
+    .teacher-fields {
+        padding-top: 8px;
+    }
+
+    .form-grid {
         grid-template-columns: 1fr;
-        grid-template-rows: none;
-        row-gap: 5px;
-    }
-
-    #main-container .ens-needed .is_new > p {
-        grid-row: auto;
     }
 }

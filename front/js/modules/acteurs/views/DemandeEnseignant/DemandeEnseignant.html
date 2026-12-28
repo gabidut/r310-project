@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport"
@@ -12,7 +12,7 @@
     </head>
     <body>
         <div class="title">
-            <button class="btn-icon btn-primary btn-sm">
+            <button class="btn-icon btn-primary btn-sm" title="Retour">
                 <i class="bi bi-arrow-left"></i>
             </button>
 
@@ -20,73 +20,96 @@
         </div>
 
         <div id="main-container">
-            <div class="ens-needed">
-                <p><strong>Enseignant souhaité</strong></p>
+            <div class="toolbar">
+                <div class="ens-needed toolbar-group">
+                    <span class="toolbar-label">Enseignant souhaité</span>
 
-                <div>
-                    <input type="radio" name="choice" id="want_tit" checked>
-                    <label for="want_tit">Enseignant titulaire</label>
+                    <div class="mode-toggle" role="radiogroup" aria-label="Enseignant souhaité">
+                        <label class="mode-btn active" for="want_tit">
+                            <input type="radio" name="choice" id="want_tit" checked>
+                            Enseignant titulaire
+                        </label>
+
+                        <label class="mode-btn" for="want_vac">
+                            <input type="radio" name="choice" id="want_vac">
+                            Enseignant vacataire existant
+                        </label>
+
+                        <label class="mode-btn" for="want_new">
+                            <input type="radio" name="choice" id="want_new">
+                            Nouvel enseignant vacataire
+                        </label>
+                    </div>
                 </div>
 
-                <div class="is_ens">
+                <div class="teacher-fields">
+                    <div class="is_ens">
+                        <div class="select_pers">
+                            <p>Sélectionnez un enseignant</p>
+                            <p class="picker-icon">></p>
+                        </div>
+
+                        <div class="selecter"></div>
+                    </div>
+
+                    <div class="is_vac">
+                        <div class="select_pers">
+                            <p>Sélectionnez un vacataire</p>
+                            <p class="picker-icon">></p>
+                        </div>
+
+                        <div class="selecter"></div>
+                    </div>
+
+                    <div class="is_new">
+                        <div class="form-grid">
+                            <label class="form-field" for="new_nom">
+                                <span>Nom</span>
+                                <input type="text" id="new_nom" autocomplete="off">
+                            </label>
+
+                            <label class="form-field" for="new_prenom">
+                                <span>Prénom</span>
+                                <input type="text" id="new_prenom" autocomplete="off">
+                            </label>
+
+                            <label class="form-field" for="new_mail">
+                                <span>Mail</span>
+                                <input type="text" id="new_mail" autocomplete="off">
+                            </label>
+
+                            <label class="form-field" for="new_tel">
+                                <span>Téléphone</span>
+                                <input type="text" id="new_tel" autocomplete="off">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-card">
+                <div class="res-concerned toolbar-group">
+                    <span class="toolbar-label">Ressource concernée</span>
+
                     <div class="select_pers">
-                        <p>Sélectionnez un enseignant</p>
+                        <p>Sélectionnez une ressource</p>
                         <p class="picker-icon">></p>
                     </div>
 
                     <div class="selecter"></div>
                 </div>
-                
-                <div>
-                    <input type="radio" name="choice" id="want_vac">
-                    <label for="want_vac">Enseignant vacataire existant</label>
+
+                <div class="reason">
+                    <label class="form-field" for="motif">
+                        <span>Motif de la demande</span>
+                    </label>
+
+                    <textarea id="motif" autocomplete="off" aria-label="Motif de la demande"></textarea>
                 </div>
-
-                <div class="is_vac">
-                    <div class="select_pers">
-                        <p>Sélectionnez un vacataire</p>
-                        <p class="picker-icon">></p>
-                    </div>
-
-                    <div class="selecter"></div>
-                </div>
-
-                <div>
-                    <input type="radio" name="choice" id="want_new">
-                    <label for="want_new">Nouvel enseignant vacataire</label>
-                </div>
-
-                <div class="is_new">
-                    <p>Nom</p>
-                    <input type="text" id="new_nom" autocomplete="off">
-                    <p>Prénom</p>
-                    <input type="text" id="new_prenom" autocomplete="off">
-                    <p>Mail</p>
-                    <input type="text" id="new_mail" autocomplete="off">
-                    <p>Téléphone</p>
-                    <input type="text" id="new_tel" autocomplete="off">
-                </div>
-            </div>
-
-            <div class="res-concerned">
-                <p><strong>Ressource concernée</strong></p>
-
-                <div class="select_pers">
-                    <p>Sélectionnez une ressource</p>
-                    <p class="picker-icon">></p>
-                </div>
-
-                <div class="selecter"></div>
-            </div>
-
-            <div class="reason">
-                <p><strong>Motif de la demande</strong></p>
-
-                <textarea id="motif" autocomplete="off"></textarea>
             </div>
         </div>
 
-        <button class="btn btn-primary btn-sm">Envoyer</button>
+        <button class="btn btn-primary btn-sm" type="button">Envoyer</button>
 
         <script type="module" src="./script.js"></script>
     </body>

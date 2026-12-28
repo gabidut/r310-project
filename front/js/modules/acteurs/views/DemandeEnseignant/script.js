@@ -109,6 +109,16 @@ want_new.addEventListener('click', () => {
     }
 })
 
+// Reflet visuel du type sélectionné dans les boutons du sélecteur segmenté.
+;[want_ens, want_vac, want_new].forEach(radio => {
+    radio.addEventListener('change', () => {
+        ;[want_ens, want_vac, want_new].forEach(item => {
+            const bouton = item.closest('.mode-btn')
+            if (bouton) bouton.classList.toggle('active', item.checked)
+        })
+    })
+})
+
 // Changement de type d'enseignant : la personne sélectionnée précédemment ne
 // doit pas être conservée pour le nouveau type.
 want_ens.addEventListener('change', () => {

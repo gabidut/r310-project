@@ -1,3 +1,13 @@
+[hidden] {
+    display: none !important;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
     display: flex;
     flex-direction: column;
@@ -12,6 +22,7 @@ button {
 }
 
 .title {
+    position: relative;
     display: grid;
     align-items: center;
 }
@@ -30,48 +41,68 @@ button {
     font-weight: 700;
 }
 
+/* ---------- Choix du gabarit ---------- */
+
 .choice {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    width: min-content;
-    gap: 10px;
-    padding: 10px;
-    margin: 0 auto;
-    background-color: grey;
-    text-wrap: nowrap;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100% - 60px);
+    gap: 3px;
+    padding: 4px;
+    margin: 0 auto 10px auto;
+    background-color: #f7faf9;
+    border: 1px solid #d5e4e0;
     border-radius: 10px;
+    text-wrap: nowrap;
 }
 
 .mail-choice {
     border: none;
     border-radius: 6px;
-    padding: 7px 14px;
-    background-color: #ffffff;
-    color: #222222;
-    font-size: 14px;
+    padding: 6px 16px;
+    background-color: transparent;
+    color: #455a57;
+    font-family: inherit;
+    font-size: 13px;
     font-weight: 600;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .mail-choice:hover {
-    background-color: #e7eeee;
+    background-color: #e8f4f0;
 }
 
 .mail-choice.is-active {
-    background-color: #1e5250;
+    background-color: #1E5250;
     color: #ffffff;
 }
+
+.mail-choice:focus-visible {
+    outline: 2px solid #1E5250;
+    outline-offset: 1px;
+}
+
+.mail-choice:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* ---------- Conteneur principal ---------- */
 
 #main-container {
     display: flex;
     flex: 1;
+    width: calc(100% - 60px);
+    max-width: 1500px;
     min-height: 0;
-    margin: 10px 30px 30px 30px;
-    border: 1px solid black;
-}
-
-#main-container[hidden] {
-    display: none;
+    gap: 10px;
+    margin: 0 auto 16px auto;
+    padding: 12px;
+    background-color: lightgrey;
+    border-radius: 20px;
 }
 
 #main-container p {
@@ -85,6 +116,10 @@ button {
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+    background-color: white;
+    border: 1px solid #d5e4e0;
+    border-radius: 10px;
+    overflow: hidden;
 }
 
 .editor {
@@ -93,9 +128,9 @@ button {
     flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    padding: 6px 8px;
-    border-bottom: 1px solid black;
-    background-color: #f4f4f4;
+    padding: 8px 10px;
+    border-bottom: 1px solid #d5e4e0;
+    background-color: #f7faf9;
 }
 
 .editor button {
@@ -106,36 +141,43 @@ button {
     height: 30px;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     background-color: transparent;
-    color: #333333;
-    font-size: 16px;
+    color: #334644;
+    font-size: 15px;
 }
 
 .editor button:hover {
-    background-color: #e0e0e0;
+    background-color: #e8f4f0;
 }
 
 .editor button.is-active {
     background-color: #d5e5e3;
-    color: #1e5250;
+    color: #1E5250;
 }
 
 .editor .format-select {
     height: 30px;
-    padding: 0 6px;
-    border: 1px solid #c9c9c9;
-    border-radius: 4px;
+    padding: 0 8px;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
     background-color: #ffffff;
-    color: #333333;
+    color: #12211f;
+    font: inherit;
     font-size: 13px;
+}
+
+.editor .format-select:focus {
+    outline: 2px solid #1E5250;
+    outline-offset: -1px;
+    border-color: #1E5250;
 }
 
 .editor-sep {
     width: 1px;
     height: 20px;
     margin: 0 6px;
-    background-color: #c9c9c9;
+    background-color: #cfe0dc;
 }
 
 .text {
@@ -180,26 +222,29 @@ button {
 .status {
     flex: none;
     min-height: 18px;
-    padding: 0 24px 6px;
+    padding: 6px 24px 10px;
+    border-top: 1px solid #edf5f2;
     font-size: 13px;
-    color: #5b6368;
+    color: #5b6770;
 }
 
 .status.is-ok {
-    color: #1b7a3d;
+    color: #1b5e43;
 }
 
 .status.is-err {
-    color: #b3261e;
+    color: #8b1c1c;
 }
 
 .status.is-info {
-    color: #1e5250;
+    color: #1E5250;
 }
 
 .status.is-busy {
-    color: #8a6d1d;
+    color: #8a5a00;
 }
+
+/* ---------- Pièces jointes ---------- */
 
 .pj-area {
     position: relative;
@@ -209,11 +254,21 @@ button {
     align-items: center;
     min-width: 0;
     min-height: 0;
-    border-left: 1px solid black;
+    background-color: white;
+    border: 1px solid #d5e4e0;
+    border-radius: 10px;
+    overflow: hidden;
 }
 
 .pj-area h2 {
-    margin: 10px;
+    margin: 0;
+    padding: 10px 14px;
+    width: 100%;
+    background-color: #eef8f5;
+    border-bottom: 1px solid #cfe6df;
+    color: #1E5250;
+    font-size: 16px;
+    text-align: center;
 }
 
 .pj-container {
@@ -223,7 +278,7 @@ button {
     gap: 8px;
     width: 100%;
     min-height: 0;
-    padding: 0 10px;
+    padding: 10px 12px 0 12px;
     overflow-y: auto;
     box-sizing: border-box;
 }
@@ -234,24 +289,25 @@ button {
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
-    border: 1px solid #dcdcdc;
-    border-radius: 6px;
-    background-color: #fafafa;
+    border: 1px solid #d9e8e3;
+    border-radius: 8px;
+    background-color: #f7faf9;
 }
 
 .pj-item > .bi {
     flex: none;
-    color: #1e5250;
-    font-size: 16px;
+    color: #1E5250;
+    font-size: 15px;
 }
 
 .pj-item.is-pending {
     border-style: dashed;
-    background-color: #f3f7f7;
+    border-color: #e0b84a;
+    background-color: #fff4d6;
 }
 
 .pj-item.is-pending > .bi {
-    color: #8a6d1d;
+    color: #8a5a00;
 }
 
 .pj-name {
@@ -259,13 +315,14 @@ button {
     min-width: 0;
     overflow: hidden;
     font-size: 13px;
+    color: #1b2b29;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .pj-size {
     flex: none;
-    color: #777777;
+    color: #5b7a75;
     font-size: 11px;
 }
 
@@ -278,19 +335,19 @@ button {
     height: 24px;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     background-color: transparent;
-    color: #b3261e;
-    font-size: 14px;
+    color: #c0392b;
+    font-size: 13px;
 }
 
 .pj-remove:hover {
-    background-color: #f6dedd;
+    background-color: #fdeaea;
 }
 
 .pj-empty {
-    margin-top: 12px;
-    color: #8a8f94;
+    margin-top: 8px;
+    color: #6b7a78;
     font-size: 12px;
     text-align: center;
 }
@@ -302,9 +359,10 @@ button {
     justify-content: center;
     width: 34px;
     height: 34px;
-    margin: 8px;
+    margin: 8px 12px;
+    padding: 0;
     border-radius: 50%;
-    font-size: 16px;
+    font-size: 15px;
 }
 
 .pj-area .spacer {
@@ -317,15 +375,17 @@ button {
     justify-content: center;
     gap: 8px;
     width: 100%;
-    padding: 10px;
+    padding: 10px 12px;
+    border-top: 1px solid #edf5f2;
     box-sizing: border-box;
 }
 
 .pj-actions .btn {
     flex: none;
+    height: 34px;
 }
 
-@media (max-width: 990px) {
+@media (max-width: 900px) {
     .title > h1 {
         max-width: 85%;
     }
@@ -335,10 +395,7 @@ button {
     }
 
     .choice {
-        width: auto;
         max-width: calc(100% - 20px);
-        flex-wrap: wrap;
-        justify-content: center;
         text-wrap: wrap;
     }
 
@@ -348,7 +405,9 @@ button {
 
     #main-container {
         flex-direction: column;
-        margin: 10px 10px 10px 10px;
+        width: calc(100% - 16px);
+        margin: 0 auto 10px auto;
+        padding: 8px;
         overflow: hidden;
     }
 
@@ -357,19 +416,17 @@ button {
     }
 
     .status {
-        padding: 0 14px 6px;
+        padding: 6px 14px 8px;
     }
 
     .pj-area {
         flex: 0 0 auto;
         max-height: 46%;
-        border-top: 1px solid black;
-        border-left: none;
     }
 
     .pj-area h2 {
-        margin: 6px 10px;
-        font-size: 16px;
+        padding: 8px 10px;
+        font-size: 15px;
     }
 
     .pj-container {
@@ -382,19 +439,19 @@ button {
     }
 
     .pj-actions {
-        padding: 6px 10px 10px;
+        padding: 8px 10px;
     }
 }
 
 @media (max-width: 520px) {
     .choice {
-        gap: 6px;
-        padding: 8px;
+        gap: 2px;
+        padding: 3px;
     }
 
     .mail-choice {
         padding: 6px 10px;
-        font-size: 13px;
+        font-size: 12px;
     }
 
     .editor {
