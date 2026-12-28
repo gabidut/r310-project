@@ -237,3 +237,213 @@ export function buildWorkbookSheets(vacataires) {
         ...buildMonthlySheets(vacataires),
     ]
 }
+
+/* ---------------------------------------------------------------------- */
+/* Export « Heures effectuées par ressource » (maquette)                   */
+/* ---------------------------------------------------------------------- */
+
+const STATUT_LABELS = {
+    couvert: 'Couvert',
+    non_couvert: 'Non couvert',
+    depassement: 'Dépassement',
+}
+
+/** Arrondit une valeur au centième. */
+function round2(value) {
+    return Math.round((number(value) + Number.EPSILON) * 100) / 100
+}
+
+/** Libellé d'un statut de couverture. */
+function statutLabel(statut) {
+    return STATUT_LABELS[String(statut ?? '')] ?? text(statut)
+}
+
+/** Aplatit les niveaux d'une réponse `donnees` en liste de ressources triées. */
+function extraireRessources(donnees) {
+    const niveaux = Array.isArray(donnees?.niveaux) ? donnees.niveaux : []
+    const ressources = []
+
+    for (const niveau of niveaux) {
+        for (const ressource of (Array.isArray(niveau.ressources) ? niveau.ressources : [])) {
+            ressources.push({ ...ressource, niveauLibelle: text(niveau.libelle) })
+        }
+    }
+
+    return ressources.sort((left, right) => {
+        return number(left.niveau) - number(right.niveau)
+            || number(left.semestre) - number(right.semestre)
+            || compare(left.codePn, right.codePn)
+            || compare(left.nom, right.nom)
+    })
+}
+
+/** Libellé court du semestre (« S1 », ...). */
+function semestreCourt(ressource) {
+    return ressource.semestre ? `S${ressource.semestre}` : ''
+}
+
+/**
+ * Construit les feuilles de l'export « Heures effectuées par ressource » :
+ * une feuille de synthèse, un récapitulatif des enseignants et une feuille par
+ * enseignant intervenant.
+ *
+ * @param {object} donnees Réponse de `acteurs/heureseffectuees/donnees`.
+ * @returns {Array} Feuilles prêtes pour buildXlsx.
+ */
+export function buildMaquetteSheets(donnees) {
+    const ressources = extraireRessources(donnees)
+
+    const syntheseRows = ressources.map(ressource => [
+        ressource.niveauLibelle,
+        semestreCourt(ressource),
+        text(ressource.codePn),
+        text(ressource.nom),
+        number(ressource.cible?.CM),
+        number(ressource.cible?.TD),
+        number(ressource.cible?.TP),
+        number(ressource.cible?.total),
+        number(ressource.realise?.CM),
+        number(ressource.realise?.TD),
+        number(ressource.realise?.TP),
+        number(ressource.realise?.total),
+        number(ressource.attente?.total),
+        number(ressource.ecart),
+        statutLabel(ressource.statut),
+    ])
+
+    const sheets = [{
+        name: 'Synthèse',
+        columns: [
+            { header: 'Niveau', width: 14 },
+            { header: 'Semestre', width: 10 },
+            { header: 'Code PN', width: 12 },
+            { header: 'Ressource', width: 28 },
+            { header: 'CM cible', width: 10 },
+            { header: 'TD cible', width: 10 },
+            { header: 'TP cible', width: 10 },
+            { header: 'Total cible', width: 12 },
+            { header: 'CM réalisé', width: 11 },
+            { header: 'TD réalisé', width: 11 },
+            { header: 'TP réalisé', width: 11 },
+            { header: 'Total réalisé', width: 13 },
+            { header: 'En attente', width: 11 },
+            { header: 'Écart', width: 10 },
+            { header: 'Statut', width: 14 },
+        ],
+        rows: syntheseRows,
+    }]
+
+    const enseignants = new Map()
+
+    for (const ressource of ressources) {
+        for (const intervenant of (Array.isArray(ressource.intervenants) ? ressource.intervenants : [])) {
+            const perId = text(intervenant.perId) || `${text(intervenant.nom)}|${text(intervenant.prenom)}`
+            if (!enseignants.has(perId)) {
+                enseignants.set(perId, {
+                    perId,
+                    nom: text(intervenant.nom),
+                    prenom: text(intervenant.prenom),
+                    CM: 0,
+                    TD: 0,
+                    TP: 0,
+                    total: 0,
+                    enAttente: 0,
+                    ressources: new Set(),
+                    lignes: [],
+                })
+            }
+
+            const enseignant = enseignants.get(perId)
+            enseignant.CM += number(intervenant.CM)
+            enseignant.TD += number(intervenant.TD)
+            enseignant.TP += number(intervenant.TP)
+            enseignant.total += number(intervenant.total)
+            enseignant.enAttente += number(intervenant.enAttente)
+            enseignant.ressources.add(text(ressource.nom))
+            enseignant.lignes.push({
+                niveau: text(ressource.niveauLibelle),
+                semestre: semestreCourt(ressource),
+                codePn: text(ressource.codePn),
+                ressource: text(ressource.nom),
+                CM: number(intervenant.CM),
+                TD: number(intervenant.TD),
+                TP: number(intervenant.TP),
+                total: number(intervenant.total),
+                enAttente: number(intervenant.enAttente),
+            })
+        }
+    }
+
+    const listeEnseignants = Array.from(enseignants.values()).sort((left, right) => {
+        return compare(left.nom, right.nom) || compare(left.prenom, right.prenom)
+    })
+
+    sheets.push({
+        name: 'Enseignants',
+        columns: [
+            { header: 'Nom', width: 20 },
+            { header: 'Prénom', width: 20 },
+            { header: 'Ressources', width: 12 },
+            { header: 'CM', width: 10 },
+            { header: 'TD', width: 10 },
+            { header: 'TP', width: 10 },
+            { header: 'Total validé', width: 13 },
+            { header: 'En attente', width: 11 },
+        ],
+        rows: listeEnseignants.map(enseignant => [
+            enseignant.nom,
+            enseignant.prenom,
+            enseignant.ressources.size,
+            round2(enseignant.CM),
+            round2(enseignant.TD),
+            round2(enseignant.TP),
+            round2(enseignant.total),
+            round2(enseignant.enAttente),
+        ]),
+    })
+
+    for (const enseignant of listeEnseignants) {
+        const lignes = [...enseignant.lignes].sort((left, right) => {
+            return compare(left.semestre, right.semestre) || compare(left.codePn, right.codePn) || compare(left.ressource, right.ressource)
+        })
+
+        const rows = lignes.map(ligne => [
+            ligne.niveau,
+            ligne.semestre,
+            ligne.codePn,
+            ligne.ressource,
+            ligne.CM,
+            ligne.TD,
+            ligne.TP,
+            ligne.total,
+            ligne.enAttente,
+        ])
+
+        rows.push([
+            '', '', '', 'Total',
+            round2(lignes.reduce((somme, ligne) => somme + ligne.CM, 0)),
+            round2(lignes.reduce((somme, ligne) => somme + ligne.TD, 0)),
+            round2(lignes.reduce((somme, ligne) => somme + ligne.TP, 0)),
+            round2(lignes.reduce((somme, ligne) => somme + ligne.total, 0)),
+            round2(lignes.reduce((somme, ligne) => somme + ligne.enAttente, 0)),
+        ])
+
+        sheets.push({
+            name: `${enseignant.nom} ${enseignant.prenom}`.trim(),
+            columns: [
+                { header: 'Niveau', width: 14 },
+                { header: 'Semestre', width: 10 },
+                { header: 'Code PN', width: 12 },
+                { header: 'Ressource', width: 28 },
+                { header: 'CM', width: 10 },
+                { header: 'TD', width: 10 },
+                { header: 'TP', width: 10 },
+                { header: 'Total', width: 10 },
+                { header: 'En attente', width: 11 },
+            ],
+            rows,
+        })
+    }
+
+    return sheets
+}
