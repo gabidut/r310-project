@@ -60,6 +60,13 @@ return [
         ['GET', 'acteurs/affectationressource/lignes', 'modules\acteurs\controllers\ActeursAffectationRessourceController@getLignes'],
         ['POST', 'acteurs/affectationressource/enregistrer', 'modules\acteurs\controllers\ActeursAffectationRessourceController@enregistrer'],
 
+        // Programme national et adaptations locales
+        ['GET', 'acteurs/programmenational/configuration', 'modules\acteurs\controllers\ActeursProgrammeNationalController@getConfiguration'],
+        ['GET', 'acteurs/programmenational/maquette', 'modules\acteurs\controllers\ActeursProgrammeNationalController@getMaquette'],
+        ['POST', 'acteurs/programmenational/enregistrer', 'modules\acteurs\controllers\ActeursProgrammeNationalController@enregistrer'],
+        ['POST', 'acteurs/programmenational/ajouter-annee', 'modules\acteurs\controllers\ActeursProgrammeNationalController@ajouterAnnee'],
+        ['POST', 'acteurs/programmenational/ajouter-ressource', 'modules\acteurs\controllers\ActeursProgrammeNationalController@ajouterRessource'],
+
         // Heures effectuées par ressource (lecture seule)
         ['GET', 'acteurs/heureseffectuees/configuration', 'modules\acteurs\controllers\ActeursHeuresEffectueesController@getConfiguration'],
         ['GET', 'acteurs/heureseffectuees/donnees', 'modules\acteurs\controllers\ActeursHeuresEffectueesController@getDonnees'],

@@ -108,6 +108,7 @@ class ActeursAffectationRessourceController extends Controller
             'enseignants'    => $enseignants,
             'types'          => $types,
             'semestres'      => $semestres,
+            'cibles'         => (object) $model->getCiblesParAnnee(),
             'lectureSeule'   => !$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES),
         ]);
     }
@@ -258,9 +259,11 @@ class ActeursAffectationRessourceController extends Controller
             ];
         }
 
+        $cibles = $model->getCiblesLocales($annee);
+
         $depassements = [];
         foreach ($totauxMatieres as $matId => $total) {
-            $prevu = $matieres[$matId]['heures'];
+            $prevu = array_key_exists($matId, $cibles) ? $cibles[$matId] : $matieres[$matId]['heures'];
             if ($prevu > 0 && $total > $prevu + self::EPSILON) $depassements[] = $matieres[$matId]['nom'] . ' (' . $this->formaterHeures($total) . ' h pour ' . $this->formaterHeures($prevu) . ' h prévues)';
         }
         if ($depassements !== []) Resource::error("Le total des heures affectées dépasse le nombre d'heures prévu pour : " . implode(', ', $depassements) . '.', 400);

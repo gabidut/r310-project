@@ -56,6 +56,7 @@ let lectureSeule = false
 let annees = []
 let matieres = []
 let matieresParId = new Map()
+let cibles = {}
 let enseignants = []
 let enseignantsParId = new Map()
 let types = []
@@ -188,6 +189,17 @@ function totalMatiere(matId) {
 /** Total des heures de stage. */
 function totalStages() {
     return round2(draft.stages.reduce((somme, ligne) => somme + (Number(ligne.heures) || 0), 0))
+}
+
+/**
+ * Cible d'une matière pour l'année en cours : somme des heures adaptées de la
+ * maquette si elle existe pour cette année, sinon MAT_NB_HEURE en secours.
+ */
+function cibleMatiere(matiere) {
+    const parAnnee = cibles[String(currentAnnee)]
+    if (parAnnee && Object.prototype.hasOwnProperty.call(parAnnee, matiere.id)) return Number(parAnnee[matiere.id]) || 0
+
+    return Number(matiere.heures) || 0
 }
 
 /** Statut d'une matière selon son total et son volume prévu. */
@@ -614,7 +626,7 @@ function construireBlocMatiere(matiere) {
     const lignes = trierLignesCours(lignesCoursMatiere(matiere.id))
     const colonnes = moisColonnesMatiere(matiere.id)
     const total = totalMatiere(matiere.id)
-    const prevu = Number(matiere.heures) || 0
+    const prevu = cibleMatiere(matiere)
     const statut = statutPour(total, prevu)
     const ouvert = expanded.has(matiere.id)
     const ecart = round2(total - prevu)
@@ -947,7 +959,7 @@ function refreshMatiereTotaux(matId) {
     if (!bloc) return
 
     const matiere = matieresParId.get(matId)
-    const prevu = Number(matiere?.heures) || 0
+    const prevu = matiere ? cibleMatiere(matiere) : 0
     const lignes = lignesCoursMatiere(matId)
     const total = totalMatiere(matId)
     const statut = statutPour(total, prevu)
@@ -1193,7 +1205,7 @@ function trouverDepassements() {
     const depassements = []
 
     for (const matiere of matieres) {
-        const prevu = Number(matiere.heures) || 0
+        const prevu = cibleMatiere(matiere)
         const total = totalMatiere(matiere.id)
         if (prevu > 0 && total > prevu + EPSILON) depassements.push(`${matiere.nom} (${formatHeures(total)} h pour ${formatHeures(prevu)} h prévues)`)
     }
@@ -1488,6 +1500,7 @@ async function init() {
         heures: Number(item.heures) || 0,
     }))
     matieresParId = new Map(matieres.map(item => [item.id, item]))
+    cibles = data.cibles && typeof data.cibles === 'object' ? data.cibles : {}
 
     enseignants = (Array.isArray(data.enseignants) ? data.enseignants : []).map(item => ({
         id: String(item.id),

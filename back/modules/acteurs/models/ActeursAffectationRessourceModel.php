@@ -47,6 +47,45 @@ class ActeursAffectationRessourceModel extends Model
     }
 
     /**
+     * Renvoie la cible locale (adaptation locale de la maquette) de chaque
+     * matière pour une année scolaire. Une matière absente du résultat n'a pas
+     * de maquette pour cette année : l'appelant retombe alors sur MAT_NB_HEURE.
+     *
+     * @param int $annee Année de début de l'année scolaire.
+     * @return array<string, float> Total adapté indexé par MAT_ID.
+     */
+    public function getCiblesLocales(int $annee): array
+    {
+        $stmt = $this->db->prepare('SELECT MAT_ID, SUM(MAQ_LOCAL_HEURES) AS total FROM TD_MAQUETTE WHERE ANS_ID = ? GROUP BY MAT_ID');
+        $stmt->execute([$annee]);
+
+        $cibles = [];
+        foreach ($stmt->fetchAll() as $row) $cibles[(string) $row['MAT_ID']] = (float) $row['total'];
+
+        return $cibles;
+    }
+
+    /**
+     * Renvoie les cibles locales de toutes les années, indexées par année puis
+     * par matière.
+     *
+     * @return array<int, array<string, float>>
+     */
+    public function getCiblesParAnnee(): array
+    {
+        $rows = $this->db->query('SELECT ANS_ID, MAT_ID, SUM(MAQ_LOCAL_HEURES) AS total FROM TD_MAQUETTE GROUP BY ANS_ID, MAT_ID')->fetchAll();
+
+        $cibles = [];
+        foreach ($rows as $row) {
+            $annee = (int) $row['ANS_ID'];
+            if (!isset($cibles[$annee])) $cibles[$annee] = [];
+            $cibles[$annee][(string) $row['MAT_ID']] = (float) $row['total'];
+        }
+
+        return $cibles;
+    }
+
+    /**
      * Renvoie tous les enseignants pouvant être affectés (présents dans
      * TD_ENSEIGNANT, seule table référencée par la clé étrangère d'ENSEIGNER).
      *
