@@ -12,5 +12,8 @@ return [
         ['GET', 'scolarite/amenagements/groupes', 'modules\\scolarite\\controllers\\AmenagementController@groupes'],
         ['GET', 'scolarite/amenagements/:id/justificatif', 'modules\\scolarite\\controllers\\AmenagementController@justificatif'],
         ['PUT', 'scolarite/amenagements/:id/statut', 'modules\\scolarite\\controllers\\AmenagementController@updateStatut'],
+
+        // Contact
+        ['GET', 'scolarite/contact', 'modules\\scolarite\\controllers\\ContactController@index'],
     ],
 ];
