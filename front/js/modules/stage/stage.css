@@ -32,7 +32,7 @@
 .stage-denied { text-align: center; padding: 80px 16px; }
 .stage-denied-text { font-size: 24px; font-weight: 700; margin-bottom: 20px; }
 
-@media (max-width: 640px) { .stage-title { font-size: 26px; } .stage-page { padding: 16px 12px 32px; } }
+@media (width <= 640px) { .stage-title { font-size: 26px; } .stage-page { padding: 16px 12px 32px; } }
 .stage-section-title { font-size: 22px; margin: 24px 0 8px; }
 
 /* Documents */
@@ -54,3 +54,18 @@
 .stage-jour.stage { background: #CFE3DB; }
 .stage-jour.cle { background: var(--color-primary, #1E5250); color: #fff; font-weight: 700; }
 .stage-cle-titre { margin: 0 0 6px; font-size: 16px; color: var(--color-primary, #1E5250); }
+
+/* Liste des entreprises */
+.stage-ent-filtres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px 100px; align-items: end; }
+.stage-ent-filtres .stage-field { max-width: 210px; }
+.stage-ent-filtres button { justify-self: start; }
+.stage-ent h3 { margin: 0 0 8px; font-size: 18px; color: var(--color-primary, #1E5250); }
+.stage-ent p { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; }
+.stage-ent .stage-ent-resume { font-weight: 700; }
+.stage-ent .stage-ent-resp { font-size: 12px; color: #666; }
+.stage-ent .btn { margin-top: 4px; text-decoration: none; }
+
+@media (width <= 640px) {
+    .stage-ent-filtres { grid-template-columns: 1fr; }
+    .stage-ent-filtres .stage-field { max-width: none; }
+}
