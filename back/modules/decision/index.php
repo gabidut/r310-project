@@ -2,7 +2,6 @@
 
 return [
     'routes' => [
-        ['GET', 'decision', 'decision/MainDecisionController@index'],
-        ['GET', 'decision/query/:queryIndex', 'decision/MainDecisionController@query'],
+        ['GET', 'decision/meta', 'modules\decision\controllers\MetaController@index'],
     ],
 ];
