@@ -26,11 +26,11 @@ class BdeResource extends Resource
                         'id'    => $type?->TYB_ID,
                         'label' => $type?->TYB_LIBELLE,
                     ],
-                    'etudiantId' => $bde->PER_ID,
-                    'titre'      => $bde->BDE_TITRE,
+                    'studentId' => $bde->PER_ID,
+                    'title'      => $bde->BDE_TITRE,
                     'desc'       => $bde->BDE_DESCRIPTION,
                     'date'       => $bde->BDE_DATE,
-                    'lieu'       => $bde->BDE_LIEU,
+                    'place'       => $bde->BDE_LIEU,
                 ];
             }, $filtered)),
         ];
