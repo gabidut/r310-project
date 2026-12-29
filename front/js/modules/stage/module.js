@@ -18,6 +18,7 @@ export default class ModuleStage extends Module {
             new Route("/stage-document-modifier", `${VIEWS}/document-modifier.html`, ["navbar"]),
             new Route("/stage-calendrier", `${VIEWS}/calendrier.html`, ["navbar"]),
             new Route("/stage-entreprises", `${VIEWS}/entreprises.html`, ["navbar"]),
+            new Route("/stage-enseignants", `${VIEWS}/enseignants.html`, ["navbar"]),
         ];
         this.defineApi({});
     }

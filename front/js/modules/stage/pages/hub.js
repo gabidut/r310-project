@@ -23,7 +23,7 @@ const CARTES = [
     { titre: "Infos générales", texte: "Toutes les informations utiles sur le déroulement du stage.", bouton: "Accéder aux infos", href: "/stage-infos", profils: TOUS },
     { titre: "Liste Entreprises", texte: "Consultez la liste des entreprises.", bouton: "Accéder à la liste", href: "/stage-entreprises", profils: ["administrateur", "secretaire", "responsable_stage", "enseignant", "etudiant"] },
     { titre: "Planning Soutenance", texte: "Consultez le planning de soutenance.", bouton: "Accéder au planning", href: "/stage-soutenances", profils: ["administrateur", "secretaire", "responsable_stage", "enseignant", "etudiant"] },
-    { titre: "Liste enseignant", texte: "La liste des enseignants qui suivent un stagiaire cette année.", bouton: "Accéder au fichier", href: "/stage-enseignants", profils: ["administrateur", "responsable_stage", "enseignant"] },
+    { titre: "Liste enseignant", texte: "La liste des enseignants qui suivent un stagiaire cette année.", bouton: "Accéder au fichier", href: "/stage-enseignants", profils: ["administrateur", "secretaire", "responsable_stage", "enseignant"] },
     // Cartes absentes de la maquette mais nécessaires à la secrétaire (ST-185/186/187).
     { titre: "Registre des stages", texte: "Complétez les informations des stages et exportez le registre.", bouton: "Accéder au registre", href: "/stage-registre", profils: GESTION },
     { titre: "Documents de stage", texte: "Centralisez les documents de chaque dossier.", bouton: "Accéder aux documents", href: "/stage-documents", profils: GESTION },

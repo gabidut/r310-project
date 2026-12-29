@@ -69,3 +69,18 @@
     .stage-ent-filtres { grid-template-columns: 1fr; }
     .stage-ent-filtres .stage-field { max-width: none; }
 }
+
+/* Liste des enseignants référents */
+.stage-ens-filtres { display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: end; }
+.stage-ens-filtres .stage-field { width: 300px; max-width: 100%; }
+.stage-ens { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; border-color: var(--color-primary, #1E5250); }
+.stage-ens h3 { margin: 0 0 8px; font-size: 20px; color: var(--color-primary, #1E5250); }
+.stage-ens p { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; }
+.stage-ens ul { list-style: none; margin: 0; padding: 0; }
+.stage-ens li + li { margin-top: 12px; }
+.stage-ens .stage-ens-libelle { font-size: 12px; font-weight: 600; color: #666; }
+.stage-ens .stage-ens-stagiaire { font-size: 15px; font-weight: 700; }
+
+@media (width <= 640px) {
+    .stage-ens { grid-template-columns: 1fr; }
+}
