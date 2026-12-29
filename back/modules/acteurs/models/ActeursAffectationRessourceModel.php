@@ -21,6 +21,8 @@ use core\Model;
  */
 class ActeursAffectationRessourceModel extends Model
 {
+    use ReferentielActeursTrait;
+
     /**
      * Renvoie les années de début d'année universitaire présentes dans
      * TD_SEMESTRE (par exemple 2026 pour 2026-2027), triées par ordre croissant.
@@ -29,9 +31,7 @@ class ActeursAffectationRessourceModel extends Model
      */
     public function getAnnees(): array
     {
-        $rows = $this->db->query("SELECT DISTINCT CAST(SUBSTRING(SEM_ID, 5, 4) AS UNSIGNED) AS ANNEE
-                                  FROM TD_SEMESTRE
-                                  ORDER BY ANNEE")->fetchAll(\PDO::FETCH_COLUMN);
+        $rows = $this->db->query("SELECT DISTINCT CAST(SUBSTRING(SEM_ID, 5, 4) AS UNSIGNED) AS ANNEE FROM TD_SEMESTRE ORDER BY ANNEE")->fetchAll(\PDO::FETCH_COLUMN);
 
         return array_map('intval', $rows);
     }
@@ -86,20 +86,6 @@ class ActeursAffectationRessourceModel extends Model
     }
 
     /**
-     * Renvoie tous les enseignants pouvant être affectés (présents dans
-     * TD_ENSEIGNANT, seule table référencée par la clé étrangère d'ENSEIGNER).
-     *
-     * @return array<int, array<string, mixed>> Lignes PER_ID, PER_NOM, PER_PRENOM.
-     */
-    public function getEnseignants(): array
-    {
-        return $this->db->query("SELECT PER_ID, PER_NOM, PER_PRENOM
-                                 FROM TD_PERSONNE
-                                 JOIN TD_ENSEIGNANT USING(PER_ID)
-                                 ORDER BY PER_NOM, PER_PRENOM, PER_ID")->fetchAll();
-    }
-
-    /**
      * Renvoie les types de cours (CM, TD, TP et stages).
      *
      * @return array<int, array<string, mixed>> Lignes TYP_COU_ID, TYP_COU_LIBELLE.
@@ -107,16 +93,6 @@ class ActeursAffectationRessourceModel extends Model
     public function getTypes(): array
     {
         return $this->db->query("SELECT TYP_COU_ID, TYP_COU_LIBELLE FROM TD_TYPE_COURS ORDER BY TYP_COU_ID")->fetchAll();
-    }
-
-    /**
-     * Renvoie tous les semestres avec leur numéro.
-     *
-     * @return array<int, array<string, mixed>> Lignes SEM_ID, SEM_NUMERO.
-     */
-    public function getSemestres(): array
-    {
-        return $this->db->query("SELECT SEM_ID, SEM_NUMERO FROM TD_SEMESTRE ORDER BY SEM_NUMERO, SEM_ID")->fetchAll();
     }
 
     /**

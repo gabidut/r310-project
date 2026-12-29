@@ -17,6 +17,8 @@ use core\Model;
  */
 class ActeursHeuresEffectueesModel extends Model
 {
+    use ReferentielActeursTrait;
+
     /**
      * Renvoie les années scolaires enregistrées, triées par ordre croissant.
      *
@@ -24,7 +26,7 @@ class ActeursHeuresEffectueesModel extends Model
      */
     public function getAnnees(): array
     {
-        return $this->db->query('SELECT ANS_ID, ANS_DATE_DEBUT, ANS_DATE_FIN FROM TD_ANNEE_SCOLAIRE ORDER BY ANS_ID')->fetchAll();
+        return $this->getAnneesScolaires();
     }
 
     /**
@@ -35,10 +37,7 @@ class ActeursHeuresEffectueesModel extends Model
      */
     public function anneeExiste(int $annee): bool
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_ANNEE_SCOLAIRE WHERE ANS_ID = ?');
-        $stmt->execute([$annee]);
-
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->anneeScolaireExiste($annee);
     }
 
     /**

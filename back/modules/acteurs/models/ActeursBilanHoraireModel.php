@@ -18,6 +18,8 @@ use core\Model;
  */
 class ActeursBilanHoraireModel extends Model
 {
+    use ReferentielActeursTrait;
+
     /**
      * Renvoie tous les enseignants vacataires.
      *
@@ -25,9 +27,7 @@ class ActeursBilanHoraireModel extends Model
      */
     public function getAllVac(): array
     {
-        $stmt = $this->db->query('SELECT PER_ID, PER_NOM, PER_PRENOM FROM TD_PERSONNE JOIN TD_VACATAIRE USING (PER_ID)');
-
-        return $stmt->fetchAll();
+        return $this->getVacataires();
     }
 
     /**
@@ -61,8 +61,8 @@ class ActeursBilanHoraireModel extends Model
                                     LEFT JOIN TD_SEMESTRE s ON s.SEM_ID = e.SEM_ID
                                     WHERE e.PER_ID = ?
                                       AND (
-                                          (e.MAT_ID IS NOT NULL AND e.SEM_ID LIKE ?)
-                                          OR (e.MAT_ID IS NULL AND e.SEM_ID IS NULL AND e.ANNEE = ? AND e.TYP_COU_ID IN (4, 5))
+                                        (e.MAT_ID IS NOT NULL AND e.SEM_ID LIKE ?)
+                                        OR (e.MAT_ID IS NULL AND e.SEM_ID IS NULL AND e.ANNEE = ? AND e.TYP_COU_ID IN (4, 5))
                                       )
                                     ORDER BY e.MAT_ID, e.TYP_COU_ID, s.SEM_NUMERO, e.ANNEE");
         $stmt->execute([$id, "SEM_{$annee}_%", "{$annee}-09"]);
@@ -101,9 +101,7 @@ class ActeursBilanHoraireModel extends Model
         $check->execute($params);
         if ((int) $check->fetchColumn() === 0) return false;
 
-        $stmt = $this->db->prepare("UPDATE ENSEIGNER
-                                    SET NB_HEURE_EFFECTUE = ?, ENS_STATUT = 'en_attente', ENS_MOTIF_REJET = NULL
-                                    WHERE $where");
+        $stmt = $this->db->prepare("UPDATE ENSEIGNER SET NB_HEURE_EFFECTUE = ?, ENS_STATUT = 'en_attente', ENS_MOTIF_REJET = NULL WHERE $where");
         $stmt->execute(array_merge([$value], $params));
 
         return true;
@@ -117,14 +115,6 @@ class ActeursBilanHoraireModel extends Model
      */
     public function getVacMails(array $ids): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('strval', $ids), fn($v) => $v !== '')));
-        if (empty($ids)) return [];
-
-        $ph = implode(',', array_fill(0, count($ids), '?'));
-
-        $stmt = $this->db->prepare("SELECT PER_ID, PER_NOM, PER_PRENOM, PER_MAIL FROM TD_PERSONNE JOIN TD_VACATAIRE USING(PER_ID) WHERE PER_ID IN ($ph)");
-        $stmt->execute($ids);
-
-        return $stmt->fetchAll();
+        return $this->getVacatairesMails($ids);
     }
 }

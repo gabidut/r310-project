@@ -63,7 +63,7 @@ class ActeursBilanHoraireController extends Controller
      */
     public function __construct() {
         parent::__construct();
-        $this->annee = (int) date('n') >= 9 ? (int) date('Y') : (int) date('Y') - 1;
+        $this->annee = $this->anneeCourante();
     }
 
     /**
@@ -99,18 +99,18 @@ class ActeursBilanHoraireController extends Controller
 
             if (!isset($groups[$key])) {
                 $groups[$key] = [
-                    'ressource' => $isStage ? null : (string) $row['MAT_ID'],
-                    'ressourceNom' => $isStage ? (string) $row['TYP_COU_LIBELLE'] : (string) ($row['MAT_NOM'] ?? $row['MAT_ID']),
-                    'nature' => (string) $row['TYP_COU_LIBELLE'],
-                    'semestre' => $isStage ? null : (int) $row['SEM_NUMERO'],
-                    'estStage' => $isStage,
-                    'heures' => 0.0,
-                    'hetd' => 0.0,
-                    'paiements' => array_fill(0, 10, 0.0),
-                    'disponible' => array_fill(0, 10, false),
-                    '_triSem' => $isStage ? 99 : (int) $row['SEM_NUMERO'],
-                    '_triRes' => $isStage ? '' : (string) $row['MAT_ID'],
-                    '_triType' => $typeId,
+                    'ressource'     => $isStage ? null : (string) $row['MAT_ID'],
+                    'ressourceNom'  => $isStage ? (string) $row['TYP_COU_LIBELLE'] : (string) ($row['MAT_NOM'] ?? $row['MAT_ID']),
+                    'nature'        => (string) $row['TYP_COU_LIBELLE'],
+                    'semestre'      => $isStage ? null : (int) $row['SEM_NUMERO'],
+                    'estStage'      => $isStage,
+                    'heures'        => 0.0,
+                    'hetd'          => 0.0,
+                    'paiements'     => array_fill(0, 10, 0.0),
+                    'disponible'    => array_fill(0, 10, false),
+                    '_triSem'       => $isStage ? 99 : (int) $row['SEM_NUMERO'],
+                    '_triRes'       => $isStage ? '' : (string) $row['MAT_ID'],
+                    '_triType'      => $typeId,
                 ];
             }
 
@@ -135,15 +135,15 @@ class ActeursBilanHoraireController extends Controller
 
         foreach ($groups as $group) {
             $lignes[] = [
-                'ressource' => $group['ressource'],
-                'ressourceNom' => $group['ressourceNom'],
-                'nature' => $group['nature'],
-                'semestre' => $group['semestre'],
-                'estStage' => $group['estStage'],
-                'hetd' => round($group['hetd'], 2),
-                'total' => round($group['heures'], 2),
-                'paiements' => array_map(static fn(float $v): float => round($v, 2), $group['paiements']),
-                'disponible' => $group['disponible'],
+                'ressource'     => $group['ressource'],
+                'ressourceNom'  => $group['ressourceNom'],
+                'nature'        => $group['nature'],
+                'semestre'      => $group['semestre'],
+                'estStage'      => $group['estStage'],
+                'hetd'          => round($group['hetd'], 2),
+                'total'         => round($group['heures'], 2),
+                'paiements'     => array_map(static fn(float $v): float => round($v, 2), $group['paiements']),
+                'disponible'    => $group['disponible'],
             ];
         }
 
@@ -390,8 +390,8 @@ class ActeursBilanHoraireController extends Controller
                 . "<i>Ce mail vous a été adressé depuis le site Campus 3, aucune réponse de votre part ne pourra être traitée.</i>",
                 ['attachments' => [[
                     'content' => $complet,
-                    'name' => "bilan_horaire_$slug.xlsx",
-                    'mime' => self::XLSX_MIME
+                    'name'    => "bilan_horaire_$slug.xlsx",
+                    'mime'    => self::XLSX_MIME
                 ]]]
             );
 
@@ -425,8 +425,8 @@ class ActeursBilanHoraireController extends Controller
                     . "<i>Ce mail vous a été adressé depuis le site Campus 3, aucune réponse de votre part ne pourra être traitée.</i>",
                     ['attachments' => [[
                         'content' => $files[$id],
-                        'name' => "bilan_horaire_{$slug}_{$id}.xlsx",
-                        'mime' => self::XLSX_MIME
+                        'name'    => "bilan_horaire_{$slug}_{$id}.xlsx",
+                        'mime'    => self::XLSX_MIME
                     ]]]
                 );
 

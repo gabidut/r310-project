@@ -111,12 +111,12 @@ class ActeursDeclarationHeuresController extends Controller
             $rolesCible = array_values(array_filter(explode(',', (string) ($row['ROLES'] ?? '')), static fn(string $r): bool => $r !== ''));
 
             $resultat[] = [
-                'id' => $rowPerId,
-                'nom' => (string) $row['PER_NOM'],
-                'prenom' => (string) $row['PER_PRENOM'],
-                'mail' => (string) $row['PER_MAIL'],
-                'roles' => $rolesCible,
-                'estVacataire' => (int) ($row['EST_VACATAIRE'] ?? 0) === 1,
+                'id'            => $rowPerId,
+                'nom'           => (string) $row['PER_NOM'],
+                'prenom'        => (string) $row['PER_PRENOM'],
+                'mail'          => (string) $row['PER_MAIL'],
+                'roles'         => $rolesCible,
+                'estVacataire'  => (int) ($row['EST_VACATAIRE'] ?? 0) === 1,
                 'stageAutorise' => $this->possedeRole($rolesCible, self::STAGE_ROLES),
             ];
         }
@@ -144,7 +144,7 @@ class ActeursDeclarationHeuresController extends Controller
 
         $matieres = array_map(
             static fn(array $m): array => [
-                'id' => (string) $m['MAT_ID'],
+                'id'  => (string) $m['MAT_ID'],
                 'nom' => (string) $m['MAT_NOM'],
             ],
             $model->getMatieresAssignee($perId)
@@ -447,7 +447,7 @@ class ActeursDeclarationHeuresController extends Controller
         [$emailEnvoye, $emailMessage] = $this->envoyerMailRejet($personne, $periode, $motif);
 
         $this->repondreLignes($model, $targetId, [
-            'emailEnvoye' => $emailEnvoye,
+            'emailEnvoye'  => $emailEnvoye,
             'emailMessage' => $emailMessage,
         ]);
     }
@@ -685,15 +685,15 @@ class ActeursDeclarationHeuresController extends Controller
         }
 
         return [
-            'id' => (string) $premiere['PER_ID'],
-            'periode' => (string) $premiere['ANNEE'],
-            'resource' => $estStage ? null : (string) $premiere['MAT_ID'],
-            'resourceNom' => $estStage ? null : ($premiere['MAT_NOM'] ?? null),
-            'nature' => $estStage ? 'Stage' : 'Cours',
-            'statut' => $statut,
-            'motif' => $statut === 'rejetee' ? $motif : null,
-            'heures' => $heures,
-            'total' => round(array_sum($heures), 2),
+            'id'            => (string) $premiere['PER_ID'],
+            'periode'       => (string) $premiere['ANNEE'],
+            'resource'      => $estStage ? null : (string) $premiere['MAT_ID'],
+            'resourceNom'   => $estStage ? null : ($premiere['MAT_NOM'] ?? null),
+            'nature'        => $estStage ? 'Stage' : 'Cours',
+            'statut'        => $statut,
+            'motif'         => $statut === 'rejetee' ? $motif : null,
+            'heures'        => $heures,
+            'total'         => round(array_sum($heures), 2),
         ];
     }
 
@@ -769,31 +769,6 @@ class ActeursDeclarationHeuresController extends Controller
         if ($user === null) Resource::error("Authentification requise", 401);
 
         return $user;
-    }
-
-    /**
-     * Retourne les identifiants de rôles de l'utilisateur.
-     *
-     * @param Personne $user
-     * @return string[]
-     */
-    private function rolesUtilisateur(Personne $user): array
-    {
-        $roles = $user->getRoles();
-
-        return array_map(static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''), is_array($roles) ? $roles : []);
-    }
-
-    /**
-     * Indique si l'utilisateur possède au moins un rôle de la liste.
-     *
-     * @param string[] $roles
-     * @param string[] $attendus
-     * @return bool
-     */
-    private function possedeRole(array $roles, array $attendus): bool
-    {
-        return array_intersect($roles, $attendus) !== [];
     }
 
     /**
@@ -959,10 +934,10 @@ class ActeursDeclarationHeuresController extends Controller
         if (!$model->semestreExiste($semestreId)) Resource::error("Semestre introuvable pour ce mois", 400);
 
         return [
-            'periode' => $periode,
+            'periode'    => $periode,
             'semestreId' => $semestreId,
             'anneeDebut' => $anneeDebut,
-            'mois' => $mois,
+            'mois'       => $mois,
         ];
     }
 
@@ -987,7 +962,7 @@ class ActeursDeclarationHeuresController extends Controller
         $resultat = [];
 
         foreach ($attendus as $label) {
-            $valeur = $this->normaliserHeures($entrant[$label] ?? 0);
+            $valeur = $this->normaliserHeures($entrant[$label] ?? 0, 0.0);
             if ($valeur === null) Resource::error("Heures invalides pour {$label} : nombre positif avec au plus 2 décimales", 400);
             $resultat[$label] = $valeur;
         }
@@ -995,33 +970,6 @@ class ActeursDeclarationHeuresController extends Controller
         if (array_sum($resultat) <= 0) Resource::error("Renseignez au moins une heure", 400);
 
         return $resultat;
-    }
-
-    /**
-     * Convertit une valeur d'heures en nombre à deux décimales maximum.
-     *
-     * @param mixed $brut
-     * @return float|null
-     */
-    private function normaliserHeures(mixed $brut): ?float
-    {
-        if ($brut === null) return 0.0;
-
-        if (is_int($brut) || is_float($brut)) {
-            if (!is_finite((float) $brut)) return null;
-            $texte = rtrim(rtrim(sprintf('%.6F', (float) $brut), '0'), '.');
-            if ($texte === '') $texte = '0';
-        } elseif (is_string($brut)) {
-            $texte = str_replace(',', '.', trim($brut));
-            if ($texte === '') return 0.0;
-        } else return null;
-
-        if (!preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $texte)) return null;
-
-        $valeur = (float) $texte;
-        if ($valeur < 0 || $valeur > 999.99) return null;
-
-        return round($valeur, 2);
     }
 
     /**

@@ -21,6 +21,8 @@ use Throwable;
  */
 class ActeursMailsModel extends Model
 {
+    use ReferentielActeursTrait;
+
     /**
      * Récupère les gabarits demandés, dans l'ordre de leur numéro.
      *
@@ -61,8 +63,7 @@ class ActeursMailsModel extends Model
      */
     public function getPiecesJointes(string $temNum): array
     {
-        $stmt = $this->db->prepare('SELECT PJ_ID, PJ_NOM_FICHIER, PJ_CHEMIN, PJ_MIME_TYPE, PJ_TAILLE_OCTET FROM TD_JOINDRE
-                                    JOIN TD_PIECE_JOINTE USING(PJ_ID) WHERE TEM_NUM = ? ORDER BY PJ_NOM_FICHIER');
+        $stmt = $this->db->prepare('SELECT PJ_ID, PJ_NOM_FICHIER, PJ_CHEMIN, PJ_MIME_TYPE, PJ_TAILLE_OCTET FROM TD_JOINDRE JOIN TD_PIECE_JOINTE USING(PJ_ID) WHERE TEM_NUM = ? ORDER BY PJ_NOM_FICHIER');
         $stmt->execute([$temNum]);
 
         return $stmt->fetchAll();
@@ -75,10 +76,7 @@ class ActeursMailsModel extends Model
      */
     public function getVacataires(): array
     {
-        $stmt = $this->db->query('SELECT PER_ID, PER_NOM, PER_PRENOM, PER_MAIL FROM TD_VACATAIRE
-                                    JOIN TD_PERSONNE USING(PER_ID) ORDER BY PER_NOM, PER_PRENOM');
-
-        return $stmt->fetchAll();
+        return $this->getVacatairesMails();
     }
 
     /**

@@ -18,6 +18,8 @@ use core\Model;
  */
 class ActeursProgrammeNationalModel extends Model
 {
+    use ReferentielActeursTrait;
+
     /**
      * Renvoie les années scolaires enregistrées, triées par ordre croissant.
      *
@@ -25,7 +27,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function getAnnees(): array
     {
-        return $this->db->query('SELECT ANS_ID, ANS_DATE_DEBUT, ANS_DATE_FIN FROM TD_ANNEE_SCOLAIRE ORDER BY ANS_ID')->fetchAll();
+        return $this->getAnneesScolaires();
     }
 
     /**
@@ -36,10 +38,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function anneeExiste(int $annee): bool
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_ANNEE_SCOLAIRE WHERE ANS_ID = ?');
-        $stmt->execute([$annee]);
-
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->anneeScolaireExiste($annee);
     }
 
     /**
@@ -74,19 +73,6 @@ class ActeursProgrammeNationalModel extends Model
     }
 
     /**
-     * Renvoie les enseignants pouvant être responsables d'une ressource.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getEnseignants(): array
-    {
-        return $this->db->query("SELECT PER_ID, PER_NOM, PER_PRENOM
-                                 FROM TD_PERSONNE
-                                 JOIN TD_ENSEIGNANT USING(PER_ID)
-                                 ORDER BY PER_NOM, PER_PRENOM, PER_ID")->fetchAll();
-    }
-
-    /**
      * Indique si un enseignant existe (table TD_ENSEIGNANT).
      *
      * @param string $perId
@@ -94,34 +80,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function enseignantExiste(string $perId): bool
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_ENSEIGNANT WHERE PER_ID = ?');
-        $stmt->execute([$perId]);
-
-        return (int) $stmt->fetchColumn() > 0;
-    }
-
-    /**
-     * Renvoie tous les semestres avec leur numéro.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function getSemestres(): array
-    {
-        return $this->db->query('SELECT SEM_ID, SEM_NUMERO FROM TD_SEMESTRE ORDER BY SEM_NUMERO, SEM_ID')->fetchAll();
-    }
-
-    /**
-     * Indique si un semestre existe.
-     *
-     * @param string $semId
-     * @return bool
-     */
-    public function semestreExiste(string $semId): bool
-    {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_SEMESTRE WHERE SEM_ID = ?');
-        $stmt->execute([$semId]);
-
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->estEnseignant($perId);
     }
 
     /**
@@ -169,10 +128,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function codePnUtilise(int $annee, string $codePn): bool
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*)
-                                    FROM TD_MAQUETTE q
-                                    JOIN TD_MATIERE m ON m.MAT_ID = q.MAT_ID
-                                    WHERE q.ANS_ID = ? AND m.MAT_CODE_PN = ?');
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_MAQUETTE JOIN TD_MATIERE USING(MAT_ID) WHERE ANS_ID = ? AND MAT_CODE_PN = ?');
         $stmt->execute([$annee, $codePn]);
 
         return (int) $stmt->fetchColumn() > 0;
@@ -277,10 +233,10 @@ class ActeursProgrammeNationalModel extends Model
     public function copierMaquette(int $source, int $cible): void
     {
         $stmt = $this->db->prepare("INSERT IGNORE INTO TD_MAQUETTE (ANS_ID, MAT_ID, SEM_ID, TYP_COU_ID, MAQ_PN_HEURES, MAQ_LOCAL_HEURES)
-                                    SELECT ?, q.MAT_ID, CONCAT('SEM_', ?, '_S', s.SEM_NUMERO), q.TYP_COU_ID, q.MAQ_PN_HEURES, q.MAQ_LOCAL_HEURES
-                                    FROM TD_MAQUETTE q
-                                    JOIN TD_SEMESTRE s ON s.SEM_ID = q.SEM_ID
-                                    WHERE q.ANS_ID = ?");
+                                    SELECT ?, MAT_ID, CONCAT('SEM_', ?, '_S', SEM_NUMERO), TYP_COU_ID, MAQ_PN_HEURES, MAQ_LOCAL_HEURES
+                                    FROM TD_MAQUETTE
+                                    JOIN TD_SEMESTRE USING(SEM_ID)
+                                    WHERE ANS_ID = ?");
         $stmt->execute([$cible, $cible, $source]);
     }
 
@@ -291,9 +247,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function prochainIdMatiere(): string
     {
-        $max = (int) $this->db->query("SELECT COALESCE(MAX(CAST(SUBSTRING(MAT_ID, 5) AS UNSIGNED)), 0)
-                                       FROM TD_MATIERE
-                                       WHERE MAT_ID REGEXP '^MAT_[0-9]+$'")->fetchColumn();
+        $max = (int) $this->db->query("SELECT COALESCE(MAX(CAST(SUBSTRING(MAT_ID, 5) AS UNSIGNED)), 0) FROM TD_MATIERE WHERE MAT_ID REGEXP '^MAT_[0-9]+$'")->fetchColumn();
 
         return 'MAT_' . str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT);
     }

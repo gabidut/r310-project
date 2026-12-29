@@ -127,23 +127,23 @@ class ActeursRolesPermsController extends Controller
         $perId = $model->nextPerId($model->rolePrefix($roleId));
 
         $model->addUser([
-            'nom' => $nom,
-            'prenom' => $prenom,
-            'ville' => $ville,
-            'date' => $date,
-            'mail' => $mail,
+            'nom'       => $nom,
+            'prenom'    => $prenom,
+            'ville'     => $ville,
+            'date'      => $date,
+            'mail'      => $mail,
             'telephone' => $telephone,
-            'password' => $password,
+            'password'  => $password,
         ], $perId, $roleId);
 
         Resource::success(201, [
-            'id' => $perId,
+            'id'     => $perId,
             'prenom' => $prenom,
-            'nom' => $nom,
-            'mail' => $mail,
-            'roles' => [[
-                'id' => $role['ROL_ID'],
-                'libelle' => $role['ROL_LIBELLE'],
+            'nom'    => $nom,
+            'mail'   => $mail,
+            'roles'  => [[
+                'id'        => $role['ROL_ID'],
+                'libelle'   => $role['ROL_LIBELLE'],
             ]],
         ]);
     }

@@ -7,6 +7,7 @@ use core\Resource;
 use Database;
 use Throwable;
 use modules\acteurs\models\ActeursProgrammeNationalModel;
+use modules\acteurs\resources\NormalisePersonne;
 
 /**
  * Contrôleur de la page « Programme national et adaptations ».
@@ -29,6 +30,7 @@ use modules\acteurs\models\ActeursProgrammeNationalModel;
 class ActeursProgrammeNationalController extends Controller
 {
     use RequiresRole;
+    use NormalisePersonne;
 
     /** Rôles autorisés à consulter la page. */
     private const ACCESS_ROLES = ['101', '201'];
@@ -70,11 +72,7 @@ class ActeursProgrammeNationalController extends Controller
             'niveau'   => $this->niveauPour($row['SEM_NUMERO'] !== null ? (int) $row['SEM_NUMERO'] : null),
         ], $model->getMatieres());
 
-        $enseignants = array_map(static fn(array $row): array => [
-            'id'     => (string) $row['PER_ID'],
-            'nom'    => (string) $row['PER_NOM'],
-            'prenom' => (string) $row['PER_PRENOM'],
-        ], $model->getEnseignants());
+        $enseignants = array_map(fn(array $row): array => $this->personneSimple($row), $model->getEnseignants());
 
         $semestres = array_map(static function (array $row): array {
             $id = (string) $row['SEM_ID'];
@@ -149,10 +147,10 @@ class ActeursProgrammeNationalController extends Controller
 
         $valeurs = [];
         foreach (self::TYPES as $typeId => $colonne) {
-            $pnHeures = $this->normaliserHeures($pn[$colonne] ?? 0);
+            $pnHeures = $this->normaliserHeures($pn[$colonne] ?? 0, 0.0);
             if ($pnHeures === null) Resource::error('Heures PN invalides pour ' . $colonne . ' : nombre positif avec au plus 2 décimales attendu.', 400);
 
-            $localHeures = $this->normaliserHeures($local[$colonne] ?? 0);
+            $localHeures = $this->normaliserHeures($local[$colonne] ?? 0, 0.0);
             if ($localHeures === null) Resource::error('Heures adaptées invalides pour ' . $colonne . ' : nombre positif avec au plus 2 décimales attendu.', 400);
 
             $valeurs[$typeId] = ['pn' => $pnHeures, 'local' => $localHeures];
@@ -404,87 +402,4 @@ class ActeursProgrammeNationalController extends Controller
         };
     }
 
-    /**
-     * Lit et valide une année de début d'année scolaire.
-     *
-     * @param mixed $brut
-     * @return int
-     */
-    private function lireAnnee(mixed $brut): int
-    {
-        $texte = trim((string) ($brut ?? ''));
-        if (!preg_match('/^\d{4}$/', $texte)) Resource::error('Année scolaire invalide.', 400);
-
-        $annee = (int) $texte;
-        if ($annee < 2000 || $annee > 2100) Resource::error('Année scolaire invalide.', 400);
-
-        return $annee;
-    }
-
-    /**
-     * Année de début de l'année scolaire en cours (septembre à août).
-     *
-     * @return int
-     */
-    private function anneeCourante(): int
-    {
-        $annee = (int) date('Y');
-
-        return (int) date('n') >= 9 ? $annee : $annee - 1;
-    }
-
-    /**
-     * Convertit une valeur d'heures en nombre positif à deux décimales maximum.
-     *
-     * @param mixed $brut
-     * @return float|null
-     */
-    private function normaliserHeures(mixed $brut): ?float
-    {
-        if ($brut === null || $brut === '') $brut = 0;
-
-        if (is_int($brut) || is_float($brut)) {
-            if (!is_finite((float) $brut)) return null;
-            $texte = rtrim(rtrim(sprintf('%.6F', (float) $brut), '0'), '.');
-            if ($texte === '') $texte = '0';
-        } elseif (is_string($brut)) {
-            $texte = str_replace(',', '.', trim($brut));
-            if ($texte === '') return null;
-        } else return null;
-
-        if (!preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $texte)) return null;
-
-        $valeur = (float) $texte;
-        if (!is_finite($valeur) || $valeur < 0 || $valeur > 999.99) return null;
-
-        return round($valeur, 2);
-    }
-
-    /**
-     * Retourne les identifiants de rôles de l'utilisateur connecté.
-     *
-     * @return string[]
-     */
-    private function rolesUtilisateur(): array
-    {
-        $user = $this->session->getUser();
-        if ($user === null) return [];
-
-        return array_map(
-            static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''),
-            $user->getRoles()
-        );
-    }
-
-    /**
-     * Indique si l'utilisateur possède au moins un rôle de la liste.
-     *
-     * @param string[] $roles
-     * @param string[] $attendus
-     * @return bool
-     */
-    private function possedeRole(array $roles, array $attendus): bool
-    {
-        return array_intersect($roles, $attendus) !== [];
-    }
 }

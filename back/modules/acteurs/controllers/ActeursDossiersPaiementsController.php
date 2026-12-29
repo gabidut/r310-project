@@ -48,12 +48,7 @@ class ActeursDossiersPaiementsController extends Controller
         if (!is_string($id) || $id === '') Resource::error("Identifiant manquant", 400);
 
         $user = $this->session->getUser();
-        $rolesUtilisateur = array_map(
-            static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''),
-            $user?->getRoles() ?: []
-        );
-
-        if (array_intersect(self::MANAGER_ROLES, $rolesUtilisateur) === []
+        if (!$this->possedeRole($this->rolesUtilisateur($user), self::MANAGER_ROLES)
             && $user?->PER_ID !== $id) {
             Resource::error("Accès refusé", 403);
         }

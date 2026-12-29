@@ -15,6 +15,8 @@ use core\Resource;
  */
 trait RequiresRole
 {
+    use ActeursControllerHelpers;
+
     /**
      * Refuse la requête si la session est absente (401) ou si l'utilisateur
      * n'a aucun des rôles demandés (403).
@@ -27,12 +29,6 @@ trait RequiresRole
         $user = $this->session->getUser();
 
         if ($user === null) Resource::error('Authentification requise', 401);
-
-        $rolesUtilisateur = array_map(
-            static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''),
-            $user->getRoles()
-        );
-
-        if (array_intersect($roleIds, $rolesUtilisateur) === []) Resource::error('Accès refusé', 403);
+        if (!$this->possedeRole($this->rolesUtilisateur($user), $roleIds)) Resource::error('Accès refusé', 403);
     }
 }

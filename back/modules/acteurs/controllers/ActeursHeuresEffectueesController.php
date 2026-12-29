@@ -217,17 +217,17 @@ class ActeursHeuresEffectueesController extends Controller
         $niveau = $semestre !== null && $semestre >= 1 ? (int) ceil($semestre / 2) : 0;
 
         return [
-            'matId'       => $matId,
-            'codePn'      => $codePn,
-            'nom'         => $nom,
-            'semId'       => $semId,
-            'semestre'    => $semestre,
-            'niveau'      => $niveau,
-            'cible'       => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
-            'realise'     => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
-            'attente'     => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
-            'ecart'       => 0.0,
-            'statut'      => 'couvert',
+            'matId'        => $matId,
+            'codePn'       => $codePn,
+            'nom'          => $nom,
+            'semId'        => $semId,
+            'semestre'     => $semestre,
+            'niveau'       => $niveau,
+            'cible'        => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
+            'realise'      => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
+            'attente'      => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
+            'ecart'        => 0.0,
+            'statut'       => 'couvert',
             'intervenants' => [],
         ];
     }
@@ -265,23 +265,6 @@ class ActeursHeuresEffectueesController extends Controller
     }
 
     /**
-     * Lit et valide une année de début d'année scolaire.
-     *
-     * @param mixed $brut
-     * @return int
-     */
-    private function lireAnnee(mixed $brut): int
-    {
-        $texte = trim((string) ($brut ?? ''));
-        if (!preg_match('/^\d{4}$/', $texte)) Resource::error('Année scolaire invalide.', 400);
-
-        $annee = (int) $texte;
-        if ($annee < 2000 || $annee > 2100) Resource::error('Année scolaire invalide.', 400);
-
-        return $annee;
-    }
-
-    /**
      * Indique si l'utilisateur connecté est le responsable des heures (201),
      * seul rôle habilité à générer la maquette XLSX.
      *
@@ -289,25 +272,6 @@ class ActeursHeuresEffectueesController extends Controller
      */
     private function estResponsableHeures(): bool
     {
-        $user = $this->session->getUser();
-        if ($user === null) return false;
-
-        foreach ($user->getRoles() as $role) {
-            if ((string) ($role['ROL_ID'] ?? '') === self::EXPORT_ROLE) return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Année de début de l'année scolaire en cours (septembre à août).
-     *
-     * @return int
-     */
-    private function anneeCourante(): int
-    {
-        $annee = (int) date('Y');
-
-        return (int) date('n') >= 9 ? $annee : $annee - 1;
+        return $this->possedeRole($this->rolesUtilisateur(), [self::EXPORT_ROLE]);
     }
 }

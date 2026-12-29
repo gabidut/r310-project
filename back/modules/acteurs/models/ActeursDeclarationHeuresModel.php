@@ -19,6 +19,8 @@ use core\Model;
  */
 class ActeursDeclarationHeuresModel extends Model
 {
+    use ReferentielActeursTrait;
+
     public const TYPE_CM = 1;
     public const TYPE_TD = 2;
     public const TYPE_TP = 3;
@@ -33,10 +35,7 @@ class ActeursDeclarationHeuresModel extends Model
      */
     public function isEnseignant(string $perId): bool
     {
-        $stmt = $this->db->prepare('SELECT 1 FROM TD_ENSEIGNANT WHERE PER_ID = ? LIMIT 1');
-        $stmt->execute([$perId]);
-
-        return $stmt->fetchColumn() !== false;
+        return $this->estEnseignant($perId);
     }
 
     /**
@@ -47,10 +46,7 @@ class ActeursDeclarationHeuresModel extends Model
      */
     public function isVacataire(string $perId): bool
     {
-        $stmt = $this->db->prepare('SELECT 1 FROM TD_VACATAIRE WHERE PER_ID = ? LIMIT 1');
-        $stmt->execute([$perId]);
-
-        return $stmt->fetchColumn() !== false;
+        return $this->estVacataire($perId);
     }
 
     /**
@@ -273,17 +269,4 @@ class ActeursDeclarationHeuresModel extends Model
         $stmt->execute(array_values($ensIds));
     }
 
-    /**
-     * Vérifie l'existence d'un semestre.
-     *
-     * @param string $semId Identifiant du semestre.
-     * @return bool
-     */
-    public function semestreExiste(string $semId): bool
-    {
-        $stmt = $this->db->prepare('SELECT 1 FROM TD_SEMESTRE WHERE SEM_ID = ? LIMIT 1');
-        $stmt->execute([$semId]);
-
-        return $stmt->fetchColumn() !== false;
-    }
 }

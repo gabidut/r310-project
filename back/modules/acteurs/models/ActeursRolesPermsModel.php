@@ -76,8 +76,7 @@ class ActeursRolesPermsModel extends Model
      */
     public function getUnassignedRoles($id): array
     {
-        $stmt = $this->db->prepare('SELECT * FROM TD_ROLE WHERE ROL_ID NOT IN (
-                                                    SELECT ROL_ID FROM TD_ATTRIBUE WHERE PER_ID = ?)');
+        $stmt = $this->db->prepare('SELECT * FROM TD_ROLE WHERE ROL_ID NOT IN ( SELECT ROL_ID FROM TD_ATTRIBUE WHERE PER_ID = ? )');
         $stmt->execute([$id]);
         $rows = $stmt->fetchAll();
 

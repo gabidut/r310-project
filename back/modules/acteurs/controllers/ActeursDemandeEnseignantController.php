@@ -5,6 +5,7 @@ namespace modules\acteurs\controllers;
 use core\Controller;
 use core\Resource;
 use modules\acteurs\models\ActeursDemandeEnseignantModel;
+use modules\acteurs\resources\NormalisePersonne;
 
 /**
  * Contrôleur de la page « Demande d'ajout d'un enseignant à une ressource ».
@@ -27,6 +28,9 @@ use modules\acteurs\models\ActeursDemandeEnseignantModel;
  */
 class ActeursDemandeEnseignantController extends Controller
 {
+    use ActeursControllerHelpers;
+    use NormalisePersonne;
+
     /** Rôle administrateur de la plateforme, autorisé en lecture seule. */
     private const ADMIN_ROLE = '101';
 
@@ -53,12 +57,7 @@ class ActeursDemandeEnseignantController extends Controller
         $this->exigerAcces($model);
 
         $rows = $model->getTitulaires();
-
-        $titulaires = array_map(static fn(array $row): array => [
-            'id'     => (string) $row['PER_ID'],
-            'nom'    => (string) $row['PER_NOM'],
-            'prenom' => (string) $row['PER_PRENOM'],
-        ], $rows);
+        $titulaires = array_map(fn(array $row): array => $this->personneSimple($row), $rows);
 
         Resource::success(200, $titulaires);
     }
@@ -74,12 +73,7 @@ class ActeursDemandeEnseignantController extends Controller
         $this->exigerAcces($model);
 
         $rows = $model->getVacataires();
-
-        $vacataires = array_map(static fn(array $row): array => [
-            'id'     => (string) $row['PER_ID'],
-            'nom'    => (string) $row['PER_NOM'],
-            'prenom' => (string) $row['PER_PRENOM'],
-        ], $rows);
+        $vacataires = array_map(fn(array $row): array => $this->personneSimple($row), $rows);
 
         Resource::success(200, $vacataires);
     }
@@ -164,18 +158,10 @@ class ActeursDemandeEnseignantController extends Controller
             if ($enseignantId === '') Resource::error($type === self::TYPE_TITULAIRE ? "Veuillez sélectionner un enseignant titulaire." : "Veuillez sélectionner un enseignant vacataire.", 400);
 
             $row = $type === self::TYPE_TITULAIRE ? $model->getTitulaire($enseignantId) : $model->getVacataire($enseignantId);
-
             if ($row === null) Resource::error($type === self::TYPE_TITULAIRE ? "Enseignant titulaire introuvable." : "Enseignant vacataire introuvable.", 400);
 
-            $enseignant = [
-                'id'     => (string) $row['PER_ID'],
-                'nom'    => (string) $row['PER_NOM'],
-                'prenom' => (string) $row['PER_PRENOM'],
-                'mail'   => (string) $row['PER_MAIL'],
-            ];
-
+            $enseignant = $this->personneAvecMail($row);
             $rolesDestinataires = $type === self::TYPE_TITULAIRE ? [ActeursDemandeEnseignantModel::ROLE_RESP_HEURES] : [ActeursDemandeEnseignantModel::ROLE_RESP_HEURES, ActeursDemandeEnseignantModel::ROLE_RESP_VACATAIRES];
-
             $sujet = $type === self::TYPE_TITULAIRE ? "Demande d'ajout d'un enseignant titulaire à la ressource " . $ressource['MAT_NOM'] : "Demande d'ajout d'un enseignant vacataire à la ressource " . $ressource['MAT_NOM'];
         } else {
             $nom = trim((string) ($inputs['nom'] ?? ''));
@@ -303,24 +289,10 @@ class ActeursDemandeEnseignantController extends Controller
         if ($user === null) Resource::error("Authentification requise", 401);
 
         $perId = (string) ($user->PER_ID ?? '');
-        $admin = $this->estAdmin($user);
+        $admin = $this->possedeRole($this->rolesUtilisateur($user), [self::ADMIN_ROLE]);
 
         if (!$admin && ($perId === '' || !$model->estEnseignantResponsable($perId))) Resource::error("Accès refusé", 403);
 
         return ['perId' => $perId, 'admin' => $admin];
-    }
-
-    /**
-     * Indique si l'utilisateur possède le rôle administrateur (101).
-     *
-     * @param object $user Utilisateur issu de la session.
-     * @return bool
-     */
-    private function estAdmin(object $user): bool
-    {
-        $roles = $user->getRoles();
-        foreach (is_array($roles) ? $roles : [] as $role) if ((string) ($role['ROL_ID'] ?? '') === self::ADMIN_ROLE) return true;
-
-        return false;
     }
 }

@@ -7,6 +7,7 @@ use core\Resource;
 use Database;
 use Throwable;
 use modules\acteurs\models\ActeursAffectationRessourceModel;
+use modules\acteurs\resources\NormalisePersonne;
 
 /**
  * Contrôleur de la page « Affectation des enseignants aux ressources ».
@@ -29,6 +30,7 @@ use modules\acteurs\models\ActeursAffectationRessourceModel;
 class ActeursAffectationRessourceController extends Controller
 {
     use RequiresRole;
+    use NormalisePersonne;
 
     /** Rôles autorisés à consulter la page. */
     private const ACCESS_ROLES = ['101', '201'];
@@ -80,11 +82,7 @@ class ActeursAffectationRessourceController extends Controller
             'heures' => (float) ($row['MAT_NB_HEURE'] ?? 0),
         ], $model->getMatieres());
 
-        $enseignants = array_map(static fn(array $row): array => [
-            'id'     => (string) $row['PER_ID'],
-            'nom'    => (string) $row['PER_NOM'],
-            'prenom' => (string) $row['PER_PRENOM'],
-        ], $model->getEnseignants());
+        $enseignants = array_map(fn(array $row): array => $this->personneSimple($row), $model->getEnseignants());
 
         $types = array_map(static fn(array $row): array => [
             'id'       => (int) $row['TYP_COU_ID'],
@@ -125,7 +123,7 @@ class ActeursAffectationRessourceController extends Controller
     {
         $this->requireRole(self::ACCESS_ROLES);
 
-        $annee = $this->lireAnnee($_GET['annee'] ?? null);
+        $annee = $this->lireAnnee($_GET['annee'] ?? null, "Année universitaire invalide");
         $model = new ActeursAffectationRessourceModel();
         $rows = $model->getLignesAssignation($annee);
         $groupes = $this->grouperLignes($rows);
@@ -167,7 +165,7 @@ class ActeursAffectationRessourceController extends Controller
         if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Les administrateurs disposent d'un accès en lecture seule : l'enregistrement des affectations est réservé au responsable des heures.", 403);
 
         $inputs = $this->getInput();
-        $annee = $this->lireAnnee($inputs['annee'] ?? null);
+        $annee = $this->lireAnnee($inputs['annee'] ?? null, "Année universitaire invalide");
 
         $lignes = $inputs['lignes'] ?? null;
         if (!is_array($lignes)) Resource::error("Lignes d'affectation manquantes", 400);
@@ -428,100 +426,5 @@ class ActeursAffectationRessourceController extends Controller
         if (in_array((string) ($row['ENS_STATUT'] ?? 'validee'), ['en_attente', 'rejetee'], true)) return true;
 
         return trim((string) ($row['ENS_MOTIF_REJET'] ?? '')) !== '';
-    }
-
-    /**
-     * Lit et valide une année de début d'année universitaire.
-     *
-     * @param mixed $brut Valeur reçue (GET ou JSON).
-     * @return int
-     */
-    private function lireAnnee(mixed $brut): int
-    {
-        $texte = trim((string) ($brut ?? ''));
-        if (!preg_match('/^\d{4}$/', $texte)) Resource::error("Année universitaire invalide", 400);
-
-        $annee = (int) $texte;
-        if ($annee < 2000 || $annee > 2100) Resource::error("Année universitaire invalide", 400);
-
-        return $annee;
-    }
-
-    /**
-     * Année de début de l'année universitaire en cours (septembre à août).
-     *
-     * @return int
-     */
-    private function anneeCourante(): int
-    {
-        $annee = (int) date('Y');
-
-        return (int) date('n') >= 9 ? $annee : $annee - 1;
-    }
-
-    /**
-     * Convertit une valeur d'heures en nombre positif à deux décimales maximum.
-     *
-     * @param mixed $brut
-     * @return float|null
-     */
-    private function normaliserHeures(mixed $brut): ?float
-    {
-        if ($brut === null) return null;
-
-        if (is_int($brut) || is_float($brut)) {
-            if (!is_finite((float) $brut)) return null;
-            $texte = rtrim(rtrim(sprintf('%.6F', (float) $brut), '0'), '.');
-            if ($texte === '') $texte = '0';
-        } elseif (is_string($brut)) {
-            $texte = str_replace(',', '.', trim($brut));
-            if ($texte === '') return null;
-        } else return null;
-
-        if (!preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $texte)) return null;
-
-        $valeur = (float) $texte;
-        if (!is_finite($valeur) || $valeur < 0 || $valeur > 999.99) return null;
-
-        return round($valeur, 2);
-    }
-
-    /**
-     * Formate un nombre d'heures sans zéros inutiles.
-     *
-     * @param float $valeur
-     * @return string
-     */
-    private function formaterHeures(float $valeur): string
-    {
-        return rtrim(rtrim(number_format($valeur, 2, ',', ''), '0'), ',');
-    }
-
-    /**
-     * Retourne les identifiants de rôles de l'utilisateur connecté.
-     *
-     * @return string[]
-     */
-    private function rolesUtilisateur(): array
-    {
-        $user = $this->session->getUser();
-        if ($user === null) return [];
-
-        return array_map(
-            static fn(array $role): string => (string) ($role['ROL_ID'] ?? ''),
-            $user->getRoles()
-        );
-    }
-
-    /**
-     * Indique si l'utilisateur possède au moins un rôle de la liste.
-     *
-     * @param string[] $roles
-     * @param string[] $attendus
-     * @return bool
-     */
-    private function possedeRole(array $roles, array $attendus): bool
-    {
-        return array_intersect($roles, $attendus) !== [];
     }
 }

@@ -97,7 +97,7 @@ class ActeursMailsAutomatisesController extends Controller
         if ($template === null) Resource::error('Gabarit introuvable', 404);
 
         (new MailResource([
-            'template' => $template,
+            'template'      => $template,
             'piecesJointes' => $model->getPiecesJointes($id),
         ]))->send(200);
     }
@@ -171,11 +171,11 @@ class ActeursMailsAutomatisesController extends Controller
 
         $nouvellesPieces = array_map(
             static fn(array $fichier): array => [
-                'nom' => $fichier['nom'],
+                'nom'    => $fichier['nom'],
                 'chemin' => '/' . self::UPLOAD_DIR . '/' . $fichier['disque'],
-                'mime' => $fichier['mime'],
+                'mime'   => $fichier['mime'],
                 'taille' => $fichier['taille'],
-                'date' => date('Y-m-d H:i:s'),
+                'date'   => date('Y-m-d H:i:s'),
             ],
             $fichiers
         );
@@ -188,7 +188,7 @@ class ActeursMailsAutomatisesController extends Controller
         }
 
         (new MailResource([
-            'template' => $model->getTemplate($id),
+            'template'      => $model->getTemplate($id),
             'piecesJointes' => $model->getPiecesJointes($id),
         ]))->send(200);
     }
@@ -267,9 +267,9 @@ class ActeursMailsAutomatisesController extends Controller
         }
 
         Resource::success(200, [
-            'envoyes' => $envoyes,
-            'echecs' => $echecs,
-            'ignorees' => $ignorees,
+            'envoyes'   => $envoyes,
+            'echecs'    => $echecs,
+            'ignorees'  => $ignorees,
         ]);
     }
 
@@ -303,11 +303,11 @@ class ActeursMailsAutomatisesController extends Controller
         $liste = [];
         foreach (array_keys($files['name']) as $index) {
             $liste[] = [
-                'name' => $files['name'][$index] ?? '',
-                'tmp_name' => $files['tmp_name'][$index] ?? '',
-                'error' => $files['error'][$index] ?? UPLOAD_ERR_NO_FILE,
-                'size' => $files['size'][$index] ?? 0,
-                'type' => $files['type'][$index] ?? '',
+                'name'      => $files['name'][$index] ?? '',
+                'tmp_name'  => $files['tmp_name'][$index] ?? '',
+                'error'     => $files['error'][$index] ?? UPLOAD_ERR_NO_FILE,
+                'size'      => $files['size'][$index] ?? 0,
+                'type'      => $files['type'][$index] ?? '',
             ];
         }
 
@@ -343,11 +343,11 @@ class ActeursMailsAutomatisesController extends Controller
             : 'application/octet-stream';
 
         return [
-            'nom' => $nomOriginal,
+            'nom'    => $nomOriginal,
             'taille' => $taille,
-            'mime' => $mime,
+            'mime'   => $mime,
             'disque' => date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '_' . $this->diskName($nomOriginal),
-            'tmp' => $tmp,
+            'tmp'    => $tmp,
         ];
     }
 

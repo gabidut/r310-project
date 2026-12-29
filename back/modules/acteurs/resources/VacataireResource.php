@@ -18,6 +18,8 @@ use core\Resource;
  */
 class VacataireResource extends Resource
 {
+    use NormalisePersonne;
+
     /**
      * Choisit la forme de réponse en fonction des clés fournies.
      *
@@ -32,40 +34,13 @@ class VacataireResource extends Resource
         if ($vacataires === null) return array_values($lignes ?? []);
 
         // vacataires seuls
-        if ($lignes === null) return array_map(fn($v) => $this->vacataire($v), $vacataires);
+        if ($lignes === null) return array_map(fn($v) => $this->personneSimple($v), $vacataires);
 
         // vacataires et lignes
         return array_map(function ($v) use ($lignes) {
-            $vacataire = $this->vacataire($v);
+            $vacataire = $this->personneSimple($v);
             $vacataire['lignes'] = $lignes[$vacataire['id']] ?? [];
             return $vacataire;
         }, $vacataires);
-    }
-
-    /**
-     * Normalise un vacataire en tableau `{ id, nom, prenom }`.
-     *
-     * @param array|object $v Ligne ou objet vacataire.
-     * @return array{id: mixed, nom: mixed, prenom: mixed}
-     */
-    private function vacataire(array|object $v): array
-    {
-        return [
-            'id'     => $this->champ($v, 'PER_ID'),
-            'nom'    => $this->champ($v, 'PER_NOM'),
-            'prenom' => $this->champ($v, 'PER_PRENOM'),
-        ];
-    }
-
-    /**
-     * Lit une clé sur un tableau ou une propriété d'objet.
-     *
-     * @param array|object $v   Source.
-     * @param string       $cle Nom de la clé.
-     * @return mixed
-     */
-    private function champ(array|object $v, string $cle)
-    {
-        return is_array($v) ? ($v[$cle] ?? null) : ($v->$cle ?? null);
     }
 }
