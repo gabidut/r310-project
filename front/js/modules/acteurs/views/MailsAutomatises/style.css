@@ -1,114 +1,16 @@
-[hidden] {
-    display: none !important;
-}
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-}
-
-body {
-    display: flex;
-    flex-direction: column;
-    font-family: Arial, Helvetica, sans-serif;
-    height: 100vh;
-    margin: 0;
-    overflow: hidden;
-}
-
-button {
-    cursor: pointer;
-}
-
-.title {
-    position: relative;
-    display: grid;
-    align-items: center;
-}
-
-.title > h1 {
-    justify-self: center;
-}
-
-.title > button {
-    position: absolute;
-    left: 30px;
-}
-
-.h1 {
-    text-align: center;
-    font-weight: 700;
-}
-
-/* ---------- Choix du gabarit ---------- */
-
-.choice {
-    display: flex;
-    flex-wrap: wrap;
+.mail-toolbar {
     justify-content: center;
-    align-items: center;
     width: max-content;
     max-width: calc(100% - 60px);
-    gap: 3px;
-    padding: 4px;
     margin: 0 auto 10px auto;
-    background-color: #f7faf9;
-    border: 1px solid #d5e4e0;
-    border-radius: 10px;
     text-wrap: nowrap;
 }
 
-.mail-choice {
-    border: none;
-    border-radius: 6px;
-    padding: 6px 16px;
-    background-color: transparent;
-    color: #455a57;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.mail-choice:hover {
-    background-color: #e8f4f0;
-}
-
-.mail-choice.is-active {
-    background-color: #1E5250;
-    color: #ffffff;
-}
-
-.mail-choice:focus-visible {
-    outline: 2px solid #1E5250;
-    outline-offset: 1px;
-}
-
-.mail-choice:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-}
-
-/* ---------- Conteneur principal ---------- */
 
 #main-container {
-    display: flex;
-    flex: 1;
-    width: calc(100% - 60px);
-    max-width: 1500px;
-    min-height: 0;
-    gap: 10px;
-    margin: 0 auto 16px auto;
-    padding: 12px;
-    background-color: lightgrey;
-    border-radius: 20px;
+    flex-direction: row;
 }
 
-#main-container p {
-    margin: 0;
-    height: min-content;
-}
 
 .text-area {
     display: flex;
@@ -122,6 +24,7 @@ button {
     overflow: hidden;
 }
 
+
 .editor {
     display: flex;
     flex: none;
@@ -132,6 +35,7 @@ button {
     border-bottom: 1px solid #d5e4e0;
     background-color: #f7faf9;
 }
+
 
 .editor button {
     display: inline-flex;
@@ -147,14 +51,17 @@ button {
     font-size: 15px;
 }
 
+
 .editor button:hover {
     background-color: #e8f4f0;
 }
+
 
 .editor button.is-active {
     background-color: #d5e5e3;
     color: #1E5250;
 }
+
 
 .editor .format-select {
     height: 30px;
@@ -167,11 +74,13 @@ button {
     font-size: 13px;
 }
 
+
 .editor .format-select:focus {
     outline: 2px solid #1E5250;
     outline-offset: -1px;
     border-color: #1E5250;
 }
+
 
 .editor-sep {
     width: 1px;
@@ -179,6 +88,7 @@ button {
     margin: 0 6px;
     background-color: #cfe0dc;
 }
+
 
 .text {
     flex: 1;
@@ -192,32 +102,38 @@ button {
     overflow-wrap: anywhere;
 }
 
+
 .text:empty::before {
     content: attr(data-placeholder);
     color: #9aa0a6;
     pointer-events: none;
 }
 
+
 .text p,
 .text div {
     margin: 0 0 10px;
 }
+
 
 .text h2 {
     margin: 0 0 12px;
     font-size: 22px;
 }
 
+
 .text h3 {
     margin: 0 0 10px;
     font-size: 18px;
 }
+
 
 .text ul,
 .text ol {
     margin: 0 0 10px;
     padding-left: 28px;
 }
+
 
 .status {
     flex: none;
@@ -228,23 +144,26 @@ button {
     color: #5b6770;
 }
 
+
 .status.is-ok {
     color: #1b5e43;
 }
+
 
 .status.is-err {
     color: #8b1c1c;
 }
 
+
 .status.is-info {
     color: #1E5250;
 }
+
 
 .status.is-busy {
     color: #8a5a00;
 }
 
-/* ---------- Pièces jointes ---------- */
 
 .pj-area {
     position: relative;
@@ -260,6 +179,7 @@ button {
     overflow: hidden;
 }
 
+
 .pj-area h2 {
     margin: 0;
     padding: 10px 14px;
@@ -270,6 +190,7 @@ button {
     font-size: 16px;
     text-align: center;
 }
+
 
 .pj-container {
     display: flex;
@@ -283,6 +204,7 @@ button {
     box-sizing: border-box;
 }
 
+
 .pj-item {
     display: flex;
     flex: none;
@@ -294,11 +216,13 @@ button {
     background-color: #f7faf9;
 }
 
+
 .pj-item > .bi {
     flex: none;
     color: #1E5250;
     font-size: 15px;
 }
+
 
 .pj-item.is-pending {
     border-style: dashed;
@@ -306,9 +230,11 @@ button {
     background-color: #fff4d6;
 }
 
+
 .pj-item.is-pending > .bi {
     color: #8a5a00;
 }
+
 
 .pj-name {
     flex: 1;
@@ -320,11 +246,13 @@ button {
     white-space: nowrap;
 }
 
+
 .pj-size {
     flex: none;
     color: #5b7a75;
     font-size: 11px;
 }
+
 
 .pj-remove {
     display: inline-flex;
@@ -341,9 +269,11 @@ button {
     font-size: 13px;
 }
 
+
 .pj-remove:hover {
     background-color: #fdeaea;
 }
+
 
 .pj-empty {
     margin-top: 8px;
@@ -351,6 +281,7 @@ button {
     font-size: 12px;
     text-align: center;
 }
+
 
 .pj-add {
     display: inline-flex;
@@ -365,9 +296,11 @@ button {
     font-size: 15px;
 }
 
+
 .pj-area .spacer {
     flex: 1;
 }
+
 
 .pj-actions {
     display: flex;
@@ -380,26 +313,20 @@ button {
     box-sizing: border-box;
 }
 
+
 .pj-actions .btn {
     flex: none;
     height: 34px;
 }
 
+
 @media (max-width: 900px) {
-    .title > h1 {
-        max-width: 85%;
-    }
-
-    .title > button {
-        left: -5px;
-    }
-
-    .choice {
+    .mail-toolbar {
         max-width: calc(100% - 20px);
         text-wrap: wrap;
     }
 
-    .mail-choice {
+    .mail-toolbar .mode-btn {
         white-space: normal;
     }
 
@@ -443,13 +370,14 @@ button {
     }
 }
 
+
 @media (max-width: 520px) {
-    .choice {
+    .mail-toolbar {
         gap: 2px;
         padding: 3px;
     }
 
-    .mail-choice {
+    .mail-toolbar .mode-btn {
         padding: 6px 10px;
         font-size: 12px;
     }

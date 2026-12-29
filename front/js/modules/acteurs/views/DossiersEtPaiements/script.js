@@ -1,5 +1,6 @@
 import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
+import { academicStartYear, roleIdsOf, createGlobalSelecter } from "../acteurs-common.js"
 
 await guardViewAccess(['101', '305', '503'])
 
@@ -18,10 +19,13 @@ await guardViewAccess(['101', '305', '503'])
  * @version 1.2
  */
 
+const { setSelecterLabel, attachSelecter } = createGlobalSelecter()
+
 const select_pers = document.querySelector('.select_pers')
-const selecter = document.querySelector('.selecter')
 const select_annee = document.querySelector('.select_annee')
 
+const main_container = document.querySelector('#main-container')
+const content = document.querySelector('.content')
 const dossier = document.querySelector('.dossier')
 const dossier_container = dossier.querySelector('div')
 const paiement = document.querySelector('.paiement')
@@ -39,21 +43,8 @@ let current_month = 0
 let current_vac = null
 let is_user_vac = false
 
-let opened = false
-
 let datas = { paie: [], dossier: [] }
 let selected_year = null
-
-/**
- * Extrait les identifiants de rôle d'un profil utilisateur.
- *
- * @param {object|null} user Profil renvoyé par /auth/me.
- * @returns {string[]} Identifiants de rôle sous forme de chaînes.
- */
-function userRoles(user) {
-    return (Array.isArray(user?.roles) ? user.roles : [])
-        .map(role => String(role?.ROL_ID ?? role?.id ?? role ?? ''))
-}
 
 /**
  * Indique si un profil possède au moins un rôle de gestion de la page.
@@ -80,18 +71,6 @@ function academicYearStartFromDate(value) {
     if (!Number.isInteger(annee) || !Number.isInteger(mois)) return null
 
     return mois >= 9 ? annee : annee - 1
-}
-
-/**
- * Renvoie l'année de début de l'année scolaire courante.
- *
- * @returns {number} Année de début (ex. 2026 pour 2026-2027).
- */
-function currentAcademicYearStart() {
-    const now = new Date()
-    const mois = now.getMonth() + 1
-
-    return mois >= 9 ? now.getFullYear() : now.getFullYear() - 1
 }
 
 /**
@@ -139,12 +118,10 @@ function setAnnees() {
             .filter(annee => annee !== null)
     )].sort((a, b) => b - a)
 
-    const anneeCourante = currentAcademicYearStart()
+    const anneeCourante = academicStartYear()
     const annees = [...new Set([...anneesPaiements, anneeCourante])].sort((a, b) => b - a)
 
-    selected_year = anneesPaiements.includes(anneeCourante)
-        ? anneeCourante
-        : (anneesPaiements[0] ?? anneeCourante)
+    selected_year = anneesPaiements.includes(anneeCourante) ? anneeCourante : (anneesPaiements[0] ?? anneeCourante)
 
     select_annee.innerHTML = ''
 
@@ -178,7 +155,7 @@ function paiementDuMois(annee, index) {
 
 /** Affiche le mois courant, le montant, le statut et le dossier du vacataire. */
 function setMonth() {
-    if (selected_year === null) selected_year = currentAcademicYearStart()
+    if (selected_year === null) selected_year = academicStartYear()
 
     const paiementMois = paiementDuMois(selected_year, current_month)
 
@@ -196,6 +173,8 @@ function setMonth() {
         status.textContent = "Aucun paiement"
     }
 
+    main_container.classList.add("has-content")
+    content.style.display = "flex"
     dossier.style.display = "flex"
     paiement.style.display = "flex"
 
@@ -257,7 +236,7 @@ select_annee.addEventListener('change', () => {
 })
 
 const currentUser = apiHelper.auth.getUser() ?? await apiHelper.auth.me()
-const currentRoles = userRoles(currentUser)
+const currentRoles = roleIdsOf(currentUser)
 
 // Un compte cumulant un rôle de gestion conserve le sélecteur de vacataire,
 // même s'il possède aussi le rôle vacataire (503).
@@ -275,8 +254,7 @@ if (is_user_vac) {
         prenom: currentUserPrenom,
     }
 
-    const label = select_pers.querySelector('p:not(.picker-icon)')
-    if (label) label.textContent = `${currentUserPrenom} ${currentUserNom}`.trim()
+    setSelecterLabel(select_pers, `${currentUserPrenom} ${currentUserNom}`.trim())
 
     const loaded = await loadDatas()
     if (loaded) {
@@ -285,52 +263,25 @@ if (is_user_vac) {
     }
 } else {
     const { data: vacs, error: vacsError, errorMessage: vacsErrorMessage } = await apiHelper.safe(() =>
-        apiHelper.get("acteurs/bilanhoraire/getall")
-    )
+        apiHelper.get("acteurs/bilanhoraire/getall"))
 
     if (vacsError) console.warn("Erreur : " + vacsErrorMessage)
 
-    if (Array.isArray(vacs)) vacs.forEach(vac => {
-        const p = document.createElement('p')
-        p.textContent = vac.prenom + ' ' + vac.nom
-
-        p.addEventListener('click', async () => {
-            select_pers.querySelector('p:not(.picker-icon)').textContent = p.textContent
+    attachSelecter(select_pers, () => ({
+        items: Array.isArray(vacs) ? vacs : [],
+        formatLabel: vac => `${vac.prenom ?? ''} ${vac.nom ?? ''}`.trim(),
+        valueOf: vac => vac.id,
+        selectedValue: current_vac?.id,
+        onSelect: async vac => {
             current_vac = vac
             datas = { paie: [], dossier: [] }
             current_month = 0
-            closeSelecter()
 
             const loaded = await loadDatas()
             if (loaded) {
                 setAnnees()
                 setMonth()
             }
-        })
-
-        selecter.appendChild(p)
-    })
-
-    select_pers.addEventListener('click', () => {
-        if (opened) closeSelecter()
-        else openSelecter()
-    })
-
-    document.addEventListener('click', event => {
-        if (!opened) return
-        if (select_pers.contains(event.target) || selecter.contains(event.target)) return
-        closeSelecter()
-    })
-
-    function openSelecter() {
-        opened = true
-        selecter.style.display = "block"
-        selecter.style.left = select_pers.offsetLeft + "px"
-        selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + "px"
-    }
-
-    function closeSelecter() {
-        opened = false
-        selecter.style.display = "none"
-    }
+        },
+    }))
 }

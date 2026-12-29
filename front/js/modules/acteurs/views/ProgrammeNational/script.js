@@ -1,5 +1,15 @@
 import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
+import {
+    round2,
+    escapeHtml,
+    formatHeures,
+    parseHeures,
+    cleRessource,
+    showFeedback as showFeedbackOn,
+    hideFeedback as hideFeedbackOn,
+    createGlobalSelecter,
+} from "../acteurs-common.js"
 
 await guardViewAccess(['101', '201'])
 
@@ -34,7 +44,7 @@ const modalCloseBtn = document.getElementById('modal-close')
 const modalCancelBtn = document.getElementById('modal-cancel')
 const formRessource = document.getElementById('form-ressource')
 const modalSubmitBtn = document.getElementById('modal-submit')
-const formFeedbackEl = formRessource.querySelector('.form-feedback')
+const formFeedbackEl = formRessource.querySelector('.modal-error')
 const modeButtons = Array.from(document.querySelectorAll('[data-ajout-mode]'))
 const panelNouvelle = formRessource.querySelector('[data-mode-panel="nouvelle"]')
 const panelExistante = formRessource.querySelector('[data-mode-panel="existante"]')
@@ -64,24 +74,6 @@ let envoiEnCours = false
 
 /* ---------- Petits utilitaires ---------- */
 
-/** Arrondit une valeur au centième. */
-function round2(valeur) {
-    return Math.round((Number(valeur) + Number.EPSILON) * 100) / 100
-}
-
-/** Échappe un texte avant insertion dans du HTML. */
-function escapeHtml(texte) {
-    return String(texte ?? '').replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere])
-}
-
-/** Formate un nombre d'heures (sans zéros inutiles). */
-function formatHeures(valeur) {
-    const nombre = round2(Number(valeur) || 0)
-    if (Number.isInteger(nombre)) return String(nombre)
-
-    return nombre.toFixed(2).replace(/0$/, '').replace('.', ',')
-}
-
 /** Libellé d'une année universitaire. */
 function formatAnnee(valeur) {
     const annee = Number(valeur)
@@ -104,24 +96,6 @@ function matiereLabel(matiere) {
     return `${code}${matiere.nom}${semestre}`
 }
 
-/**
- * Lit une saisie d'heures : vide = 0, nombre positif avec au plus 2 décimales.
- * Accepte la virgule comme séparateur décimal.
- */
-function parseHeures(texte) {
-    const brut = String(texte ?? '').trim().replace(',', '.')
-    if (brut === '') return 0
-    if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(brut)) return null
-
-    const valeur = Number(brut)
-    return Number.isFinite(valeur) && valeur >= 0 && valeur <= 999.99 ? round2(valeur) : null
-}
-
-/** Clé d'identité d'une ressource dans la maquette. */
-function cleRessource(ressource) {
-    return `${ressource.matId}|${ressource.semId}`
-}
-
 /** Toutes les ressources de la maquette courante, aplaties. */
 function toutesLesRessources() {
     return niveaux.flatMap(niveau => niveau.ressources)
@@ -136,15 +110,12 @@ function matiereDansMaquette(matId) {
 
 /** Affiche un message sous la barre d'outils. */
 function showFeedback(message, type = 'info') {
-    feedbackEl.textContent = message
-    feedbackEl.className = `feedback ${type}`
-    feedbackEl.hidden = false
+    showFeedbackOn(feedbackEl, message, type)
 }
 
 /** Masque le message de retour. */
 function hideFeedback() {
-    feedbackEl.hidden = true
-    feedbackEl.textContent = ''
+    hideFeedbackOn(feedbackEl)
 }
 
 /** Active ou désactive les interactions pendant une opération réseau. */
@@ -158,138 +129,7 @@ function setOccupe(valeur) {
 
 /* ---------- Sélecteur flottant ---------- */
 
-const selecterEl = document.createElement('div')
-selecterEl.className = 'selecter global-selecter'
-document.body.appendChild(selecterEl)
-
-let activeAnchor = null
-
-/** Ferme le sélecteur flottant. */
-function closeSelecter() {
-    if (activeAnchor) activeAnchor.classList.remove('open')
-    activeAnchor = null
-    selecterEl.classList.remove('open')
-    selecterEl.innerHTML = ''
-}
-
-/** Met à jour le libellé visible d'un champ de sélection. */
-function setSelecterLabel(anchor, texte) {
-    const label = anchor.querySelector('p:not(.picker-icon)')
-    if (label) label.textContent = texte
-}
-
-/**
- * Ouvre le sélecteur flottant sous (ou au-dessus de) son champ.
- *
- * @param {HTMLElement} anchor  Champ de sélection.
- * @param {object}      options Éléments, formatage et action de sélection.
- */
-function openSelecter(anchor, options) {
-    if (activeAnchor === anchor) {
-        closeSelecter()
-        return
-    }
-
-    closeSelecter()
-
-    const items = Array.isArray(options.items) ? options.items : []
-    if (items.length === 0) return
-
-    const formatLabel = options.formatLabel || (item => String(item?.label ?? item))
-    const valueOf = options.valueOf || (item => item?.value ?? item?.id ?? item)
-    const selectedValue = options.selectedValue
-
-    activeAnchor = anchor
-    anchor.classList.add('open')
-    selecterEl.innerHTML = ''
-
-    let selectedEl = null
-
-    items.forEach(item => {
-        const element = document.createElement('p')
-        element.className = 'selecter-item'
-        element.textContent = formatLabel(item)
-
-        if (selectedValue !== null && selectedValue !== undefined && String(valueOf(item)) === String(selectedValue)) {
-            element.classList.add('selected')
-            selectedEl = element
-        }
-
-        element.addEventListener('click', () => {
-            setSelecterLabel(anchor, formatLabel(item))
-            closeSelecter()
-            if (typeof options.onSelect === 'function') options.onSelect(item)
-        })
-
-        selecterEl.appendChild(element)
-    })
-
-    selecterEl.classList.add('open')
-
-    const rect = anchor.getBoundingClientRect()
-    const largeur = Math.min(Math.max(rect.width, 180), Math.max(120, window.innerWidth - 16))
-    let gauche = rect.left
-    if (gauche + largeur > window.innerWidth - 8) gauche = window.innerWidth - largeur - 8
-    gauche = Math.max(8, gauche)
-
-    const espaceDessous = window.innerHeight - rect.bottom - 8
-    const espaceDessus = rect.top - 8
-    const ouvrirAuDessus = espaceDessous < 160 && espaceDessus > espaceDessous
-    const maxHauteur = Math.max(90, Math.min(300, ouvrirAuDessus ? espaceDessus : espaceDessous))
-    const hauteur = Math.min(selecterEl.scrollHeight, maxHauteur)
-
-    selecterEl.style.width = `${largeur}px`
-    selecterEl.style.left = `${gauche}px`
-    selecterEl.style.maxHeight = `${maxHauteur}px`
-    selecterEl.style.top = `${ouvrirAuDessus ? rect.top - hauteur - 2 : rect.bottom + 2}px`
-
-    if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' })
-}
-
-/**
- * Branche un champ de sélection sur une source d'options évaluée à l'ouverture.
- *
- * @param {HTMLElement} anchor     Champ de sélection.
- * @param {Function}    getOptions Fonction renvoyant les options du sélecteur.
- */
-function attachSelecter(anchor, getOptions) {
-    anchor.setAttribute('role', 'button')
-    anchor.setAttribute('tabindex', '0')
-
-    anchor.addEventListener('click', event => {
-        event.stopPropagation()
-        if (anchor.classList.contains('disabled')) return
-
-        const options = typeof getOptions === 'function' ? getOptions() : getOptions
-        if (!options || !Array.isArray(options.items) || options.items.length === 0) return
-
-        openSelecter(anchor, options)
-    })
-
-    anchor.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            anchor.click()
-        }
-    })
-}
-
-// Fermeture au clic extérieur, au défilement et au redimensionnement.
-document.addEventListener('click', event => {
-    if (!activeAnchor) return
-    if (activeAnchor.contains(event.target) || selecterEl.contains(event.target)) return
-    closeSelecter()
-})
-
-window.addEventListener('scroll', event => {
-    if (!activeAnchor) return
-    if (selecterEl.contains(event.target)) return
-    closeSelecter()
-}, true)
-
-window.addEventListener('resize', () => {
-    if (activeAnchor) closeSelecter()
-})
+const { closeSelecter, setSelecterLabel, attachSelecter } = createGlobalSelecter()
 
 /* ---------- Rendu de la maquette ---------- */
 

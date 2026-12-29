@@ -1,172 +1,15 @@
-[hidden] {
-    display: none !important;
-}
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-}
-
-body {
-    display: flex;
-    flex-direction: column;
-    font-family: Arial, Helvetica, sans-serif;
-    height: 100vh;
-    margin: 0;
-    overflow: hidden;
-}
-
-button {
-    cursor: pointer;
-}
-
-.title {
-    position: relative;
-    display: grid;
-    align-items: center;
-}
-
-.title > h1 {
-    justify-self: center;
-}
-
-.title > button {
-    position: absolute;
-    left: 30px;
-}
-
-.h1 {
-    text-align: center;
-    font-weight: 700;
-}
-
-#main-container {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    width: calc(100% - 60px);
-    max-width: 1500px;
-    min-height: 0;
-    gap: 10px;
-    margin: 0 auto 16px auto;
-    padding: 12px;
-    background-color: lightgrey;
-    border-radius: 20px;
-}
-
-#main-container p {
-    margin: 0;
-    height: min-content;
-}
-
-/* ---------- Barre d'outils ---------- */
-
-.top-of-container {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    height: min-content;
-    align-items: center;
-    gap: 10px 12px;
-    padding: 10px 12px;
-    background-color: #f7faf9;
-    border: 1px solid #d5e4e0;
-    border-radius: 12px;
-}
-
-.toolbar-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #334644;
-    white-space: nowrap;
-}
-
 .select_pers {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 260px;
-    max-width: 100%;
-    height: 34px;
-    padding: 0 24px 0 10px;
-    text-align: center;
-    background-color: white;
-    border: 1px solid #9fb5b0;
-    border-radius: 6px;
-    font-size: 13px;
-    color: #1b2b29;
-    cursor: pointer;
-    user-select: none;
-    transition: border-color .15s, box-shadow .15s;
 }
 
-.select_pers p:not(.picker-icon) {
-    width: 100%;
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.select_pers .picker-icon {
-    position: absolute;
-    right: 8px;
-    margin: 0;
-    transform: rotate(90deg);
-    transition: transform .15s;
-    user-select: none;
-    font-size: 12px;
-}
-
-.select_pers:hover {
-    border-color: #1E5250;
-}
-
-.select_pers:focus-visible {
-    outline: 2px solid #1E5250;
-    outline-offset: 1px;
-}
-
-.selecter {
-    position: absolute;
-    display: none;
-    box-sizing: border-box;
-    width: 260px;
-    max-width: calc(100% - 16px);
-    max-height: 300px;
-    padding: 4px 0;
-    z-index: 50;
-    overflow-y: auto;
-    background-color: white;
-    border: 1px solid #6f8f89;
-    border-radius: 6px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
-}
-
-.selecter p {
-    margin: 0;
-    padding: 7px 12px;
-    font-size: 13px;
-    text-align: left;
-    color: #1b2b29;
-    cursor: pointer;
-}
-
-.selecter p:hover {
-    background-color: #e8f4f0;
-}
-
-/* ---------- Contenu ---------- */
 
 .content {
-    display: flex;
+    display: none;
     flex: 1;
     min-height: 0;
     gap: 10px;
 }
+
 
 .dossier,
 .paiement {
@@ -179,9 +22,11 @@ button {
     overflow: hidden;
 }
 
+
 .dossier {
     flex: 1;
 }
+
 
 #main-container h2 {
     margin: 0;
@@ -193,6 +38,7 @@ button {
     text-align: center;
 }
 
+
 .paiement-header {
     position: relative;
     display: flex;
@@ -202,12 +48,14 @@ button {
     padding: 0 12px;
 }
 
+
 .paiement-header h2 {
     margin: 0;
     padding: 0;
     background-color: transparent;
     border-bottom: none;
 }
+
 
 .annee-scolaire {
     position: absolute;
@@ -219,6 +67,7 @@ button {
     font-weight: 600;
     color: #334644;
 }
+
 
 .select_annee {
     height: 32px;
@@ -232,11 +81,13 @@ button {
     cursor: pointer;
 }
 
+
 .select_annee:focus {
     outline: 2px solid #1E5250;
     outline-offset: -1px;
     border-color: #1E5250;
 }
+
 
 .dossier > div {
     display: flex;
@@ -244,6 +95,7 @@ button {
     flex: 1;
     padding: 8px 12px 12px 12px;
 }
+
 
 .dossier .line {
     display: flex;
@@ -254,14 +106,17 @@ button {
     border-bottom: 1px solid #edf5f2;
 }
 
+
 .dossier .line:last-child {
     border-bottom: none;
 }
+
 
 .dossier .line p {
     font-size: 13px;
     color: #1b2b29;
 }
+
 
 .dossier .line input[type="checkbox"] {
     accent-color: #1E5250;
@@ -269,9 +124,11 @@ button {
     height: 15px;
 }
 
+
 .paiement {
     flex: 3;
 }
+
 
 .paiement-corps {
     display: flex;
@@ -280,6 +137,7 @@ button {
     min-height: 0;
 }
 
+
 .paie {
     display: flex;
     flex: 1;
@@ -287,6 +145,7 @@ button {
     align-items: center;
     padding: 14px;
 }
+
 
 .paie > div {
     display: flex;
@@ -300,6 +159,7 @@ button {
     border-radius: 12px;
 }
 
+
 .paie .month {
     font-size: 1.25rem;
     font-weight: 700;
@@ -307,11 +167,13 @@ button {
     text-transform: capitalize;
 }
 
+
 .paie h3 {
     font-size: 1.9rem;
     margin: 12px 0;
     color: #12211f;
 }
+
 
 .paie .status {
     padding: 4px 12px;
@@ -320,25 +182,30 @@ button {
     font-weight: 700;
 }
 
+
 .status.paye {
     background-color: #d9f5e6;
     color: #136b44;
 }
+
 
 .status.en-attente {
     background-color: #fdecc8;
     color: #8a5a00;
 }
 
+
 .status.prevu {
     background-color: #fde2e2;
     color: #a11d1d;
 }
 
+
 .status.aucun {
     background-color: #f1f3f4;
     color: #5b6770;
 }
+
 
 .echeancier {
     position: relative;
@@ -349,6 +216,7 @@ button {
     padding: 0 18px;
     box-sizing: border-box;
 }
+
 
 .echeancier > .chrono-line {
     position: absolute;
@@ -361,6 +229,7 @@ button {
     border-radius: 999px;
 }
 
+
 .echeancier .echeancier-month {
     position: absolute;
     display: flex;
@@ -372,12 +241,14 @@ button {
     transform: translateX(-50%);
 }
 
+
 .echeancier .echeancier-month p {
     font-size: 11px;
     font-weight: 600;
     color: #334644;
     white-space: nowrap;
 }
+
 
 .echeancier .pastille {
     box-sizing: border-box;
@@ -391,29 +262,25 @@ button {
     transition: transform .15s, background-color .15s;
 }
 
+
 .echeancier .pastille:hover {
     transform: scale(1.12);
 }
+
 
 .echeancier .current-month .pastille {
     background-color: #1E5250;
     box-shadow: 0 0 0 2px #b9dfd2;
 }
 
+
 .echeancier .current-month p {
     color: #1E5250;
     font-weight: 700;
 }
 
+
 @media (max-width: 900px) {
-    .title > h1 {
-        max-width: 85%;
-    }
-
-    .title > button {
-        left: -5px;
-    }
-
     #main-container {
         flex: 0 1 auto;
         height: min-content;
@@ -423,7 +290,13 @@ button {
         overflow-y: auto;
     }
 
-    .top-of-container {
+    #main-container.has-content {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+    }
+
+    .toolbar {
         gap: 8px;
     }
 
@@ -433,10 +306,14 @@ button {
     }
 
     .content {
-        display: flex;
         flex-direction: column;
         flex: none;
         gap: 10px;
+    }
+
+    #main-container.has-content .content {
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
     .dossier {
@@ -446,6 +323,11 @@ button {
     .paiement {
         flex: none;
         flex-direction: row-reverse;
+    }
+
+    #main-container.has-content .paiement {
+        flex: 1 1 auto;
+        min-height: min-content;
     }
 
     .paiement-corps {

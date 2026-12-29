@@ -1,0 +1,762 @@
+/* ==========================================================================
+   Vues Acteurs — socle et composants partagés
+   Ce fichier est chargé avant le style.css propre à chaque vue, qui ne
+   conserve que ses surcharges et ses composants spécifiques.
+   ========================================================================== */
+
+[hidden] {
+    display: none !important;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* ---------- En-tête de page ---------- */
+
+.title {
+    position: relative;
+    display: grid;
+    align-items: center;
+}
+
+.title > h1 {
+    justify-self: center;
+}
+
+.title > button {
+    position: absolute;
+    left: 30px;
+}
+
+.h1 {
+    text-align: center;
+    font-weight: 700;
+}
+
+/* ---------- Conteneur principal ---------- */
+
+#main-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: calc(100% - 60px);
+    max-width: 1500px;
+    min-height: 0;
+    gap: 10px;
+    margin: 0 auto 16px auto;
+    padding: 12px;
+    background-color: lightgrey;
+    border-radius: 20px;
+}
+
+#main-container p {
+    margin: 0;
+    height: min-content;
+}
+
+/* ---------- Barre d'outils ---------- */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 10px 12px;
+    background-color: #f7faf9;
+    border: 1px solid #d5e4e0;
+    border-radius: 12px;
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334644;
+    white-space: nowrap;
+}
+
+.toolbar-hint {
+    flex: 1 1 260px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #526262;
+}
+
+.toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.toolbar-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+}
+
+.toolbar-actions .btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* ---------- Sélecteur segmenté (onglets / modes) ---------- */
+
+.mode-toggle {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 3px;
+    gap: 2px;
+    background-color: white;
+    border: 1px solid #b9c9c5;
+    border-radius: 8px;
+}
+
+.mode-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 16px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: #455a57;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .15s, color .15s;
+}
+
+.mode-btn:hover {
+    background-color: #e8f4f0;
+}
+
+.mode-btn.active {
+    background-color: #1E5250;
+    color: white;
+}
+
+.mode-btn:focus-visible,
+.mode-btn:focus-within {
+    outline: 2px solid #1E5250;
+    outline-offset: 1px;
+}
+
+/* ---------- Sélecteur personnalisé ---------- */
+
+.select_pers {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 200px;
+    max-width: 100%;
+    height: 34px;
+    padding: 0 24px 0 10px;
+    text-align: center;
+    background-color: white;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1b2b29;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.select_pers .select-label {
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.select_pers .picker-icon {
+    position: absolute;
+    right: 8px;
+    margin: 0;
+    transform: rotate(90deg);
+    transition: transform .15s;
+    user-select: none;
+    font-size: 12px;
+}
+
+.select_pers:hover {
+    border-color: #1E5250;
+}
+
+.select_pers.open {
+    border-color: #1E5250;
+    box-shadow: 0 0 0 2px rgba(30, 82, 80, .15);
+}
+
+.select_pers.open .picker-icon {
+    transform: rotate(-90deg);
+}
+
+.select_pers:focus-visible {
+    outline: 2px solid #1E5250;
+    outline-offset: 1px;
+}
+
+.select_pers.disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.select_pers.disabled .picker-icon {
+    visibility: hidden;
+}
+
+.selecter {
+    display: none;
+}
+
+.selecter.global-selecter {
+    position: fixed;
+    z-index: 1000;
+    display: none;
+    max-width: calc(100vw - 16px);
+    max-height: 300px;
+    padding: 4px 0;
+    overflow-y: auto;
+    background-color: white;
+    border: 1px solid #6f8f89;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+
+.selecter.global-selecter.open {
+    display: block;
+}
+
+.selecter.global-selecter p {
+    margin: 0;
+}
+
+.selecter .selecter-item {
+    padding: 7px 12px;
+    margin: 0;
+    font-size: 13px;
+    text-align: left;
+    color: #1b2b29;
+    cursor: pointer;
+}
+
+.selecter .selecter-item:hover {
+    background-color: #e8f4f0;
+}
+
+.selecter .selecter-item.selected {
+    font-weight: 700;
+    color: #1E5250;
+    background-color: #f0fbf7;
+}
+
+.selecter .selecter-empty {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-style: italic;
+    color: #6b7a78;
+}
+
+/* ---------- Messages et états ---------- */
+
+.lecture-seule {
+    margin: 0;
+    padding: 8px 12px;
+    background-color: #fff4d6;
+    border: 1px solid #e0b84a;
+    border-radius: 8px;
+    color: #6b4e00;
+    font-size: 13px;
+}
+
+.feedback {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.feedback.info {
+    background-color: #e8f0f8;
+    border-color: #b3cde3;
+    color: #234b73;
+}
+
+.feedback.success {
+    background-color: #e3f6ee;
+    border-color: #8fd3b8;
+    color: #1b5e43;
+}
+
+.feedback.error {
+    background-color: #fde7e7;
+    border-color: #e9a8a8;
+    color: #8b1c1c;
+}
+
+/* ---------- Listes et cartes ---------- */
+
+.array-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background-color: white;
+    border-radius: 10px;
+}
+
+.array {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    min-width: 0;
+}
+
+.array.busy {
+    pointer-events: none;
+    opacity: .65;
+}
+
+.array-empty {
+    padding: 32px 16px;
+    margin: 0;
+    text-align: center;
+    color: #5b6770;
+    font-size: 14px;
+}
+
+/* ---------- Accordeons par niveau ---------- */
+
+.niveau-block {
+    border: 1px solid #d5e4e0;
+    border-radius: 10px;
+    background-color: white;
+    overflow: hidden;
+}
+
+.niveau-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background-color: #eef8f5;
+    color: #1E5250;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .15s;
+}
+
+.niveau-header:hover {
+    background-color: #e2f3ed;
+}
+
+.niveau-header:focus-visible {
+    outline: 2px solid #1E5250;
+    outline-offset: -2px;
+}
+
+.niveau-block.open .niveau-header {
+    border-bottom: 1px solid #cfe6df;
+}
+
+.niveau-block > .niveau-header .chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1E5250;
+    transition: transform .15s;
+}
+
+.niveau-block.open > .niveau-header .chevron {
+    transform: rotate(90deg);
+}
+
+.niveau-count {
+    margin-left: auto;
+    padding: 2px 9px;
+    background-color: white;
+    border: 1px solid #cfe4de;
+    border-radius: 999px;
+    color: #5b7a75;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.niveau-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+}
+
+.niveau-vide {
+    margin: 0;
+    padding: 14px 8px;
+    text-align: center;
+    color: #5b6770;
+    font-size: 13px;
+}
+
+/* ---------- Carte ressource ---------- */
+
+.chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1E5250;
+}
+
+.ressource-card {
+    border: 1px solid #d9e8e3;
+    border-radius: 10px;
+    background-color: white;
+    overflow: hidden;
+}
+
+.ressource-titre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-weight: 700;
+    color: #1E5250;
+}
+
+.ressource-nom {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mat-code {
+    flex: none;
+    padding: 1px 6px;
+    background-color: #f0fbf7;
+    border: 1px solid #cfe4de;
+    border-radius: 4px;
+    color: #1E5250;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.sem-chip {
+    flex: none;
+    padding: 2px 8px;
+    background-color: #f1f3f4;
+    border-radius: 999px;
+    color: #455a57;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ---------- Tableaux d'heures ---------- */
+
+.cours-scroll {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid #d9e8e3;
+    border-radius: 8px;
+}
+
+.cours-row {
+    display: grid;
+    grid-template-columns: var(--cols);
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.cours-row > .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 6px 5px;
+    border-right: 1px solid #edf5f2;
+    border-bottom: 1px solid #e6f0ed;
+    text-align: center;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.cours-row > .cell:last-child {
+    border-right: none;
+}
+
+.cours-head {
+    background-color: #f2faf7;
+    color: #1E5250;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cours-head > .cell {
+    justify-content: center;
+    padding: 7px 4px;
+    border-bottom: 2px solid #b9dfd2;
+}
+
+.cell-type,
+.cell-sem {
+    white-space: nowrap;
+    font-weight: 600;
+    color: #2f4542;
+}
+
+.cell-na {
+    color: #c2cecb;
+    user-select: none;
+}
+
+.month-input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 64px;
+    padding: 4px 4px;
+    background-color: white;
+    border: 1px solid #b9c9c5;
+    border-radius: 5px;
+    color: #12211f;
+    font: inherit;
+    font-size: 13px;
+    text-align: center;
+}
+
+.month-input:focus {
+    outline: 2px solid #1E5250;
+    outline-offset: -1px;
+    border-color: #1E5250;
+}
+
+.month-input.invalid {
+    background-color: #fff2f2;
+    border-color: #d13627;
+}
+
+.month-input[readonly] {
+    background-color: #f3f6f6;
+    border-color: #dde5e3;
+    color: #5b6770;
+    cursor: default;
+}
+
+.month-input[readonly]:focus {
+    outline: none;
+    border-color: #dde5e3;
+}
+
+.row-total,
+.grand-total,
+.cours-row > .cell.row-total,
+.cours-row > .cell.grand-total {
+    color: #1E5250;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.cours-total-row {
+    background-color: #eef9f5;
+    color: #1E5250;
+    font-weight: 700;
+}
+
+.cours-total-row > .cell {
+    border-top: 2px solid #b9dfd2;
+    border-bottom: none;
+}
+
+.cours-total-label {
+    grid-column: 1 / span 3;
+    justify-content: flex-start !important;
+    padding-left: 12px !important;
+    text-align: left !important;
+}
+
+.month-total {
+    font-weight: 700;
+}
+
+/* ---------- Formulaires ---------- */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-field-full {
+    grid-column: 1 / -1;
+}
+
+.form-field > span {
+    color: #334644;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    background-color: white;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
+    color: #12211f;
+    font: inherit;
+    font-size: 13px;
+}
+
+.form-field input,
+.form-field select {
+    height: 36px;
+}
+
+.form-field textarea {
+    padding: 8px 10px;
+    resize: vertical;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+    outline: 2px solid #1E5250;
+    outline-offset: -1px;
+    border-color: #1E5250;
+}
+
+.form-field input.invalid,
+.form-field select.invalid {
+    background-color: #fff2f2;
+    border-color: #d13627;
+}
+
+/* ---------- Modales ---------- */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(15, 35, 33, .45);
+}
+
+.modal-error {
+    margin: 0;
+    padding: 8px 10px;
+    background-color: #fde7e7;
+    border: 1px solid #e9a8a8;
+    border-radius: 8px;
+    color: #8b1c1c;
+    font-size: 13px;
+}
+
+.modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.modal-actions .btn {
+    height: 34px;
+}
+
+/* ---------- Adaptations communes ---------- */
+
+@media (max-width: 1000px) {
+    .toolbar-actions {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 900px) {
+    .title > h1 {
+        max-width: 85%;
+        margin: 12px 0;
+    }
+
+    .title > button {
+        left: -5px;
+    }
+
+    #main-container {
+        width: calc(100% - 16px);
+        margin: 0 auto 10px auto;
+        padding: 8px;
+    }
+
+    .toolbar {
+        gap: 8px 10px;
+        padding: 8px;
+    }
+
+    .toolbar-group {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .toolbar-hint {
+        flex-basis: 100%;
+    }
+
+    .toolbar-actions {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .array {
+        padding: 8px;
+    }
+}

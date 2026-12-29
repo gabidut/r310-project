@@ -22,8 +22,8 @@ await guardViewAccess(['101', '305'])
  * @version 1.1
  */
 
-const choiceContainer = document.querySelector('.choice')
-const choiceButtons = Array.from(document.querySelectorAll('.mail-choice'))
+const choiceContainer = document.querySelector('.mail-toolbar')
+const choiceButtons = Array.from(document.querySelectorAll('.mail-toolbar .mode-btn'))
 const mainContainer = document.querySelector('#main-container')
 
 const editor = document.querySelector('.editor')
@@ -310,8 +310,8 @@ async function selectTemplate(button) {
     const id = button.dataset.templateId
     if (!id) return
 
-    if (button.classList.contains('is-active')) {
-        button.classList.remove('is-active')
+    if (button.classList.contains('active')) {
+        button.classList.remove('active')
         button.setAttribute('aria-selected', 'false')
         mainContainer.hidden = true
         setStatus('')
@@ -322,7 +322,7 @@ async function selectTemplate(button) {
 
     choiceButtons.forEach(item => {
         const actif = item === button
-        item.classList.toggle('is-active', actif)
+        item.classList.toggle('active', actif)
         item.setAttribute('aria-selected', actif ? 'true' : 'false')
     })
 
@@ -380,7 +380,7 @@ async function loadTemplates() {
         button.hidden = false
         button.dataset.templateId = template.id
         button.textContent = template.libelle
-        button.classList.remove('is-active')
+        button.classList.remove('active')
         button.setAttribute('aria-selected', 'false')
     })
 
@@ -508,8 +508,7 @@ async function send() {
             'acteurs/mailsautomatises/send',
             { id: state.currentId, corps: textZone.innerHTML },
             { timeout: 120000 }
-        )
-    )
+        ))
 
     setBusy(false)
 

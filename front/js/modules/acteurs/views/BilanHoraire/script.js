@@ -2,6 +2,18 @@ import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
 import { buildXlsx } from "../xlsx.js"
 import { buildWorkbookSheets, normalizeVacataires } from "../exportWorkbook.js"
+import {
+    EPSILON,
+    academicStartYear,
+    round2,
+    escapeHtml,
+    formatHeures,
+    roleIdsOf,
+    downloadBytes,
+    showFeedback as showFeedbackOn,
+    hideFeedback as hideFeedbackOn,
+    createGlobalSelecter,
+} from "../acteurs-common.js"
 
 await guardViewAccess(['101', '304', '305'])
 
@@ -18,8 +30,6 @@ await guardViewAccess(['101', '304', '305'])
  * Accès : admin (101, lecture seule), secrétaire (304) et représentant des
  * vacataires (305).
  */
-
-const EPSILON = 0.005
 
 /** Mois de l'année universitaire, dans l'ordre d'affichage. */
 const MOIS = [
@@ -41,7 +51,7 @@ const MOIS_FR = [
 ]
 
 const user = apiHelper.getUser()
-const roleIds = (Array.isArray(user?.roles) ? user.roles : []).map(role => String(role?.ROL_ID ?? role?.id ?? role))
+const roleIds = roleIdsOf(user)
 
 const lectureSeule = !roleIds.some(role => ['304', '305'].includes(role))
 
@@ -62,12 +72,6 @@ let vacs = []
 let datas = []
 let saving = false
 let actionEnCours = false
-
-/** Année de début de l'année universitaire (septembre à août). */
-function academicStartYear() {
-    const now = new Date()
-    return now.getMonth() + 1 >= 9 ? now.getFullYear() : now.getFullYear() - 1
-}
 
 /** Libellé de l'année universitaire, par exemple « 2026-2027 ». */
 function academicYearLabel() {
@@ -97,27 +101,10 @@ function monthYearLabel(index) {
     return `${MOIS_FR[Number(month) - 1]} ${year}`
 }
 
-/** Arrondit une valeur au centième. */
-function round2(valeur) {
-    return Math.round((Number(valeur) + Number.EPSILON) * 100) / 100
-}
-
 /** Convertit une valeur en nombre fini (0 par défaut). */
 function toNumber(value) {
     const result = Number(value)
     return Number.isFinite(result) ? result : 0
-}
-
-/** Échappe un texte avant insertion dans du HTML. */
-function escapeHtml(texte) {
-    return String(texte ?? '').replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere])
-}
-
-/** Affichage d'un nombre d'heures (virgule décimale, sans zéros inutiles). */
-function formatHeures(valeur) {
-    const nombre = round2(toNumber(valeur))
-    if (Number.isInteger(nombre)) return String(nombre)
-    return nombre.toFixed(2).replace(/0$/, '').replace('.', ',')
 }
 
 /** Valeur d'un champ de saisie (point décimal, sans zéros inutiles). */
@@ -183,116 +170,7 @@ function parseHoursInput(raw) {
 /** Message d'erreur affiché pour une saisie d'heures invalide. */
 const MESSAGE_SAISIE = 'Saisie invalide : entrez un nombre d\'heures positif avec au plus 2 décimales (999,99 maximum).'
 
-const selecterEl = document.createElement('div')
-selecterEl.className = 'selecter global-selecter'
-document.body.appendChild(selecterEl)
-
-let activeAnchor = null
-
-/** Ferme le sélecteur flottant. */
-function closeSelecter() {
-    if (activeAnchor) activeAnchor.classList.remove('open')
-    activeAnchor = null
-    selecterEl.classList.remove('open')
-    selecterEl.innerHTML = ''
-}
-
-/** Met à jour le libellé visible d'un champ de sélection. */
-function setSelecterLabel(anchor, texte) {
-    const label = anchor.querySelector('p:not(.picker-icon)')
-    if (label) label.textContent = texte
-}
-
-/**
- * Ouvre le sélecteur flottant sous (ou au-dessus de) son champ.
- *
- * @param {HTMLElement} anchor  Champ de sélection.
- * @param {object}      options Éléments, formatage et action de sélection.
- */
-function openSelecter(anchor, options) {
-    if (activeAnchor === anchor) {
-        closeSelecter()
-        return
-    }
-
-    closeSelecter()
-
-    const items = Array.isArray(options.items) ? options.items : []
-    if (items.length === 0) return
-
-    const formatLabel = options.formatLabel || (item => String(item?.label ?? item))
-    const valueOf = options.valueOf || (item => item?.value ?? item?.id ?? item)
-    const selectedValue = options.selectedValue
-
-    activeAnchor = anchor
-    anchor.classList.add('open')
-    selecterEl.innerHTML = ''
-
-    let selectedEl = null
-
-    items.forEach(item => {
-        const element = document.createElement('p')
-        element.className = 'selecter-item'
-        element.textContent = formatLabel(item)
-
-        if (selectedValue !== null && selectedValue !== undefined && String(valueOf(item)) === String(selectedValue)) {
-            element.classList.add('selected')
-            selectedEl = element
-        }
-
-        element.addEventListener('click', () => {
-            setSelecterLabel(anchor, formatLabel(item))
-            closeSelecter()
-            if (typeof options.onSelect === 'function') options.onSelect(item)
-        })
-
-        selecterEl.appendChild(element)
-    })
-
-    selecterEl.classList.add('open')
-
-    const rect = anchor.getBoundingClientRect()
-    const largeur = Math.min(Math.max(rect.width, 190), Math.max(120, window.innerWidth - 16))
-    let gauche = rect.left
-    if (gauche + largeur > window.innerWidth - 8) gauche = window.innerWidth - largeur - 8
-    gauche = Math.max(8, gauche)
-
-    const espaceDessous = window.innerHeight - rect.bottom - 8
-    const espaceDessus = rect.top - 8
-    const ouvrirAuDessus = espaceDessous < 160 && espaceDessus > espaceDessous
-    const maxHauteur = Math.max(90, Math.min(300, ouvrirAuDessus ? espaceDessus : espaceDessous))
-    const hauteur = Math.min(selecterEl.scrollHeight, maxHauteur)
-
-    selecterEl.style.width = `${largeur}px`
-    selecterEl.style.left = `${gauche}px`
-    selecterEl.style.maxHeight = `${maxHauteur}px`
-    selecterEl.style.top = `${ouvrirAuDessus ? rect.top - hauteur - 2 : rect.bottom + 2}px`
-
-    if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' })
-}
-
-/** Branche un champ de sélection sur une source d'options évaluée à l'ouverture. */
-function attachSelecter(anchor, getOptions) {
-    anchor.setAttribute('role', 'button')
-    anchor.setAttribute('tabindex', '0')
-
-    anchor.addEventListener('click', event => {
-        event.stopPropagation()
-        if (anchor.classList.contains('disabled')) return
-
-        const options = typeof getOptions === 'function' ? getOptions() : getOptions
-        if (!options || !Array.isArray(options.items) || options.items.length === 0) return
-
-        openSelecter(anchor, options)
-    })
-
-    anchor.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            anchor.click()
-        }
-    })
-}
+const { closeSelecter, setSelecterLabel, attachSelecter } = createGlobalSelecter()
 
 attachSelecter(vacSelect, () => ({
     items: vacs,
@@ -302,33 +180,14 @@ attachSelecter(vacSelect, () => ({
     onSelect: vac => selectionnerVacataire(vac),
 }))
 
-document.addEventListener('click', event => {
-    if (!activeAnchor) return
-    if (activeAnchor.contains(event.target) || selecterEl.contains(event.target)) return
-    closeSelecter()
-})
-
-window.addEventListener('scroll', event => {
-    if (!activeAnchor) return
-    if (selecterEl.contains(event.target)) return
-    closeSelecter()
-}, true)
-
-window.addEventListener('resize', () => {
-    if (activeAnchor) closeSelecter()
-})
-
 /** Affiche un message sous la barre d'outils. */
 function showFeedback(message, type = 'info') {
-    feedbackEl.textContent = message
-    feedbackEl.className = `feedback ${type}`
-    feedbackEl.hidden = false
+    showFeedbackOn(feedbackEl, message, type)
 }
 
 /** Masque le message de retour. */
 function hideFeedback() {
-    feedbackEl.hidden = true
-    feedbackEl.textContent = ''
+    hideFeedbackOn(feedbackEl)
 }
 
 /** Met à jour les libellés et l'état des contrôles. */
@@ -863,21 +722,6 @@ async function fetchAllVacataires() {
     }
 
     return normalizeVacataires(data)
-}
-
-/** Propose le téléchargement d'un fichier binaire. */
-function downloadBytes(bytes, filename) {
-    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 /* base64 par blocs : étaler tout le tableau d'un coup ferait sauter la pile */

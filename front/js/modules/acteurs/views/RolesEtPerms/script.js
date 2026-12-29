@@ -1,5 +1,6 @@
 import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
+import { escapeHtml } from "../acteurs-common.js"
 
 await guardViewAccess(['101'])
 
@@ -21,21 +22,8 @@ const createUserBtn = createUserForm.querySelector('button[type="submit"]')
 
 const usersListContainer = document.querySelector('#Assign-container div.array')
 
-/** Échappe les caractères HTML avant insertion dans le DOM. */
-function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-}
-
 /** Transforme un libellé en nom de classe CSS (minuscules, sans accents). */
-const slugify = (s) => String(s ?? '').normalize('NFD')
-                        .replace(/[\u0300-\u036f]/g, '')
-                        .toLowerCase()
-                        .replace(/[^a-z0-9]+/g, '-')
-                        .replace(/^-|-$/g, '')
+const slugify = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 /**
  * Trie les blocs `.role` d'un conteneur par libellé (ordre alphabétique français).
@@ -76,11 +64,7 @@ roles_that_exist.forEach(role => {
 
 sortRoles(rolesListContainer.children[0])
 
-const defaultRoleId = roles_that_exist.find(role => String(role.id) === '601')
-    ? '601'
-    : roles_that_exist.find(role => /^étudiant$/i.test(String(role.libelle ?? '').trim()))?.id
-        ?? roles_that_exist[0]?.id
-        ?? ''
+const defaultRoleId = roles_that_exist.find(role => String(role.id) === '601') ? '601' : roles_that_exist.find(role => /^étudiant$/i.test(String(role.libelle ?? '').trim()))?.id ?? roles_that_exist[0]?.id ?? ''
 
 if (defaultRoleId !== '') roleSelect.value = defaultRoleId
 

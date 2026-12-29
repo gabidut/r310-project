@@ -1,65 +1,3 @@
-[hidden] {
-    display: none !important;
-}
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-}
-
-body {
-    display: flex;
-    flex-direction: column;
-    font-family: Arial, Helvetica, sans-serif;
-    height: 100vh;
-    margin: 0;
-    overflow: hidden;
-}
-
-button {
-    cursor: pointer;
-}
-
-.title {
-    position: relative;
-    display: grid;
-    align-items: center;
-}
-
-.title > h1 {
-    justify-self: center;
-}
-
-.title > button {
-    position: absolute;
-    left: 30px;
-}
-
-.h1 {
-    text-align: center;
-    font-weight: 700;
-}
-
-#main-container {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    width: calc(100% - 60px);
-    max-width: 1500px;
-    min-height: 0;
-    gap: 10px;
-    margin: 0 auto 16px auto;
-    padding: 12px;
-    background-color: lightgrey;
-    border-radius: 20px;
-}
-
-#main-container p {
-    margin: 0;
-    height: min-content;
-}
-
 #Role-Perm-container {
     display: flex;
     flex-direction: row;
@@ -69,6 +7,7 @@ button {
     min-width: 0;
     gap: 10px;
 }
+
 
 #Roles-container,
 #Assign-container {
@@ -80,6 +19,7 @@ button {
     padding: 12px;
 }
 
+
 #Roles-container {
     display: flex;
     flex-direction: column;
@@ -88,12 +28,14 @@ button {
     overflow-y: auto;
 }
 
+
 #Roles-container > h3 {
     margin: 0;
     color: #1E5250;
     font-size: 16px;
     text-align: center;
 }
+
 
 #Assign-container {
     position: relative;
@@ -103,6 +45,7 @@ button {
     gap: 10px;
     overflow: visible;
 }
+
 
 #Assign-container > .array {
     display: flex;
@@ -115,7 +58,6 @@ button {
     background-color: transparent;
 }
 
-/* ---------- Liste des rôles (chips) ---------- */
 
 #Roles-container .array {
     flex: 0 0 auto;
@@ -130,6 +72,7 @@ button {
     border-radius: 8px;
 }
 
+
 #Roles-container .line {
     display: flex;
     flex-wrap: wrap;
@@ -138,6 +81,7 @@ button {
     padding: 0;
     border: none;
 }
+
 
 .role {
     position: relative;
@@ -153,12 +97,12 @@ button {
     overflow-wrap: anywhere;
 }
 
+
 #Roles-container .role p,
 .selecter .role p {
     margin: 0;
 }
 
-/* ---------- Formulaire de création ---------- */
 
 #create-user {
     display: flex;
@@ -171,12 +115,14 @@ button {
     border-radius: 10px;
 }
 
+
 #create-user > h4 {
     margin: 0;
     text-align: center;
     color: #1E5250;
     font-size: 14px;
 }
+
 
 #create-user .fields {
     display: grid;
@@ -185,9 +131,11 @@ button {
     gap: 6px 8px;
 }
 
+
 #create-user .fields > * {
     min-width: 0;
 }
+
 
 #create-user label {
     display: flex;
@@ -199,14 +147,17 @@ button {
     color: #334644;
 }
 
+
 #create-user label.full {
     grid-column: 1 / -1;
 }
+
 
 #create-user label small {
     color: #6b7a78;
     font-weight: normal;
 }
+
 
 #create-user input,
 #create-user select {
@@ -223,12 +174,14 @@ button {
     border-radius: 6px;
 }
 
+
 #create-user input:focus,
 #create-user select:focus {
     outline: 2px solid #1E5250;
     outline-offset: -1px;
     border-color: #1E5250;
 }
+
 
 #create-user button {
     display: flex;
@@ -242,12 +195,12 @@ button {
     font-weight: 600;
 }
 
+
 #create-user button:disabled {
     cursor: progress;
     opacity: 0.6;
 }
 
-/* ---------- Liste des utilisateurs ---------- */
 
 .line {
     display: flex;
@@ -257,9 +210,11 @@ button {
     border-bottom: 1px solid #e6f0ed;
 }
 
+
 .line p {
     margin: 0;
 }
+
 
 #Assign-container .line > div {
     display: flex;
@@ -269,24 +224,29 @@ button {
     min-width: 0;
 }
 
+
 #Assign-container .name {
     overflow-wrap: anywhere;
     font-size: 13px;
     color: #1b2b29;
 }
 
+
 .line i {
     cursor: pointer;
     margin: 0 8px;
 }
 
+
 #Assign-container .bi-trash {
     color: #c0392b;
 }
 
+
 #Assign-container .bi-trash:hover {
     color: #a11d1d;
 }
+
 
 .legend {
     position: sticky;
@@ -299,6 +259,7 @@ button {
     border-radius: 8px 8px 0 0;
 }
 
+
 .legend > p {
     flex: 1 1 50%;
     min-width: 0;
@@ -307,6 +268,7 @@ button {
     text-transform: uppercase;
     letter-spacing: .03em;
 }
+
 
 .line .roles-assigned {
     display: flex;
@@ -320,21 +282,23 @@ button {
     border-left: 2px solid #e6f0ed;
 }
 
+
 .line .roles-assigned > .role {
     max-width: calc(100% - 30px);
     min-width: 0;
 }
 
+
 .line .roles-assigned > i {
     flex: 0 0 auto;
 }
+
 
 .roles-assigned > i {
     transition: transform ease-in-out 0.3s;
     margin: 0;
 }
 
-/* ---------- Sélecteur de rôles ---------- */
 
 .selecter {
     position: absolute;
@@ -354,15 +318,18 @@ button {
     z-index: 100;
 }
 
+
 .selecter .role {
     width: 100%;
     padding: 6px 10px;
     border-radius: 5px;
 }
 
+
 .selecter .role:hover {
     filter: brightness(0.96);
 }
+
 
 .remove-role {
     position: absolute;
@@ -377,6 +344,7 @@ button {
     opacity: 0;
 }
 
+
 #main-container .role p.remove-role {
     height: 100%;
     margin: 0;
@@ -385,36 +353,26 @@ button {
     justify-content: center;
 }
 
+
 .role:hover .remove-role {
     cursor: pointer;
     transition: opacity ease-in-out 0.2s;
     opacity: 100%;
 }
 
+
 #Assign-container .line.just-added {
     animation: role-user-added 2s ease-out;
 }
+
 
 @keyframes role-user-added {
     0% { background-color: rgb(75, 206, 162); }
     100% { background-color: transparent; }
 }
 
+
 @media (max-width: 900px) {
-    .title > h1 {
-        max-width: 85%;
-    }
-
-    .title > button {
-        left: -5px;
-    }
-
-    #main-container {
-        width: calc(100% - 16px);
-        margin: 0 auto 10px auto;
-        padding: 8px;
-    }
-
     #Role-Perm-container {
         flex-direction: column;
         gap: 8px;
@@ -437,6 +395,7 @@ button {
     }
 }
 
+
 /* COULEURS */
 
 .role.a-la-retraite {
@@ -445,18 +404,20 @@ button {
     color: rgb(196, 23, 0);
 }
 
+
 .role {
     background-color: #f8fafc;
     border-color: #cbd5e1;
     color: #334155;
 }
 
-/* Pilotage & administration */
+
 .role.administrateur-de-la-plateforme {
     background-color: #ede9fe;
     border-color: #a78bfa;
     color: #5b21b6;
 }
+
 
 .role.resp-validation-des-heures {
     background-color: #dbeafe;
@@ -464,11 +425,13 @@ button {
     color: #1e40af;
 }
 
+
 .role.chef-de-departement {
     background-color: #ccfbf1;
     border-color: #2dd4bf;
     color: #115e59;
 }
+
 
 .role.personnel-administratif {
     background-color: #e0f2fe;
@@ -476,11 +439,13 @@ button {
     color: #075985;
 }
 
+
 .role.personnel-de-la-dsi {
     background-color: #cffafe;
     border-color: #22d3ee;
     color: #155e75;
 }
+
 
 .role.secretaire-de-departement {
     background-color: #e4e4e7;
@@ -488,11 +453,13 @@ button {
     color: #3f3f46;
 }
 
+
 .role.representant-des-vacataires {
     background-color: #fef3c7;
     border-color: #fbbf24;
     color: #92400e;
 }
+
 
 .role.utilisateur-connecte {
     background-color: #dcfce7;
@@ -500,12 +467,13 @@ button {
     color: #166534;
 }
 
-/* Enseignement & direction */
+
 .role.directeur-des-etudes {
     background-color: #d1fae5;
     border-color: #34d399;
     color: #065f46;
 }
+
 
 .role.enseignant-titulaire {
     background-color: #ffedd5;
@@ -513,11 +481,13 @@ button {
     color: #9a3412;
 }
 
+
 .role.enseignant-vacataire {
     background-color: #fef9c3;
     border-color: #facc15;
     color: #854d0e;
 }
+
 
 .role.representant-de-stage-enseignant {
     background-color: #ecfccb;
@@ -525,12 +495,13 @@ button {
     color: #3f6212;
 }
 
-/* Étudiants */
+
 .role.etudiant {
     background-color: #ffe4e6;
     border-color: #fb7185;
     color: #9f1239;
 }
+
 
 .role.etudiant-apprenti {
     background-color: #fce7f3;
@@ -538,11 +509,13 @@ button {
     color: #9d174d;
 }
 
+
 .role.etudiant-bde {
     background-color: #fae8ff;
     border-color: #e879f9;
     color: #86198f;
 }
+
 
 .role.etudiant-elu {
     background-color: #f3e8ff;
@@ -550,18 +523,20 @@ button {
     color: #6b21a8;
 }
 
+
 .role.etudiant-ambassadeur {
     background-color: #fee2e2;
     border-color: #f87171;
     color: #991b1b;
 }
 
-/* Partenaires & autres */
+
 .role.personnel-crous {
     background-color: #e7e5e4;
     border-color: #a8a29e;
     color: #44403c;
 }
+
 
 .role.personnel-sse {
     background-color: #e0e7ff;
@@ -569,11 +544,13 @@ button {
     color: #3730a3;
 }
 
+
 .role.utilisateur-non-connecte {
     background-color: #f3f4f6;
     border-color: #d1d5db;
     color: #4b5563;
 }
+
 
 .role.representant-entreprise-stage {
     background-color: #e2e8f0;

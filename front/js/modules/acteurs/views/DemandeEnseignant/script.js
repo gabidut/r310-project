@@ -1,4 +1,7 @@
 import apiHelper from "../../../../api/index.js"
+import { createGlobalSelecter, escapeHtml } from "../acteurs-common.js"
+
+const { setSelecterLabel, attachSelecter } = createGlobalSelecter()
 
 /**
  * Contrôle d'accès de la page : seuls les enseignants responsables d'au moins
@@ -41,13 +44,8 @@ const is_vac = document.querySelector('.is_vac')
 const is_new = document.querySelector('.is_new')
 
 const ens_select_pers = is_ens.querySelector('.select_pers')
-const ens_selecter = is_ens.querySelector('.selecter')
-
 const vac_select_pers = is_vac.querySelector('.select_pers')
-const vac_selecter = is_vac.querySelector('.selecter')
-
 const res_select_pers = document.querySelector('.res-concerned .select_pers')
-const res_selecter = document.querySelector('.res-concerned .selecter')
 
 const motif = document.querySelector('#motif')
 
@@ -139,80 +137,6 @@ want_new.addEventListener('change', () => {
 })
 
 /**
- * Met à jour le libellé d'un sélecteur sans écraser l'icône du chevron.
- *
- * @param {HTMLElement} select_pers Champ de sélection.
- * @param {string}      text        Nouveau libellé.
- * @returns {void}
- */
-function setSelecterLabel(select_pers, text) {
-    const label = select_pers.querySelector('p:not(.picker-icon)')
-    if (label) label.textContent = text
-}
-
-/**
- * Prépare un sélecteur : un clic sur le champ ouvre ou referme la liste, un
- * clic sur un élément le sélectionne et referme la liste, et un clic en
- * dehors referme la liste.
- *
- * @param {HTMLElement}   select_pers Champ affichant l'élément sélectionné.
- * @param {HTMLElement}   selecter    Liste déroulante des éléments.
- * @param {Array<object>} datas       Éléments proposés.
- * @param {object}        [options]   Options d'affichage et de sélection.
- * @param {(d: object) => string} [options.formatLabel] Texte affiché pour un élément.
- * @param {(d: object) => void}   [options.onSelect]    Appelé quand un élément est choisi.
- * @returns {void}
- */
-function prepareSelecter(select_pers, selecter, datas, options = {}){
-    const {
-        formatLabel = d => d.prenom + ' ' + d.nom.toUpperCase(),
-        onSelect = d => { current_pers = d },
-    } = options
-    const items = Array.isArray(datas) ? datas : []
-
-    let opened = false
-
-    /** Ouvre la liste sous le champ de sélection. */
-    function openSelecter() {
-        opened = true
-        selecter.style.display = "block"
-        selecter.style.left = select_pers.offsetLeft + "px"
-        selecter.style.top = select_pers.offsetTop + select_pers.offsetHeight + "px"
-    }
-
-    /** Ferme la liste. */
-    function closeSelecter() {
-        opened = false
-        selecter.style.display = "none"
-    }
-
-    select_pers.addEventListener('click', () => {
-        if (items.length === 0) return
-        if (opened) closeSelecter()
-        else openSelecter()
-    })
-
-    document.addEventListener('click', event => {
-        if (!opened) return
-        if (select_pers.contains(event.target) || selecter.contains(event.target)) return
-        closeSelecter()
-    })
-
-    items.forEach(d => {
-        const p = document.createElement('p')
-        p.textContent = formatLabel(d)
-
-        p.addEventListener('click', () => {
-            onSelect(d)
-            setSelecterLabel(select_pers, p.textContent)
-            closeSelecter()
-        })
-
-        selecter.appendChild(p)
-    })
-}
-
-/**
  * Initialise le sélecteur de ressource : la première ressource est
  * sélectionnée par défaut ; si l'utilisateur n'en a qu'une seule, le
  * sélecteur est désactivé.
@@ -231,10 +155,13 @@ function initResourceSelecter(items) {
         return
     }
 
-    prepareSelecter(res_select_pers, res_selecter, items, {
+    attachSelecter(res_select_pers, () => ({
+        items,
         formatLabel: d => d.nom,
+        valueOf: d => d.id,
+        selectedValue: current_ressource?.id,
         onSelect: d => { current_ressource = d },
-    })
+    }))
 }
 
 initResourceSelecter(ressources)
@@ -244,19 +171,32 @@ const { data: vacs, error: vacsError, errorMessage: vacsErrorMessage } = await a
 
 if (vacsError) console.warn("Erreur : " + vacsErrorMessage)
 
-prepareSelecter(vac_select_pers, vac_selecter, vacs)
+attachSelecter(vac_select_pers, () => ({
+    items: Array.isArray(vacs) ? vacs : [],
+    formatLabel: d => d.prenom + ' ' + String(d.nom).toUpperCase(),
+    valueOf: d => d.id,
+    selectedValue: current_pers?.id,
+    onSelect: d => { current_pers = d },
+}))
 
 const { data: ens, error: ensError, errorMessage: ensErrorMessage } = await apiHelper.safe(() =>
     apiHelper.get("acteurs/demandeenseignant/getallens"))
 
 if (ensError) console.warn("Erreur : " + ensErrorMessage)
 
-prepareSelecter(ens_select_pers, ens_selecter, ens)
+attachSelecter(ens_select_pers, () => ({
+    items: Array.isArray(ens) ? ens : [],
+    formatLabel: d => d.prenom + ' ' + String(d.nom).toUpperCase(),
+    valueOf: d => d.id,
+    selectedValue: current_pers?.id,
+    onSelect: d => { current_pers = d },
+}))
 
 /**
  * Ajuste la hauteur du textarea « Motif de la demande » à son contenu : il
  * démarre à sa taille minimale, grandit au fur et à mesure de la saisie
- * jusqu'à la marge du bouton « Envoyer », puis passe en défilement interne.
+ * jusqu'à la hauteur visible de la zone de contenu, puis passe en défilement
+ * interne.
  *
  * @returns {void}
  */
@@ -269,14 +209,34 @@ function autoResizeMotif() {
 
     const style = getComputedStyle(motif)
     const bordures = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
-    const rect = motif.getBoundingClientRect()
-    const rectBouton = boutonEnvoyer.getBoundingClientRect()
-    const margeBouton = parseFloat(getComputedStyle(boutonEnvoyer).marginBottom) || 0
-
-    // Espace occupé sous le textarea (paddings, marges, bouton et sa marge basse).
-    const reserve = rectBouton.bottom + margeBouton - rect.bottom
-    const maxHeight = Math.max(0, window.innerHeight - rect.top - reserve)
     const contenu = motif.scrollHeight + bordures
+
+    const scroller = document.querySelector('#main-container')
+    const scrollerRect = scroller.getBoundingClientRect()
+    const motifRect = motif.getBoundingClientRect()
+
+    // Position du textarea dans le contenu défilant, mesurée indépendamment
+    // de la position de défilement courante.
+    const hautMotif = motifRect.top - scrollerRect.top + scroller.scrollTop
+    const basMotif = motifRect.bottom - scrollerRect.top + scroller.scrollTop
+    const espaceApres = Math.max(0, scroller.scrollHeight - basMotif)
+
+    // Hauteur maximale que le bloc mère peut occuper sans repousser les
+    // éléments suivants (message lecture seule, bouton Envoyer) ni déborder
+    // du viewport : le bloc mère n'est pas étiré par défaut.
+    let pied = 0
+    for (let el = scroller.nextElementSibling; el; el = el.nextElementSibling) {
+        if (el.tagName === 'SCRIPT') continue
+        const s = getComputedStyle(el)
+        if (s.display === 'none' || s.position === 'fixed' || s.position === 'absolute') continue
+        pied += el.offsetHeight + (parseFloat(s.marginTop) || 0) + (parseFloat(s.marginBottom) || 0)
+    }
+    const margeBas = parseFloat(getComputedStyle(scroller).marginBottom) || 0
+    const hauteurDispo = window.innerHeight - scrollerRect.top - pied - margeBas
+
+    // Le textarea grandit uniquement dans l'espace restant sous lui : il passe
+    // en défilement interne sans faire déborder le bloc mère.
+    const maxHeight = Math.max(64, hauteurDispo - hautMotif - espaceApres)
 
     if (contenu > maxHeight) {
         motif.style.height = maxHeight + 'px'
@@ -288,16 +248,6 @@ if (motif) {
     motif.addEventListener('input', autoResizeMotif)
     window.addEventListener('resize', autoResizeMotif)
     document.querySelectorAll('input[name="choice"]').forEach(radio => radio.addEventListener('click', autoResizeMotif))
-}
-
-/**
- * Échappe les caractères HTML d'un texte avant insertion dans une popup.
- *
- * @param {string} texte Texte brut.
- * @returns {string} Texte échappé.
- */
-function escapeHtml(texte) {
-    return String(texte).replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere])
 }
 
 /**

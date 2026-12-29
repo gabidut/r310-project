@@ -1,5 +1,17 @@
 import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
+import {
+    EPSILON,
+    escapeHtml,
+    round2,
+    formatHeures,
+    formatEcart,
+    classeEcart,
+    showFeedback as showFeedbackOn,
+    hideFeedback as hideFeedbackOn,
+    creerSelecteurAncre,
+    createGlobalSelecter,
+} from "../acteurs-common.js"
 
 await guardViewAccess(['101', '201'])
 
@@ -14,9 +26,6 @@ await guardViewAccess(['101', '201'])
  *
  * Accès : 101 (lecture seule), 201 (lecture et écriture).
  */
-
-/** Tolérance sur les comparaisons d'heures. */
-const EPSILON = 0.005
 
 /** Mois de l'année universitaire, dans l'ordre d'affichage. */
 const MOIS = [
@@ -78,38 +87,6 @@ let pendingStage = { perId: null, typeId: null }
 let expanded = new Set()
 
 /* ---------- Petits utilitaires ---------- */
-
-/** Arrondit une valeur au centième. */
-function round2(valeur) {
-    return Math.round((Number(valeur) + Number.EPSILON) * 100) / 100
-}
-
-/** Échappe un texte avant insertion dans du HTML. */
-function escapeHtml(texte) {
-    return String(texte ?? '').replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere])
-}
-
-/** Formate un nombre d'heures (sans zéros inutiles). */
-function formatHeures(valeur) {
-    const nombre = round2(Number(valeur) || 0)
-    if (Number.isInteger(nombre)) return String(nombre)
-
-    return nombre.toFixed(2).replace(/0$/, '').replace('.', ',')
-}
-
-/** Formate un écart signé. */
-function formatEcart(valeur) {
-    const ecart = round2(Number(valeur) || 0)
-    if (Math.abs(ecart) <= EPSILON) return '0 h'
-
-    return `${ecart > 0 ? '+' : '-'}${formatHeures(Math.abs(ecart))} h`
-}
-
-/** Classe CSS d'un écart. */
-function classeEcart(ecart) {
-    if (Math.abs(ecart) <= EPSILON) return 'ecart-zero'
-    return ecart > 0 ? 'ecart-positif' : 'ecart-negatif'
-}
 
 /** Libellé d'une année universitaire. */
 function formatAnnee(valeur) {
@@ -333,130 +310,7 @@ function compterLignesSansHeures() {
 
 /* ---------- Sélecteur flottant ---------- */
 
-const selecterEl = document.createElement('div')
-selecterEl.className = 'selecter global-selecter'
-document.body.appendChild(selecterEl)
-
-let activeAnchor = null
-
-/** Ferme le sélecteur flottant. */
-function closeSelecter() {
-    if (activeAnchor) activeAnchor.classList.remove('open')
-    activeAnchor = null
-    selecterEl.classList.remove('open')
-    selecterEl.innerHTML = ''
-}
-
-/** Met à jour le libellé visible d'un champ de sélection. */
-function setSelecterLabel(anchor, texte) {
-    const label = anchor.querySelector('p:not(.picker-icon)')
-    if (label) label.textContent = texte
-}
-
-/** Crée un champ de sélection. */
-function creerSelecteurAncre(placeholder, extraClass = '') {
-    const anchor = document.createElement('div')
-    anchor.className = 'select_pers' + (extraClass ? ` ${extraClass}` : '')
-    anchor.innerHTML = `<p class="select-label">${escapeHtml(placeholder)}</p><p class="picker-icon">&gt;</p>`
-
-    return anchor
-}
-
-/**
- * Ouvre le sélecteur flottant sous (ou au-dessus de) son champ.
- *
- * @param {HTMLElement} anchor  Champ de sélection.
- * @param {object}      options Éléments, formatage et action de sélection.
- */
-function openSelecter(anchor, options) {
-    if (activeAnchor === anchor) {
-        closeSelecter()
-        return
-    }
-
-    closeSelecter()
-
-    const items = Array.isArray(options.items) ? options.items : []
-    if (items.length === 0) return
-
-    const formatLabel = options.formatLabel || (item => String(item?.label ?? item))
-    const valueOf = options.valueOf || (item => item?.value ?? item?.id ?? item)
-    const selectedValue = options.selectedValue
-
-    activeAnchor = anchor
-    anchor.classList.add('open')
-    selecterEl.innerHTML = ''
-
-    let selectedEl = null
-
-    items.forEach(item => {
-        const element = document.createElement('p')
-        element.className = 'selecter-item'
-        element.textContent = formatLabel(item)
-
-        if (selectedValue !== null && selectedValue !== undefined && String(valueOf(item)) === String(selectedValue)) {
-            element.classList.add('selected')
-            selectedEl = element
-        }
-
-        element.addEventListener('click', () => {
-            setSelecterLabel(anchor, formatLabel(item))
-            closeSelecter()
-            if (typeof options.onSelect === 'function') options.onSelect(item)
-        })
-
-        selecterEl.appendChild(element)
-    })
-
-    selecterEl.classList.add('open')
-
-    const rect = anchor.getBoundingClientRect()
-    const largeur = Math.min(Math.max(rect.width, 180), Math.max(120, window.innerWidth - 16))
-    let gauche = rect.left
-    if (gauche + largeur > window.innerWidth - 8) gauche = window.innerWidth - largeur - 8
-    gauche = Math.max(8, gauche)
-
-    const espaceDessous = window.innerHeight - rect.bottom - 8
-    const espaceDessus = rect.top - 8
-    const ouvrirAuDessus = espaceDessous < 160 && espaceDessus > espaceDessous
-    const maxHauteur = Math.max(90, Math.min(300, ouvrirAuDessus ? espaceDessus : espaceDessous))
-    const hauteur = Math.min(selecterEl.scrollHeight, maxHauteur)
-
-    selecterEl.style.width = `${largeur}px`
-    selecterEl.style.left = `${gauche}px`
-    selecterEl.style.maxHeight = `${maxHauteur}px`
-    selecterEl.style.top = `${ouvrirAuDessus ? rect.top - hauteur - 2 : rect.bottom + 2}px`
-
-    if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' })
-}
-
-/**
- * Branche un champ de sélection sur une source d'options évaluée à l'ouverture.
- *
- * @param {HTMLElement} anchor     Champ de sélection.
- * @param {Function}    getOptions Fonction renvoyant les options du sélecteur.
- */
-function attachSelecter(anchor, getOptions) {
-    anchor.setAttribute('role', 'button')
-    anchor.setAttribute('tabindex', '0')
-
-    anchor.addEventListener('click', event => {
-        event.stopPropagation()
-        if (anchor.classList.contains('disabled')) return
-
-        const options = typeof getOptions === 'function' ? getOptions() : getOptions
-        if (!options || !Array.isArray(options.items) || options.items.length === 0) return
-
-        openSelecter(anchor, options)
-    })
-
-    anchor.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            anchor.click()
-        }
-    })
-}
+const { closeSelecter, setSelecterLabel, attachSelecter } = createGlobalSelecter()
 
 /** Crée un sélecteur d'ajout de ligne. */
 function creerSelecteurAjout(items, formatLabel, valueOf, getSelectedValue, placeholder, onSelect, extraClass = '') {
@@ -478,36 +332,16 @@ function creerSelecteurAjout(items, formatLabel, valueOf, getSelectedValue, plac
     return anchor
 }
 
-// Fermeture au clic extérieur, au défilement et au redimensionnement.
-document.addEventListener('click', event => {
-    if (!activeAnchor) return
-    if (activeAnchor.contains(event.target) || selecterEl.contains(event.target)) return
-    closeSelecter()
-})
-
-window.addEventListener('scroll', event => {
-    if (!activeAnchor) return
-    if (selecterEl.contains(event.target)) return
-    closeSelecter()
-}, true)
-
-window.addEventListener('resize', () => {
-    if (activeAnchor) closeSelecter()
-})
-
 /* ---------- Messages et barre d'outils ---------- */
 
 /** Affiche un message sous la barre d'outils. */
 function showFeedback(message, type = 'info') {
-    feedbackEl.textContent = message
-    feedbackEl.className = `feedback ${type}`
-    feedbackEl.hidden = false
+    showFeedbackOn(feedbackEl, message, type)
 }
 
 /** Masque le message de retour. */
 function hideFeedback() {
-    feedbackEl.hidden = true
-    feedbackEl.textContent = ''
+    hideFeedbackOn(feedbackEl)
 }
 
 /** Active ou désactive les interactions pendant une opération réseau. */
@@ -650,7 +484,7 @@ function construireBlocMatiere(matiere) {
     body.hidden = !ouvert
 
     const table = document.createElement('div')
-    table.className = 'cours-table'
+    table.className = `cours-table${lectureSeule ? ' read-only' : ''}`
     table.style.setProperty('--month-count', String(colonnes.length))
 
     const scroll = document.createElement('div')
@@ -664,7 +498,7 @@ function construireBlocMatiere(matiere) {
         <div class="cell">Semestre</div>
         ${colonnes.map(colonne => `<div class="cell">${escapeHtml(colonne.label)}</div>`).join('')}
         <div class="cell">Total</div>
-        <div class="cell"></div>
+        ${lectureSeule ? '' : '<div class="cell"></div>'}
     `
     scroll.appendChild(head)
 
@@ -679,7 +513,7 @@ function construireBlocMatiere(matiere) {
             return `<div class="cell month-total" data-mois-key="${escapeHtml(colonne.key)}">${escapeHtml(formatHeures(somme))}</div>`
         }).join('')}
         <div class="cell grand-total" data-role="mat-total">${escapeHtml(formatHeures(total))} h</div>
-        <div class="cell"></div>
+        ${lectureSeule ? '' : '<div class="cell"></div>'}
     `
     scroll.appendChild(totalRow)
 
@@ -740,7 +574,7 @@ function construireLigneCours(ligne, colonnes) {
     }
 
     cellules.push(`<div class="cell row-total" data-role="line-total">${escapeHtml(formatHeures(total))} h</div>`)
-    cellules.push(lectureSeule ? '<div class="cell"></div>' : `<div class="cell cell-action"><button type="button" class="btn-delete" data-action="supprimer-cours" data-line-key="${escapeHtml(cle)}" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button></div>`)
+    if (!lectureSeule) cellules.push(`<div class="cell cell-action"><button type="button" class="btn-delete" data-action="supprimer-cours" data-line-key="${escapeHtml(cle)}" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button></div>`)
 
     row.innerHTML = cellules.join('')
 
@@ -810,7 +644,7 @@ function construireAjoutCours(matId) {
 /** Rendu de l'onglet « Stages ». */
 function renderStages() {
     const table = document.createElement('div')
-    table.className = 'stage-table'
+    table.className = `stage-table${lectureSeule ? ' read-only' : ''}`
 
     const scroll = document.createElement('div')
     scroll.className = 'stage-scroll'
@@ -821,7 +655,7 @@ function renderStages() {
         <div class="cell cell-ens">Enseignant</div>
         <div class="cell">Type de stage</div>
         <div class="cell">Heures</div>
-        <div class="cell"></div>
+        ${lectureSeule ? '' : '<div class="cell"></div>'}
     `
     scroll.appendChild(head)
 
@@ -832,7 +666,7 @@ function renderStages() {
     totalRow.innerHTML = `
         <div class="cell stage-total-label">Total des heures de stage</div>
         <div class="cell grand-total" data-role="stage-total">${escapeHtml(formatHeures(totalStages()))} h</div>
-        <div class="cell"></div>
+        ${lectureSeule ? '' : '<div class="cell"></div>'}
     `
     scroll.appendChild(totalRow)
 
@@ -865,7 +699,7 @@ function construireLigneStage(ligne) {
                 placeholder="0"
                 aria-label="${escapeHtml(`Heures de stage — ${enseignantLabel(ligne.perId)}`)}"${lecture}>
         </div>
-        <div class="cell cell-action">${lectureSeule ? '' : `<button type="button" class="btn-delete" data-action="supprimer-stage" data-stage-key="${escapeHtml(cle)}" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button>`}</div>
+        ${lectureSeule ? '' : `<div class="cell cell-action"><button type="button" class="btn-delete" data-action="supprimer-stage" data-stage-key="${escapeHtml(cle)}" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button></div>`}
     `
 
     return row

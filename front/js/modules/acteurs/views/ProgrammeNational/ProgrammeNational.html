@@ -2,9 +2,9 @@
 <html lang="fr">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport"
-            content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+        <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <link rel="stylesheet" href="../acteurs-common.css">
         <link rel="stylesheet" href="./style.css">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
         <link rel="stylesheet" href="../../../../../css/buttons.css">
@@ -12,7 +12,7 @@
     </head>
     <body>
         <div class="title">
-            <button class="btn-icon btn-primary btn-sm" title="Retour">
+            <button class="btn-icon btn-primary btn-sm" type="button" title="Retour" aria-label="Retour">
                 <i class="bi bi-arrow-left"></i>
             </button>
 
@@ -29,15 +29,17 @@
                     </div>
                 </div>
 
-                <button type="button" class="btn btn-secondary btn-sm toolbar-action" id="btn-ajouter-annee">
-                    <i class="bi bi-calendar-plus"></i>
-                    Ajouter l'année scolaire suivante
-                </button>
+                <div class="toolbar-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-ajouter-annee">
+                        <i class="bi bi-calendar-plus"></i>
+                        Ajouter l'année scolaire suivante
+                    </button>
 
-                <button type="button" class="btn btn-primary btn-sm toolbar-action toolbar-action-end" id="btn-ajouter-ressource">
-                    <i class="bi bi-plus-lg"></i>
-                    Ajouter une ressource
-                </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-ajouter-ressource">
+                        <i class="bi bi-plus-lg"></i>
+                        Ajouter une ressource
+                    </button>
+                </div>
             </div>
 
             <p class="lecture-seule" hidden>Accès administrateur en lecture seule : la modification du programme national et des adaptations est réservée au responsable des heures.</p>
@@ -89,7 +91,7 @@
                         </label>
                     </div>
 
-                    <p class="form-feedback" hidden></p>
+                    <p class="modal-error" hidden></p>
 
                     <div class="modal-actions">
                         <button type="button" class="btn btn-secondary btn-sm" id="modal-cancel">Annuler</button>
