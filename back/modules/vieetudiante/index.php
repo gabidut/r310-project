@@ -4,10 +4,10 @@ return [
     'routes' => [
         /*get*/
         ['GET', 've/bde/events', 'modules\vieetudiante\controllers\BdeController@getEvents'],
-        ['GET', 've/ru', 'modules\vieetudiante\controllers\RuController@getAll'],
+        ['GET', 've/ru/closing', 'modules\vieetudiante\controllers\RuController@getClosing'],
         ['GET', 've/bde/info', 'modules\vieetudiante\controllers\BdeController@getInfo'],
-        //todo voir horraire ru (table a faire)
-        //todo voir aide crous (table a faire)
+        ['GET', 've/ru/info', 'modules\vieetudiante\controllers\RuController@getInfo'],
+        ['GET', 've/ru/help', 'modules\vieetudiante\controllers\RuController@getHelp'],
 
         /*post*/
         //todo post prendre rdv sse (etudiant)
@@ -16,14 +16,14 @@ return [
 
         /*put*/
         //todo update event (bde)
-        ['GET', 've/bde/info', 'modules\vieetudiante\controllers\BdeController@updateInfo'], //todo (bde)
-        //todo modif horraire ru (crous) (table a faire)
-        //todo modif aide crous (crous) (table a faire)
+        //todo modif info bde (bde)
+        //todo modif horraire ru (crous)
+        //todo modif aide crous (crous)
 
         /*delete*/
         //todo delete event (bde)
         //todo delete fermeture ru (crous)
-        //todo delete aide crous (crous) (table a faire)
+        //todo delete aide crous (crous)
 
     ],
 ];
