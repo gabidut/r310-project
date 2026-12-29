@@ -11,7 +11,7 @@ class BdeInfoResource extends Resource
     public function toArray(): array
     {
         return [
-            'info' => array_values(array_map(function (ConfigBde $bde): array {
+            'bde' => array_values(array_map(function (ConfigBde $bde): array {
                 return [
                     'id' => $bde->CBD_ID,
                     'mail' => $bde->CBD_MAIL,
