@@ -3,7 +3,7 @@
 namespace modules\vieetudiante\resources;
 
 use core\Resource;
-use models\vieetudiante\CrousFermeture;
+use models\HoraireCrous;
 
 class RuResource extends Resource
 {
@@ -11,11 +11,11 @@ class RuResource extends Resource
     public function toArray(): array
     {
         return [
-            'events' => array_values(array_map(function (CrousFermeture $ru): array {
+            'ru' => array_values(array_map(function (HoraireCrous $ru): array {
                 return [
-                    'date' => $ru->CRO_DATE,
-                    'status' => $ru->CRO_STATUT,
-                    'raison'      => $ru->CRO_RAISON,
+                    'day' => $ru->HCR_JOUR,
+                    'open_at' => $ru->HCR_OUVERTURE ?? null,
+                    'close_at'      => $ru->HCR_FERMETURE ?? null,
                 ];
             }, $this->resource)),
         ];
