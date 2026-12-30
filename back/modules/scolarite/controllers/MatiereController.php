@@ -9,6 +9,10 @@ use modules\scolarite\resources\MatiereResource;
 
 class MatiereController extends Controller
 {
+    use RequiresRoleScolarite;
+
+    private const CHEF = '301';
+
     public function index(): void
     {
         $enseignantId = $this->session->get('PER_ID');
@@ -17,13 +21,27 @@ class MatiereController extends Controller
         }
         $model = new MatiereModel();
         $matieres = $model->listerParEnseignant($enseignantId);
-        $liste = [];
+        $liste = $this->construireListe($matieres, $model);
+        Resource::success(200, $liste);
+    }
 
+    public function regles(): void
+    {
+        $this->exigerRole([self::CHEF]);
+        $model = new MatiereModel();
+        $matieres = $model->listerToutes();
+        $liste = $this->construireListe($matieres, $model);
+        Resource::success(200, $liste);
+    }
+
+    private function construireListe(array $matieres, MatiereModel $model): array
+    {
+        $liste = [];
         foreach ($matieres as $ligne) {
             $matiere = (new MatiereResource($ligne))->toArray();
             $matiere['evaluations'] = $model->listerTypesEvaluation($matiere['id']);
             $liste[] = $matiere;
         }
-        Resource::success(200, $liste);
+        return $liste;
     }
 }

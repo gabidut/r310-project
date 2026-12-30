@@ -6,6 +6,15 @@ use core\Model;
 
 class MatiereModel extends Model
 {
+    public function listerToutes(): array
+    {
+        $sql = "SELECT m.MAT_ID, m.MAT_NOM, m.MAT_NB_HEURE
+                FROM TD_MATIERE m";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function listerParEnseignant(string $enseignantId): array
     {
         $sql = "SELECT m.MAT_ID, m.MAT_NOM, m.MAT_NB_HEURE
