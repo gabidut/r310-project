@@ -15,5 +15,6 @@ return [
 
         // Contact
         ['GET', 'scolarite/contact', 'modules\\scolarite\\controllers\\ContactController@index'],
+        ['GET', 'scolarite/matieres', 'modules\\scolarite\\controllers\\MatiereController@index'],
     ],
 ];
