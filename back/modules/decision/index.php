@@ -8,5 +8,10 @@ return [
         ['POST', 'decision/decisions', 'modules\decision\controllers\DecisionController@store'],
         ['PUT', 'decision/decisions/:id', 'modules\decision\controllers\DecisionController@update'],
         ['DELETE', 'decision/decisions/:id', 'modules\decision\controllers\DecisionController@delete'],
+        ['GET', 'decision/comptes-rendus', 'modules\decision\controllers\CompteRenduController@index'],
+        ['GET', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@show'],
+        ['POST', 'decision/comptes-rendus', 'modules\decision\controllers\CompteRenduController@store'],
+        ['PUT', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@update'],
+        ['DELETE', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@delete'],
     ],
 ];
