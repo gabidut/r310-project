@@ -113,4 +113,95 @@ abstract class BaseDecisionController extends Controller
             'lireArchives' => $gestion,
         ];
     }
+
+    protected function lireTexte(array $input, string $cle, int $max, bool $obligatoire): ?string
+    {
+        $valeur = $input[$cle] ?? null;
+
+        if ($valeur === null || (is_string($valeur) && trim($valeur) === '')) {
+            if ($obligatoire) {
+                Resource::error("Le champ '{$cle}' est obligatoire", 400);
+            }
+
+            return null;
+        }
+
+        if (!is_string($valeur)) {
+            Resource::error("Le champ '{$cle}' doit être une chaîne de caractères", 400);
+        }
+
+        $valeur = trim($valeur);
+        $longueur = preg_match_all('/./us', $valeur);
+
+        if ($longueur === false) {
+            Resource::error("Le champ '{$cle}' contient des caractères invalides", 400);
+        }
+
+        if ($longueur > $max) {
+            Resource::error("Le champ '{$cle}' dépasse {$max} caractères", 400);
+        }
+
+        return $valeur;
+    }
+
+    protected function lireBooleen(mixed $valeur, string $cle): bool
+    {
+        if (is_bool($valeur)) {
+            return $valeur;
+        }
+
+        if (is_int($valeur) || is_string($valeur)) {
+            $booleen = filter_var($valeur, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($booleen !== null) {
+                return $booleen;
+            }
+        }
+
+        Resource::error("Le champ '{$cle}' doit être vrai ou faux", 400);
+
+        return false;
+    }
+
+    protected function lireDate(array $input, string $cle, bool $obligatoire): ?string
+    {
+        $valeur = $this->lireTexte($input, $cle, 10, $obligatoire);
+
+        if ($valeur === null) {
+            return null;
+        }
+
+        $date = \DateTime::createFromFormat('!Y-m-d', $valeur);
+        if (!$date || $date->format('Y-m-d') !== $valeur) {
+            Resource::error("Le champ '{$cle}' doit être une date au format AAAA-MM-JJ", 400);
+        }
+
+        return $valeur;
+    }
+
+    protected function lireDateHeure(array $input, string $cle, bool $obligatoire): ?string
+    {
+        $valeur = $this->lireTexte($input, $cle, 30, $obligatoire);
+
+        if ($valeur === null) {
+            return null;
+        }
+
+        foreach ([
+            'Y-m-d H:i:s',
+            'Y-m-d H:i',
+            'Y-m-d\TH:i:s',
+            'Y-m-d\TH:i',
+            'Y-m-d\TH:i:sP',
+            'Y-m-d',
+        ] as $format) {
+            $date = \DateTime::createFromFormat('!' . $format, $valeur);
+            if ($date && $date->format($format) === $valeur) {
+                return $date->format('Y-m-d H:i:s');
+            }
+        }
+
+        Resource::error("Le champ '{$cle}' doit être une date et une heure (AAAA-MM-JJ HH:MM)", 400);
+
+        return null;
+    }
 }
