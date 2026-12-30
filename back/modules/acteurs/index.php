@@ -10,7 +10,9 @@
  * pouvant consulter que son propre dossier) ; celles des mails automatisés aux
  * rôles 101 et 305. Les routes de la demande d'ajout d'un enseignant à une
  * ressource sont réservées aux enseignants responsables d'au moins une
- * ressource (contrôle effectué dans le contrôleur).
+ * ressource (contrôle effectué dans le contrôleur). La route de l'annuaire est
+ * publique et filtre les données selon la session (rôles publics pour les
+ * visiteurs, personnels complets et ressources pour les connectés).
  * Ce contrôle est effectué par les contrôleurs, pas ici.
  *
  * @author  joang
@@ -76,5 +78,8 @@ return [
         ['GET', 'acteurs/demandeenseignant/vacataires', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getVacataires'],
         ['GET', 'acteurs/demandeenseignant/ressources', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@getRessources'],
         ['POST', 'acteurs/demandeenseignant/envoyer', 'modules\acteurs\controllers\ActeursDemandeEnseignantController@envoyer'],
+
+        // Annuaire des personnels et des ressources (public, filtré selon la session)
+        ['GET', 'acteurs/annuaire/donnees', 'modules\acteurs\controllers\ActeursAnnuaireController@getDonnees'],
     ],
 ];

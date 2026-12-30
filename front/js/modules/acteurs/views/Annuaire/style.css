@@ -1,0 +1,207 @@
+.lecture-seule a {
+    color: inherit;
+    font-weight: 700;
+}
+
+
+#main-container .array {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 10px;
+}
+
+
+#main-container .array > .array-empty {
+    grid-column: 1 / -1;
+}
+
+
+.annuaire-role,
+.annuaire-ressource {
+    border: 1px solid #d9e8e3;
+    border-radius: 10px;
+    background-color: white;
+    overflow: hidden;
+}
+
+
+.annuaire-role-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background-color: #eef8f5;
+    border-bottom: 1px solid #cfe6df;
+    color: #1E5250;
+}
+
+
+.annuaire-role-titre {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+
+.annuaire-personnes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+
+.annuaire-personne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #edf5f2;
+}
+
+
+.annuaire-personne:last-child {
+    border-bottom: none;
+}
+
+
+.personne-identite {
+    color: #1b2b29;
+    font-weight: 700;
+}
+
+
+.personne-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 13px;
+}
+
+
+.contact-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #1E5250;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+
+.contact-link:hover {
+    text-decoration: underline;
+}
+
+
+.annuaire-ressource-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    background-color: #fbfefd;
+    border-bottom: 1px solid #cfe6df;
+    color: #1E5250;
+}
+
+
+.annuaire-ressource-nom {
+    margin: 0;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+
+.annuaire-ressource-body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+}
+
+
+.annuaire-bloc {
+    min-width: 0;
+    padding: 12px 14px;
+}
+
+
+.annuaire-bloc + .annuaire-bloc {
+    border-left: 1px solid #edf5f2;
+}
+
+
+.annuaire-bloc-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #5b7a75;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+
+.annuaire-responsable {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+
+.annuaire-intervenants {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+
+.annuaire-intervenant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+
+.intervenant-nom {
+    color: #1b2b29;
+    font-weight: 600;
+}
+
+
+.annuaire-vide {
+    margin: 0;
+    color: #5b6770;
+    font-size: 13px;
+    font-style: italic;
+}
+
+
+@media (max-width: 1000px) {
+    .annuaire-ressource-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .annuaire-bloc + .annuaire-bloc {
+        border-top: 1px solid #edf5f2;
+        border-left: none;
+    }
+}
+
+@media (max-width: 800px) {
+    #main-container .array {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .annuaire-personne {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

@@ -25,6 +25,7 @@ export default class ModuleActeurs extends Module {
             new Route("/acteurs/affectationressource", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/AffectationRessource/AffectationRessource.html`, ['navbar', 'footer'], ['101', '201']),
             new Route("/acteurs/heureseffectuees", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/HeuresEffectuees/HeuresEffectuees.html`, ['navbar', 'footer'], ['101', '201']),
             new Route("/acteurs/programmenational", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/ProgrammeNational/ProgrammeNational.html`, ['navbar', 'footer'], ['101', '201']),
+            new Route("/acteurs/annuaire", `${Route.LOCAL_MODULE_PATH_INDICATOR}/views/Annuaire/Annuaire.html`, ['navbar', 'footer'], []),
         ];
         this.defineApi({});
     }

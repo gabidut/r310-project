@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <link rel="stylesheet" href="../acteurs-common.css">
+        <link rel="stylesheet" href="./style.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="../../../../../css/buttons.css">
+        <title>Campus 3 - Annuaire personnels et ressources</title>
+    </head>
+    <body>
+        <div class="title">
+            <button class="btn-icon btn-primary btn-sm" type="button" title="Retour" aria-label="Retour">
+                <i class="bi bi-arrow-left"></i>
+            </button>
+
+            <h1 class="h1">Annuaire des personnels et des ressources</h1>
+        </div>
+
+        <div id="main-container">
+            <div class="toolbar">
+                <div class="mode-toggle" id="view-toggle" role="tablist" aria-label="Affichage de l'annuaire" hidden>
+                    <button type="button" class="mode-btn active" data-vue="personnels" role="tab" aria-selected="true">Personnels</button>
+                    <button type="button" class="mode-btn" data-vue="ressources" role="tab" aria-selected="false">Ressources</button>
+                </div>
+
+                <div class="toolbar-actions">
+                    <a class="btn btn-secondary btn-sm" id="organigramme-link" href="https://www.unicaen.fr/universite/organisation/" target="_blank" rel="noopener noreferrer" title="Consulter l'organigramme de l'université">
+                        <i class="bi bi-diagram-3"></i>
+                        <span>Organigramme de l'université</span>
+                    </a>
+                </div>
+            </div>
+
+            <p class="lecture-seule" id="guest-note" hidden>
+                Seuls les personnels occupant un rôle public sont affichés. <a href="/login" data-link>Connectez-vous</a> pour consulter l'ensemble des personnels et les ressources.
+            </p>
+
+            <p class="feedback" hidden></p>
+
+            <div class="array-scroll">
+                <div class="array"></div>
+            </div>
+        </div>
+
+        <script type="module" src="./script.js"></script>
+    </body>
+</html>

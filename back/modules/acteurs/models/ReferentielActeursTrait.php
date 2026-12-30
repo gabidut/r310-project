@@ -203,6 +203,33 @@ trait ReferentielActeursTrait
 
     /**
      * Renvoie les personnes possédant l'un des rôles demandés, avec leur
+     * libellé de rôle et leurs coordonnées (annuaire).
+     *
+     * @param string[] $roleIds Identifiants des rôles (ex. ['101', '501']).
+     * @return array<int, array<string, mixed>> Lignes ROL_ID, ROL_LIBELLE, PER_ID, PER_NOM, PER_PRENOM, PER_MAIL, PER_TELEPHONE.
+     */
+    public function getPersonnesParRoles(array $roleIds): array
+    {
+        $roleIds = array_values(array_unique(array_filter(
+            array_map('strval', $roleIds),
+            static fn(string $id): bool => $id !== ''
+        )));
+        if ($roleIds === []) return [];
+
+        $placeholders = implode(', ', array_fill(0, count($roleIds), '?'));
+        $stmt = $this->db->prepare("SELECT ROL_ID, ROL_LIBELLE, PER_ID, PER_NOM, PER_PRENOM, PER_MAIL, PER_TELEPHONE
+                                    FROM TD_ATTRIBUE
+                                    JOIN TD_ROLE USING(ROL_ID)
+                                    JOIN TD_PERSONNE USING(PER_ID)
+                                    WHERE ROL_ID IN ($placeholders)
+                                    ORDER BY PER_NOM, PER_PRENOM, PER_ID, ROL_ID");
+        $stmt->execute($roleIds);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Renvoie les personnes possédant l'un des rôles demandés, avec leur
      * adresse e-mail, afin d'envoyer une demande aux responsables concernés.
      *
      * @param string[] $roleIds Identifiants des rôles (ex. ['201', '305']).
