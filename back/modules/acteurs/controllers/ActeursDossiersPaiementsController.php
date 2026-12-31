@@ -4,6 +4,7 @@ namespace modules\acteurs\controllers;
 
 use core\Controller;
 use core\Resource;
+use models\vacataires\DossierVacataire;
 use models\vacataires\PaiementVacataire;
 use models\vacataires\Vacataire;
 use modules\acteurs\resources\DossierPaiementResource;
@@ -129,6 +130,46 @@ class ActeursDossiersPaiementsController extends Controller
             'id'        => $id,
             'paiement'  => $paiement,
             'message'   => 'Paiement enregistré.',
+        ]);
+    }
+
+    /**
+     * Met à jour un contrôle du dossier administratif du vacataire connecté.
+     *
+     * Réservé au seul rôle 503 : le vacataire renseigne lui-même l'avancement
+     * de son dossier (compte créé, OSE, pièces jointes, contrat signé). Le 305
+     * et le 101 consultent le dossier en lecture seule. Reçoit
+     * `{ id, cheId, statut }` ; l'identifiant doit correspondre au vacataire
+     * connecté. Seules les lignes existantes du dossier sont modifiables.
+     *
+     * @return void
+     */
+    public function saveDossier(): void
+    {
+        $this->requireRole(['503']);
+
+        $user = $this->session->getUser();
+        if ($user === null) Resource::error('Authentification requise', 401);
+
+        $inputs = $this->getInput();
+        $id = trim((string) ($inputs['id'] ?? ''));
+        if ($id !== '' && $id !== $user->PER_ID) Resource::error("Accès refusé : seul le vacataire concerné peut remplir son dossier.", 403);
+
+        $cheId = trim((string) ($inputs['cheId'] ?? ''));
+        if ($cheId === '') Resource::error("Contrôle manquant", 400);
+
+        $statutBrut = $inputs['statut'] ?? null;
+        if ($statutBrut === 1 || $statutBrut === '1' || $statutBrut === true || $statutBrut === 'true') $statut = true;
+        elseif ($statutBrut === 0 || $statutBrut === '0' || $statutBrut === false || $statutBrut === 'false') $statut = false;
+        else Resource::error("Statut invalide : 0 ou 1 attendu.", 400);
+
+        if (!DossierVacataire::updateStatut($user->PER_ID, $cheId, $statut)) Resource::error("Contrôle introuvable dans le dossier.", 404);
+
+        Resource::success(200, [
+            'id'      => $user->PER_ID,
+            'cheId'   => $cheId,
+            'statut'  => $statut ? 1 : 0,
+            'message' => 'Dossier mis à jour.',
         ]);
     }
 

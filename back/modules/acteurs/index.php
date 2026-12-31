@@ -41,6 +41,7 @@ return [
         ['GET', 'acteurs/dossierspaiements/getfromvac', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@getFromVac'],
         ['POST', 'acteurs/dossierspaiements/taux-horaire', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@updateTauxHoraire'],
         ['POST', 'acteurs/dossierspaiements/paiement', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@savePaiement'],
+        ['POST', 'acteurs/dossierspaiements/dossier', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@saveDossier'],
 
         // Mails automatisés
         ['GET', 'acteurs/mailsautomatises/templates', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getTemplates'],

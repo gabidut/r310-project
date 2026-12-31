@@ -219,6 +219,29 @@
 }
 
 
+.dossier-feedback {
+    margin: 0;
+    padding: 0 12px 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+.dossier-feedback[hidden] {
+    display: none;
+}
+
+
+.dossier-feedback.success {
+    color: #136b44;
+}
+
+
+.dossier-feedback.error {
+    color: #a11d1d;
+}
+
+
 .paiement {
     flex: 3;
 }

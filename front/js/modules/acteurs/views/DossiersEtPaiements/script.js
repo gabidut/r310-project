@@ -28,6 +28,7 @@ const main_container = document.querySelector('#main-container')
 const content = document.querySelector('.content')
 const dossier = document.querySelector('.dossier')
 const dossier_container = dossier.querySelector('div')
+const dossier_feedback = document.querySelector('.dossier-feedback')
 const paiement = document.querySelector('.paiement')
 
 const taux_bloc = document.querySelector('.taux')
@@ -313,23 +314,83 @@ function setMonth() {
     setEcheancier()
 }
 
+/** Affiche ou masque le message de retour du bloc dossier. */
+function showDossierFeedback(message, type = '') {
+    if (!message) {
+        dossier_feedback.hidden = true
+        dossier_feedback.textContent = ''
+        dossier_feedback.className = 'dossier-feedback'
+        return
+    }
+
+    dossier_feedback.textContent = message
+    dossier_feedback.className = `dossier-feedback ${type}`.trim()
+    dossier_feedback.hidden = false
+}
+
+/**
+ * Enregistre l'état d'un contrôle du dossier (réservé au vacataire 503).
+ *
+ * En cas d'erreur, la case reprend son état précédent.
+ *
+ * @param {object} etape Contrôle du dossier (CHE_ID, CHE_STATUT...).
+ * @param {HTMLInputElement} input Case à cocher modifiée.
+ */
+async function saveDossierControle(etape, input) {
+    if (!is_user_vac || !current_vac?.id) return
+
+    const statut = input.checked ? 1 : 0
+    input.disabled = true
+    showDossierFeedback('')
+
+    const { data, error, errorMessage, status } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/dossierspaiements/dossier', {
+            id: current_vac.id,
+            cheId: etape.CHE_ID,
+            statut,
+        }))
+
+    if (status === 401) {
+        window.location.assign('/login')
+        return
+    }
+
+    input.disabled = false
+
+    if (error || !data) {
+        input.checked = statut !== 1
+        showDossierFeedback(errorMessage || "Impossible d'enregistrer le dossier.", 'error')
+        return
+    }
+
+    etape.CHE_STATUT = statut
+    showDossierFeedback(data.message || 'Dossier mis à jour.', 'success')
+}
+
 /**
  * Construit la liste des contrôles du dossier à partir des données reçues.
  *
  * Chaque contrôle est rendu sous forme de case à cocher : cochée lorsque
- * CHE_STATUT vaut 1, désactivée pour un utilisateur non vacataire.
+ * CHE_STATUT vaut 1. Seul le vacataire (503) peut les modifier ; les rôles
+ * 305 et 101 les consultent en lecture seule (désactivées).
  */
 function setDossier() {
     dossier_container.innerHTML = ""
+    showDossierFeedback('')
     let i = 0
 
     datas.dossier.forEach(etape => {
         const line = document.createElement('div')
         line.className = "line"
+        const coche = Number(etape['CHE_STATUT']) === 1
         line.innerHTML = `
-            <input type="checkbox" name="step${i}" id="step${i}" ${Number(etape['CHE_STATUT']) === 1 ? 'checked' : ''}${is_user_vac ? '' : ' disabled'}>
+            <input type="checkbox" name="step${i}" id="step${i}" ${coche ? 'checked' : ''}${is_user_vac ? '' : ' disabled'}>
             <p>${etape['CHE_LIBELLE']}</p>
         `
+        if (is_user_vac) {
+            const input = line.querySelector('input')
+            input.addEventListener('change', () => saveDossierControle(etape, input))
+        }
         dossier_container.appendChild(line)
         i++
     })

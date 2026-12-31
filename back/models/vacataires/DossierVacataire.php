@@ -98,6 +98,32 @@ class DossierVacataire extends Model
     }
 
     /**
+     * Met à jour l'état (validé ou non) d'un contrôle du dossier d'un vacataire.
+     *
+     * Seules les lignes déjà présentes dans TD_DOSSIER_VACATAIRE sont mises à
+     * jour : aucun contrôle n'est créé ni supprimé. Retourne false si le
+     * contrôle n'appartient pas au dossier du vacataire.
+     *
+     * @param string $perId  Identifiant du vacataire (PER_ID).
+     * @param string $cheId  Identifiant du contrôle (CHE_ID).
+     * @param bool   $statut Vrai si le contrôle est validé (CHE_STATUT = 1).
+     * @return bool
+     */
+    public static function updateStatut(string $perId, string $cheId, bool $statut): bool
+    {
+        $db = Database::getInstance();
+
+        $check = $db->prepare('SELECT COUNT(*) FROM TD_DOSSIER_VACATAIRE WHERE PER_ID = ? AND CHE_ID = ?');
+        $check->execute([$perId, $cheId]);
+        if ((int) $check->fetchColumn() === 0) return false;
+
+        $stmt = $db->prepare('UPDATE TD_DOSSIER_VACATAIRE SET CHE_STATUT = ? WHERE PER_ID = ? AND CHE_ID = ?');
+        $stmt->execute([$statut ? 1 : 0, $perId, $cheId]);
+
+        return true;
+    }
+
+    /**
      * Navigue vers le contrôle du catalogue lié à cette ligne de dossier.
      *
      * @return Checklist|null
