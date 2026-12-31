@@ -6,6 +6,7 @@ export default class ModuleScolarite extends Module {
         super("ScolariteModule");
         this.routes = [
             new Route("/scolarite-absences", "{MODULE_PATH}/views/absences.html", ["navbar"]),
+            new Route("/scolarite-absences-secretaire", "{MODULE_PATH}/views/absences-secretaire.html", ["navbar"]),
         ];
         this.defineApi({});
     }
