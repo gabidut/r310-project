@@ -2,6 +2,7 @@ import Route from "../../router/route.js";
 import Module from "../module.js";
 import {initHome} from "./pages/home.js";
 import {initPlaceholder} from "./pages/placeholder.js";
+import {initRecherche} from "./pages/recherche.js";
 
 const VIEWS_PATH = `${Route.LOCAL_MODULE_PATH_INDICATOR}/views`;
 
@@ -12,11 +13,7 @@ const PAGES = {
     },
     recherche: {
         active: "recherche",
-        title: "Recherche",
-        subtitle: "Recherchez dans les décisions et les comptes rendus du département.",
-        icon: "bi-search",
-        description: "La recherche transverse permettra de retrouver rapidement une décision ou un compte rendu à partir de son nom, de sa date, de son type ou de ses mots-clés.",
-        nextStep: "Étape 7 — interface de recherche unifiée",
+        init: initRecherche,
     },
     decisions: {
         active: "decisions",

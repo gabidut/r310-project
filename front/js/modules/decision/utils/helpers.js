@@ -11,6 +11,16 @@ export function escapeHtml(value) {
     });
 }
 
+export function extraireCollection(reponse) {
+    if (Array.isArray(reponse)) return reponse;
+    if (!reponse || typeof reponse !== "object") return [];
+
+    return Object.keys(reponse)
+        .filter((cle) => /^\d+$/.test(cle))
+        .sort((a, b) => Number(a) - Number(b))
+        .map((cle) => reponse[cle]);
+}
+
 export function formatDate(value) {
     if (!value) return "—";
     const texte = String(value);
