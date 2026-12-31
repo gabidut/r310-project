@@ -91,7 +91,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function getMaquette(int $annee): array
     {
-        $stmt = $this->db->prepare("SELECT q.MAT_ID, m.MAT_NOM, m.MAT_CODE_PN, q.SEM_ID, s.SEM_NUMERO,
+        $stmt = $this->db->prepare("SELECT q.MAT_ID, m.MAT_NOM, m.MAT_CODE_PN, m.PER_ID, q.SEM_ID, s.SEM_NUMERO,
                                            q.TYP_COU_ID, q.MAQ_PN_HEURES, q.MAQ_LOCAL_HEURES
                                     FROM TD_MAQUETTE q
                                     JOIN TD_MATIERE m ON m.MAT_ID = q.MAT_ID
@@ -122,14 +122,20 @@ class ActeursProgrammeNationalModel extends Model
      * Indique si un code PN est déjà porté par une ressource de la maquette
      * d'une année.
      *
-     * @param int    $annee
-     * @param string $codePn
+     * @param int         $annee
+     * @param string      $codePn
+     * @param string|null $exclureMatId Matière à ignorer (cas d'une modification).
      * @return bool
      */
-    public function codePnUtilise(int $annee, string $codePn): bool
+    public function codePnUtilise(int $annee, string $codePn, ?string $exclureMatId = null): bool
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_MAQUETTE JOIN TD_MATIERE USING(MAT_ID) WHERE ANS_ID = ? AND MAT_CODE_PN = ?');
-        $stmt->execute([$annee, $codePn]);
+        if ($exclureMatId === null) {
+            $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_MAQUETTE JOIN TD_MATIERE USING(MAT_ID) WHERE ANS_ID = ? AND MAT_CODE_PN = ?');
+            $stmt->execute([$annee, $codePn]);
+        } else {
+            $stmt = $this->db->prepare('SELECT COUNT(*) FROM TD_MAQUETTE JOIN TD_MATIERE USING(MAT_ID) WHERE ANS_ID = ? AND MAT_CODE_PN = ? AND MAT_ID <> ?');
+            $stmt->execute([$annee, $codePn, $exclureMatId]);
+        }
 
         return (int) $stmt->fetchColumn() > 0;
     }
@@ -268,5 +274,37 @@ class ActeursProgrammeNationalModel extends Model
         $stmt->execute([$matId, $perId, $nom, $codePn, $semId]);
 
         return $matId;
+    }
+
+    /**
+     * Modifie les informations d'une ressource : code PN, intitulé, semestre
+     * et responsable (table TD_MATIERE).
+     *
+     * @param string $matId
+     * @param string $perId
+     * @param string $nom
+     * @param string $codePn
+     * @param string $semId
+     * @return void
+     */
+    public function modifierMatiere(string $matId, string $perId, string $nom, string $codePn, string $semId): void
+    {
+        $stmt = $this->db->prepare('UPDATE TD_MATIERE SET PER_ID = ?, MAT_NOM = ?, MAT_CODE_PN = ?, MAT_SEM_ID = ? WHERE MAT_ID = ?');
+        $stmt->execute([$perId, $nom, $codePn, $semId, $matId]);
+    }
+
+    /**
+     * Réaligne les lignes de maquette d'une année sur le nouveau semestre
+     * d'une ressource.
+     *
+     * @param int    $annee
+     * @param string $matId
+     * @param string $semId
+     * @return void
+     */
+    public function realignerMaquetteSemestre(int $annee, string $matId, string $semId): void
+    {
+        $stmt = $this->db->prepare('UPDATE TD_MAQUETTE SET SEM_ID = ? WHERE ANS_ID = ? AND MAT_ID = ?');
+        $stmt->execute([$semId, $annee, $matId]);
     }
 }

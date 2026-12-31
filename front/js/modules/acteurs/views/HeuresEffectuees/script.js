@@ -176,12 +176,13 @@ function renderRessource(ressource) {
         : ''
 
     const nbIntervenants = intervenantsValides(ressource).length
+    const sansIntervenant = nbIntervenants === 0
     const code = ressource.codePn ? `<span class="mat-code">${escapeHtml(ressource.codePn)}</span>` : ''
     const semestre = ressource.semestre ? `<span class="sem-chip">S${ressource.semestre}</span>` : ''
-    const compteur = `<span class="intervenants-count" title="Intervenants ayant des heures validées">${nbIntervenants} interv.</span>`
+    const compteur = `<span class="intervenants-count${sansIntervenant ? ' intervenants-count-vide' : ''}" title="${sansIntervenant ? 'Aucun intervenant avec des heures validées' : 'Intervenants ayant des heures validées'}">${nbIntervenants} interv.</span>`
 
     return `
-        <article class="ressource-card${ouvert ? ' ouvert' : ''}" data-key="${escapeHtml(cle)}">
+        <article class="ressource-card${ouvert ? ' ouvert' : ''}${sansIntervenant ? ' sans-intervenant' : ''}" data-key="${escapeHtml(cle)}">
             <button type="button" class="ressource-head" data-action="toggle-deroule" data-key="${escapeHtml(cle)}" aria-expanded="${ouvert}">
                 <span class="chevron"><i class="bi bi-chevron-right"></i></span>
                 <span class="ressource-titre">

@@ -301,6 +301,61 @@ class ActeursProgrammeNationalController extends Controller
     }
 
     /**
+     * Modifie les informations d'une ressource existante : code PN, intitulé,
+     * semestre et responsable. Les lignes de maquette de l'année sélectionnée
+     * sont réalignées sur le nouveau semestre.
+     *
+     * Reçoit `{ annee, matId, codePn, nom, semId, perId }`.
+     *
+     * @return void
+     */
+    public function modifierRessource(): void
+    {
+        $this->requireRole(self::ACCESS_ROLES);
+        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès administrateur en lecture seule : la modification d'une ressource est réservée au responsable des heures.", 403);
+
+        $inputs = $this->getInput();
+        $annee = $this->lireAnnee($inputs['annee'] ?? null);
+        $model = new ActeursProgrammeNationalModel();
+
+        if (!$model->anneeExiste($annee)) Resource::error("Année scolaire introuvable : " . $annee . '-' . ($annee + 1), 404);
+
+        $matId = trim((string) ($inputs['matId'] ?? ''));
+        if ($matId === '' || $model->getMatiere($matId) === null) Resource::error('Ressource introuvable.', 400);
+
+        $codePn = trim((string) ($inputs['codePn'] ?? ''));
+        $nom = trim((string) ($inputs['nom'] ?? ''));
+        $semId = trim((string) ($inputs['semId'] ?? ''));
+        $perId = trim((string) ($inputs['perId'] ?? ''));
+
+        if ($codePn === '' || mb_strlen($codePn) > 20) Resource::error('Code PN invalide (20 caractères maximum).', 400);
+        if ($nom === '' || mb_strlen($nom) > 32) Resource::error('Intitulé invalide (32 caractères maximum).', 400);
+        if ($semId === '' || !$model->semestreExiste($semId)) Resource::error('Semestre introuvable.', 400);
+        if (!str_starts_with($semId, 'SEM_' . $annee . '_S')) Resource::error("Le semestre ne correspond pas à l'année scolaire " . $annee . '-' . ($annee + 1) . '.', 400);
+        if ($perId === '' || !$model->enseignantExiste($perId)) Resource::error('Responsable introuvable.', 400);
+        if ($model->codePnUtilise($annee, $codePn, $matId)) Resource::error('Le code PN ' . $codePn . ' est déjà utilisé pour cette année scolaire.', 400);
+
+        try {
+            Database::getInstance()->transaction(function () use ($model, $annee, $matId, $perId, $nom, $codePn, $semId): void {
+                $model->modifierMatiere($matId, $perId, $nom, $codePn, $semId);
+                $model->realignerMaquetteSemestre($annee, $matId, $semId);
+            });
+        } catch (Throwable $e) {
+            Resource::error("Impossible de modifier la ressource : " . $e->getMessage(), 400);
+        }
+
+        Resource::success(200, [
+            'annee'   => $annee,
+            'matId'   => $matId,
+            'codePn'  => $codePn,
+            'nom'     => $nom,
+            'semId'   => $semId,
+            'perId'   => $perId,
+            'message' => 'Ressource modifiée.',
+        ]);
+    }
+
+    /**
      * Regroupe les lignes de maquette en ressources, puis par niveau d'année.
      *
      * @param array<int, array<string, mixed>> $rows
@@ -324,6 +379,7 @@ class ActeursProgrammeNationalController extends Controller
                     'matId'    => $matId,
                     'codePn'   => (string) ($row['MAT_CODE_PN'] ?? ''),
                     'nom'      => (string) $row['MAT_NOM'],
+                    'perId'    => (string) ($row['PER_ID'] ?? ''),
                     'semId'    => $semId,
                     'semestre' => $numero,
                     'niveau'   => $this->niveauPour($numero),

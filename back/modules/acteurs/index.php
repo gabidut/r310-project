@@ -39,6 +39,8 @@ return [
 
         // Dossiers et paiements vacataires
         ['GET', 'acteurs/dossierspaiements/getfromvac', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@getFromVac'],
+        ['POST', 'acteurs/dossierspaiements/taux-horaire', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@updateTauxHoraire'],
+        ['POST', 'acteurs/dossierspaiements/paiement', 'modules\acteurs\controllers\ActeursDossiersPaiementsController@savePaiement'],
 
         // Mails automatisés
         ['GET', 'acteurs/mailsautomatises/templates', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getTemplates'],
@@ -68,6 +70,7 @@ return [
         ['POST', 'acteurs/programmenational/enregistrer', 'modules\acteurs\controllers\ActeursProgrammeNationalController@enregistrer'],
         ['POST', 'acteurs/programmenational/ajouter-annee', 'modules\acteurs\controllers\ActeursProgrammeNationalController@ajouterAnnee'],
         ['POST', 'acteurs/programmenational/ajouter-ressource', 'modules\acteurs\controllers\ActeursProgrammeNationalController@ajouterRessource'],
+        ['POST', 'acteurs/programmenational/modifier-ressource', 'modules\acteurs\controllers\ActeursProgrammeNationalController@modifierRessource'],
 
         // Heures effectuées par ressource (lecture seule)
         ['GET', 'acteurs/heureseffectuees/configuration', 'modules\acteurs\controllers\ActeursHeuresEffectueesController@getConfiguration'],

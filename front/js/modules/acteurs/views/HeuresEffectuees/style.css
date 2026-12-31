@@ -82,6 +82,18 @@
 }
 
 
+.intervenants-count.intervenants-count-vide {
+    background-color: #fde7e7;
+    border-color: #e9a8a8;
+    color: #8b1c1c;
+}
+
+
+.ressource-card.sans-intervenant {
+    border-left: 4px solid #d9534f;
+}
+
+
 .ressource-metriques {
     display: flex;
     align-items: center;
@@ -319,6 +331,10 @@
 
     .metrique-label {
         white-space: normal;
+    }
+
+    .badge-statut {
+        width: min-content;
     }
 }
 

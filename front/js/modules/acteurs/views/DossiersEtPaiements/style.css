@@ -11,8 +11,19 @@
 }
 
 
+.colonne-gauche {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;
+}
+
+
 .dossier,
-.paiement {
+.paiement,
+.taux {
     display: none;
     flex-direction: column;
     min-height: 0;
@@ -25,6 +36,89 @@
 
 .dossier {
     flex: 1;
+}
+
+
+.taux {
+    flex: none;
+}
+
+
+.taux-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px 12px;
+}
+
+
+.taux-form label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334644;
+}
+
+
+.taux-champs {
+    display: flex;
+    gap: 8px;
+}
+
+
+.taux-champs input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
+    background-color: white;
+    color: #12211f;
+    font: inherit;
+    font-size: 14px;
+}
+
+
+.taux-champs input:focus {
+    outline: 2px solid #1E5250;
+    outline-offset: -1px;
+    border-color: #1E5250;
+}
+
+
+.taux-champs input:disabled {
+    background-color: #f1f5f4;
+    color: #334644;
+    cursor: not-allowed;
+}
+
+
+.taux-champs input.invalid {
+    border-color: #c0392b;
+    outline-color: #c0392b;
+}
+
+
+.taux-champs .btn {
+    flex: none;
+    height: 32px;
+}
+
+
+.taux-feedback {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+.taux-feedback.success {
+    color: #136b44;
+}
+
+
+.taux-feedback.error {
+    color: #a11d1d;
 }
 
 
@@ -207,6 +301,100 @@
 }
 
 
+.paiement-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #d5e4e0;
+    text-align: left;
+}
+
+
+.paiement-form[hidden],
+.paiement-form [hidden] {
+    display: none !important;
+}
+
+
+.paiement-estimation {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #334644;
+}
+
+
+.paiement-champs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+
+.paiement-champs label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334644;
+}
+
+
+.paiement-champs input,
+.paiement-champs select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #9fb5b0;
+    border-radius: 6px;
+    background-color: white;
+    color: #12211f;
+    font: inherit;
+    font-size: 14px;
+}
+
+
+.paiement-champs input:focus,
+.paiement-champs select:focus {
+    outline: 2px solid #1E5250;
+    outline-offset: -1px;
+    border-color: #1E5250;
+}
+
+
+.paiement-champs input.invalid {
+    border-color: #c0392b;
+    outline-color: #c0392b;
+}
+
+
+.paiement-form .btn {
+    align-self: stretch;
+    height: 32px;
+}
+
+
+.paiement-feedback {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+.paiement-feedback.success {
+    color: #136b44;
+}
+
+
+.paiement-feedback.error {
+    color: #a11d1d;
+}
+
+
 .echeancier {
     position: relative;
     display: flex;
@@ -288,6 +476,28 @@
         margin: 0 auto 10px auto;
         padding: 8px;
         overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #7d9691 transparent;
+    }
+
+    #main-container::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    #main-container::-webkit-scrollbar-track {
+        margin: 14px 0;
+        background: transparent;
+    }
+
+    #main-container::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 999px;
+        background-color: #7d9691;
+        background-clip: padding-box;
+    }
+
+    #main-container::-webkit-scrollbar-thumb:hover {
+        background-color: #5f7a75;
     }
 
     #main-container.has-content {
@@ -312,27 +522,17 @@
     }
 
     #main-container.has-content .content {
-        flex: 1 1 auto;
+        flex: none;
         min-height: 0;
     }
 
-    .dossier {
+    .colonne-gauche {
         flex: none;
     }
 
-    .paiement {
+    .dossier,
+    .taux {
         flex: none;
-        flex-direction: row-reverse;
-    }
-
-    #main-container.has-content .paiement {
-        flex: 1 1 auto;
-        min-height: min-content;
-    }
-
-    .paiement-corps {
-        min-width: 0;
-        flex: 1;
     }
 
     .dossier > div {
@@ -342,6 +542,16 @@
     .dossier .line {
         flex: none;
         min-height: 34px;
+    }
+
+    .paiement {
+        flex: none;
+        flex-direction: row-reverse;
+    }
+
+    .paiement-corps {
+        min-width: 0;
+        flex: 1;
     }
 
     .paiement-header {
@@ -374,13 +584,14 @@
         height: auto;
         min-height: 240px;
         padding: 0;
+        overflow-y: auto;
     }
 
     .echeancier > .chrono-line {
         top: 18px;
         bottom: 18px;
         left: auto;
-        right: 6px;
+        right: 12px;
         width: 8px;
         height: auto;
     }
@@ -388,7 +599,7 @@
     .echeancier .echeancier-month {
         top: var(--pos);
         left: 0;
-        right: 0;
+        right: 6px;
         flex-direction: row-reverse;
         gap: 5px;
         transform: translateY(-50%);

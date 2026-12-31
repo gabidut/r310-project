@@ -30,13 +30,27 @@
             </div>
 
             <div class="content">
-                <div class="dossier">
-                    <h2>Dossier vacataire</h2>
-                    <div>
-                        <div class="line"><input type="checkbox" name="inp1" id="inp1" checked disabled><p>Compte créé</p></div>
-                        <div class="line"><input type="checkbox" name="inp2" id="inp2" disabled><p>OSE remplit</p></div>
-                        <div class="line"><input type="checkbox" name="inp3" id="inp3" disabled><p>Pièces jointes déposées</p></div>
-                        <div class="line"><input type="checkbox" name="inp4" id="inp4" disabled><p>Contrat signé</p></div>
+                <div class="colonne-gauche">
+                    <div class="dossier">
+                        <h2>Dossier vacataire</h2>
+                        <div>
+                            <div class="line"><input type="checkbox" name="inp1" id="inp1" checked disabled><p>Compte créé</p></div>
+                            <div class="line"><input type="checkbox" name="inp2" id="inp2" disabled><p>OSE remplit</p></div>
+                            <div class="line"><input type="checkbox" name="inp3" id="inp3" disabled><p>Pièces jointes déposées</p></div>
+                            <div class="line"><input type="checkbox" name="inp4" id="inp4" disabled><p>Contrat signé</p></div>
+                        </div>
+                    </div>
+
+                    <div class="taux">
+                        <h2>Taux horaire</h2>
+                        <form class="taux-form" id="form-taux" autocomplete="off" novalidate>
+                            <label for="input-taux">Taux horaire brut (€ / h)</label>
+                            <div class="taux-champs">
+                                <input type="text" id="input-taux" inputmode="decimal" placeholder="Ex. 32,50" aria-label="Taux horaire brut en euros par heure">
+                                <button type="submit" class="btn btn-primary btn-sm" id="btn-taux">Enregistrer</button>
+                            </div>
+                            <p class="taux-feedback" hidden></p>
+                        </form>
                     </div>
                 </div>
 
@@ -55,6 +69,32 @@
                                 <p class="month">Septembre</p>
                                 <h3>1459.99€</h3>
                                 <p class="status">Status : En cours</p>
+
+                                <form class="paiement-form" id="form-paiement" autocomplete="off" novalidate hidden>
+                                    <p class="paiement-estimation" id="paiement-estimation" hidden></p>
+
+                                    <div class="paiement-champs">
+                                        <label for="input-montant-paiement">Montant du mois (€)</label>
+                                        <input type="text" id="input-montant-paiement" inputmode="decimal" placeholder="Ex. 1365,00" aria-label="Montant du paiement mensuel en euros">
+                                    </div>
+
+                                    <div class="paiement-champs">
+                                        <label for="select-statut-paiement">Statut</label>
+                                        <select id="select-statut-paiement" aria-label="Statut du paiement">
+                                            <option value="Prevu">Prévu</option>
+                                            <option value="En attente">En attente</option>
+                                            <option value="Paye">Payé</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="paiement-champs" id="date-paiement-champ">
+                                        <label for="input-date-paiement">Date de paiement</label>
+                                        <input type="date" id="input-date-paiement" aria-label="Date de paiement">
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary btn-sm" id="btn-paiement">Valider le paiement</button>
+                                    <p class="paiement-feedback" hidden></p>
+                                </form>
                             </div>
                         </div>
                     </div>

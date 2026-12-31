@@ -55,6 +55,17 @@ const selectSemestre = document.getElementById('new-semestre')
 const selectResponsable = document.getElementById('new-responsable')
 const selectMatieres = document.getElementById('existing-matieres')
 
+const modalInfosEl = document.getElementById('modal-infos-ressource')
+const modalInfosCloseBtn = document.getElementById('modal-infos-close')
+const modalInfosCancelBtn = document.getElementById('modal-infos-cancel')
+const formInfosRessource = document.getElementById('form-infos-ressource')
+const modalInfosSubmitBtn = document.getElementById('modal-infos-submit')
+const formInfosFeedbackEl = formInfosRessource.querySelector('.modal-error')
+const inputEditCodePn = document.getElementById('edit-code-pn')
+const inputEditNom = document.getElementById('edit-nom')
+const selectEditSemestre = document.getElementById('edit-semestre')
+const selectEditResponsable = document.getElementById('edit-responsable')
+
 /* ---------- État de la page ---------- */
 
 let lectureSeule = false
@@ -71,6 +82,9 @@ let occupe = false
 
 let modalMode = 'nouvelle'
 let envoiEnCours = false
+
+let infosMatId = null
+let envoiInfosEnCours = false
 
 /* ---------- Petits utilitaires ---------- */
 
@@ -172,10 +186,15 @@ function renderRessource(ressource) {
     const code = ressource.codePn ? `<span class="mat-code">${escapeHtml(ressource.codePn)}</span>` : ''
     const semestre = ressource.semestre ? `<span class="sem-chip">S${ressource.semestre}</span>` : ''
     const bouton = lectureSeule ? ''
-                                : `<button type="button" class="btn btn-secondary btn-sm btn-modifier" data-action="modifier" data-key="${escapeHtml(cle)}">
-                                        <i class="bi bi-pencil"></i>
-                                        ${enEdition ? 'Modification en cours' : 'Modifier'}
-                                    </button>`
+                                : `<div class="ressource-actions">
+                                        <button type="button" class="btn btn-secondary btn-sm btn-infos" data-action="modifier-infos" data-key="${escapeHtml(cle)}" title="Modifier les informations de la ressource" aria-label="Modifier les informations de la ressource">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-secondary btn-sm btn-modifier" data-action="modifier" data-key="${escapeHtml(cle)}" title="Modifier les heures (PN et adaptation locale)" aria-label="Modifier les heures (PN et adaptation locale)">
+                                            <i class="bi bi-pencil"></i>
+                                            ${enEdition ? 'Modification en cours' : 'Heures'}
+                                        </button>
+                                    </div>`
 
     const actions = enEdition ? `<div class="ressource-edition-actions">
                                     <span class="feedback-local" data-role="feedback-local"></span>
@@ -691,6 +710,155 @@ async function soumettreRessource(event) {
     }
 }
 
+/* ---------- Modale de modification des informations d'une ressource ---------- */
+
+/** Affiche ou masque le message d'erreur de la modale d'informations. */
+function showInfosFeedback(message) {
+    if (!message) {
+        formInfosFeedbackEl.hidden = true
+        formInfosFeedbackEl.textContent = ''
+        return
+    }
+
+    formInfosFeedbackEl.textContent = message
+    formInfosFeedbackEl.hidden = false
+}
+
+/** Nettoie les champs invalides de la modale d'informations. */
+function clearInfosInvalid() {
+    formInfosRessource.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'))
+}
+
+/** Prépare et ouvre la modale de modification d'une ressource. */
+function openInfosModal(ressource) {
+    if (occupe || lectureSeule || !ressource) return
+
+    infosMatId = ressource.matId
+    formInfosRessource.reset()
+    clearInfosInvalid()
+    showInfosFeedback('')
+
+    remplirSelect(
+        selectEditSemestre,
+        semestresDeLAnnee().map(semestre => ({
+            value: semestre.id,
+            label: `S${semestre.numero}`,
+        })),
+        'Sélectionnez un semestre'
+    )
+
+    remplirSelect(
+        selectEditResponsable,
+        enseignants.map(enseignant => ({ value: enseignant.id, label: enseignantLabel(enseignant) })),
+        'Sélectionnez un responsable'
+    )
+
+    inputEditCodePn.value = ressource.codePn || ''
+    inputEditNom.value = ressource.nom || ''
+    selectEditSemestre.value = ressource.semId || ''
+    selectEditResponsable.value = ressource.perId || ''
+
+    modalInfosEl.hidden = false
+    inputEditCodePn.focus()
+}
+
+/** Ferme la modale de modification d'une ressource. */
+function closeInfosModal() {
+    if (envoiInfosEnCours) return
+    modalInfosEl.hidden = true
+    infosMatId = null
+    showInfosFeedback('')
+    clearInfosInvalid()
+}
+
+/** Envoie la modification des informations de la ressource à l'API. */
+async function soumettreInfosRessource(event) {
+    event.preventDefault()
+    if (envoiInfosEnCours || infosMatId === null) return
+
+    clearInfosInvalid()
+    showInfosFeedback('')
+
+    const codePn = inputEditCodePn.value.trim()
+    const nom = inputEditNom.value.trim()
+    const semId = selectEditSemestre.value
+    const perId = selectEditResponsable.value
+
+    if (codePn === '' || codePn.length > 20) {
+        inputEditCodePn.classList.add('invalid')
+        showInfosFeedback('Le code PN est obligatoire (20 caractères maximum).')
+        return
+    }
+    if (nom === '' || nom.length > 32) {
+        inputEditNom.classList.add('invalid')
+        showInfosFeedback("L'intitulé est obligatoire (32 caractères maximum).")
+        return
+    }
+    if (semId === '') {
+        selectEditSemestre.classList.add('invalid')
+        showInfosFeedback('Sélectionnez un semestre.')
+        return
+    }
+    if (perId === '') {
+        selectEditResponsable.classList.add('invalid')
+        showInfosFeedback('Sélectionnez un responsable.')
+        return
+    }
+
+    const matId = infosMatId
+    envoiInfosEnCours = true
+    modalInfosSubmitBtn.disabled = true
+
+    const { data, error, errorMessage, status } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/programmenational/modifier-ressource', {
+            annee: currentAnnee,
+            matId,
+            codePn,
+            nom,
+            semId,
+            perId,
+        }))
+
+    envoiInfosEnCours = false
+    modalInfosSubmitBtn.disabled = false
+
+    if (status === 401) {
+        window.location.assign('/login')
+        return
+    }
+
+    if (error || !data) {
+        showInfosFeedback(errorMessage || "Impossible de modifier la ressource.")
+        return
+    }
+
+    const ancienNiveau = Number(toutesLesRessources().find(item => item.matId === matId)?.niveau) || 0
+    closeInfosModal()
+    editingKey = null
+
+    setOccupe(true)
+    showFeedback('Modification de la ressource…', 'info')
+    await chargerConfiguration()
+    const ok = await chargerMaquette(currentAnnee, false)
+    setOccupe(false)
+
+    if (ok) {
+        if (ancienNiveau > 0) expanded.add(ancienNiveau)
+        const nouveauNiveau = niveauDeRessource(matId)
+        if (nouveauNiveau > 0) expanded.add(nouveauNiveau)
+        render()
+        showFeedback(data.message || 'Ressource modifiée.', 'success')
+    }
+}
+
+/** Renvoie le niveau d'une ressource à partir de son identifiant. */
+function niveauDeRessource(matId) {
+    const ressource = toutesLesRessources().find(item => item.matId === matId)
+    if (ressource?.niveau !== undefined) return Number(ressource.niveau)
+    const matiere = matieres.find(item => item.id === matId)
+    return Number(matiere?.niveau) || 0
+}
+
 /* ---------- Événements ---------- */
 
 /** Branche les événements de la page. */
@@ -740,6 +908,18 @@ function bindEvents() {
             return
         }
 
+        if (action === 'modifier-infos') {
+            if (lectureSeule) return
+            const ressource = toutesLesRessources().find(item => cleRessource(item) === cible.dataset.key)
+            if (!ressource) return
+            if (editingKey && !window.confirm('Des modifications ne sont pas enregistrées. Continuer les annulera.')) return
+            editingKey = null
+            hideFeedback()
+            render()
+            openInfosModal(ressource)
+            return
+        }
+
         if (action === 'annuler') {
             editingKey = null
             hideFeedback()
@@ -781,11 +961,26 @@ function bindEvents() {
         if (event.target === modalEl) closeModal()
     })
 
+    formInfosRessource.addEventListener('submit', soumettreInfosRessource)
+    modalInfosCloseBtn.addEventListener('click', closeInfosModal)
+    modalInfosCancelBtn.addEventListener('click', closeInfosModal)
+
+    modalInfosEl.addEventListener('click', event => {
+        if (event.target === modalInfosEl) closeInfosModal()
+    })
+
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !modalEl.hidden) closeModal()
+        if (event.key !== 'Escape') return
+        if (!modalEl.hidden) closeModal()
+        if (!modalInfosEl.hidden) closeInfosModal()
     })
 
     ;[inputCodePn, inputNom, selectSemestre, selectResponsable, selectMatieres].forEach(field => {
+        field.addEventListener('input', () => field.classList.remove('invalid'))
+        field.addEventListener('change', () => field.classList.remove('invalid'))
+    })
+
+    ;[inputEditCodePn, inputEditNom, selectEditSemestre, selectEditResponsable].forEach(field => {
         field.addEventListener('input', () => field.classList.remove('invalid'))
         field.addEventListener('change', () => field.classList.remove('invalid'))
     })

@@ -12,8 +12,16 @@
 }
 
 
-.ressource-head .btn-modifier {
+.ressource-actions {
     margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+
+.ressource-head .btn-modifier,
+.ressource-head .btn-infos {
     height: 30px;
     display: inline-flex;
     align-items: center;
@@ -22,7 +30,13 @@
 }
 
 
-.ressource-head .btn-modifier i {
+.ressource-head .btn-infos {
+    padding: 0 8px;
+}
+
+
+.ressource-head .btn-modifier i,
+.ressource-head .btn-infos i {
     font-size: 11px;
 }
 

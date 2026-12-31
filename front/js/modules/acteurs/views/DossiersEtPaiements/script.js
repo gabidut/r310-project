@@ -30,6 +30,21 @@ const dossier = document.querySelector('.dossier')
 const dossier_container = dossier.querySelector('div')
 const paiement = document.querySelector('.paiement')
 
+const taux_bloc = document.querySelector('.taux')
+const form_taux = document.getElementById('form-taux')
+const input_taux = document.getElementById('input-taux')
+const btn_taux = document.getElementById('btn-taux')
+const taux_feedback = document.querySelector('.taux-feedback')
+
+const form_paiement = document.getElementById('form-paiement')
+const paiement_estimation = document.getElementById('paiement-estimation')
+const input_montant = document.getElementById('input-montant-paiement')
+const select_statut = document.getElementById('select-statut-paiement')
+const input_date = document.getElementById('input-date-paiement')
+const date_champ = document.getElementById('date-paiement-champ')
+const btn_paiement = document.getElementById('btn-paiement')
+const paiement_feedback = document.querySelector('.paiement-feedback')
+
 const month_p = document.querySelector('.month')
 const paie = document.querySelector('h3')
 const status = document.querySelector('.status')
@@ -39,12 +54,17 @@ const chrono_line = document.querySelector('.chrono-line')
 const MONTHS = ['Septembre', 'Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin']
 const ABREV_MONTHS = ['Sept.', 'Oct.', 'Nov.', 'Déc.', 'Janv.', 'Fév.', 'Mars', 'Avril', 'Mai', 'Juin']
 
+const STATUTS_PAIEMENT = ['Prevu', 'En attente', 'Paye']
+
 let current_month = 0
 let current_vac = null
 let is_user_vac = false
+let can_validate_paiement = false
 
-let datas = { paie: [], dossier: [] }
+let datas = { paie: [], dossier: [], tauxHoraire: null, heuresValidees: {} }
 let selected_year = null
+let envoi_taux = false
+let envoi_paiement = false
 
 /**
  * Indique si un profil possède au moins un rôle de gestion de la page.
@@ -90,13 +110,19 @@ async function loadDatas() {
 
     if (error || !data || typeof data !== 'object') {
         if (error) console.warn("Erreur : " + errorMessage)
-        datas = { paie: [], dossier: [] }
+        datas = { paie: [], dossier: [], tauxHoraire: null, heuresValidees: {} }
         return false
     }
 
     datas = {
         paie: Array.isArray(data.paie) ? data.paie : [],
         dossier: Array.isArray(data.dossier) ? data.dossier : [],
+        tauxHoraire: data.tauxHoraire !== null && data.tauxHoraire !== undefined && data.tauxHoraire !== ''
+            ? Number(data.tauxHoraire)
+            : null,
+        heuresValidees: data.heuresValidees && typeof data.heuresValidees === 'object' && !Array.isArray(data.heuresValidees)
+            ? data.heuresValidees
+            : {},
     }
 
     return true
@@ -145,12 +171,122 @@ function setAnnees() {
  * @param {number} index Index du mois dans l'échéancier (0 = septembre).
  * @returns {object|null} Paiement trouvé, ou null.
  */
-function paiementDuMois(annee, index) {
+function cleMois(annee, index) {
     const mois = index < 4 ? 9 + index : index - 3
     const anneeEffective = index < 4 ? annee : annee + 1
-    const cle = `${anneeEffective}-${String(mois).padStart(2, '0')}-01`
+    const mm = String(mois).padStart(2, '0')
 
-    return datas.paie.find(p => String(p.PAI_MOIS ?? '').slice(0, 10) === cle) ?? null
+    return {
+        moisApi: `${anneeEffective}-${mm}`,
+        dateSql: `${anneeEffective}-${mm}-01`,
+    }
+}
+
+/**
+ * Retrouve le paiement correspondant à un mois de l'échéancier.
+ *
+ * @param {number} annee Année de début de l'année scolaire.
+ * @param {number} index Index du mois dans l'échéancier (0 = septembre).
+ * @returns {object|null} Paiement trouvé, ou null.
+ */
+function paiementDuMois(annee, index) {
+    const { dateSql } = cleMois(annee, index)
+
+    return datas.paie.find(p => String(p.PAI_MOIS ?? '').slice(0, 10) === dateSql) ?? null
+}
+
+/** Formate un nombre d'heures pour l'affichage (2 décimales max, virgule). */
+function formatHeures(valeur) {
+    const nombre = Number(valeur)
+    if (!Number.isFinite(nombre)) return '0'
+
+    return String(Number(nombre.toFixed(2))).replace('.', ',')
+}
+
+/**
+ * Calcule le montant suggéré pour un mois : heures validées × taux horaire.
+ *
+ * @param {number} annee Année de début de l'année scolaire.
+ * @param {number} index Index du mois dans l'échéancier (0 = septembre).
+ * @returns {number|null} Montant arrondi au centime, ou null si incomplet.
+ */
+function suggestionMontant(annee, index) {
+    const { moisApi } = cleMois(annee, index)
+    const heures = Number(datas.heuresValidees?.[moisApi] ?? 0)
+
+    if (!Number.isFinite(heures) || heures <= 0) return null
+    if (datas.tauxHoraire === null || !Number.isFinite(datas.tauxHoraire)) return null
+
+    return Math.round(heures * datas.tauxHoraire * 100) / 100
+}
+
+/** Affiche ou masque le message de retour du formulaire de paiement. */
+function showPaiementFeedback(message, type = '') {
+    if (!message) {
+        paiement_feedback.hidden = true
+        paiement_feedback.textContent = ''
+        paiement_feedback.className = 'paiement-feedback'
+        return
+    }
+
+    paiement_feedback.textContent = message
+    paiement_feedback.className = `paiement-feedback ${type}`.trim()
+    paiement_feedback.hidden = false
+}
+
+/** Affiche le champ date uniquement lorsque le statut vaut « Paye ». */
+function toggleDatePaiement() {
+    const paye = select_statut.value === 'Paye'
+    date_champ.hidden = !paye
+    input_date.disabled = !paye
+    input_date.classList.remove('invalid')
+}
+
+/**
+ * Renseigne le formulaire de validation mensuelle (réservé au 305).
+ *
+ * Le montant est prérempli avec le montant déjà enregistré pour le mois, ou
+ * à défaut avec la suggestion heures validées × taux horaire (modifiable).
+ *
+ * @param {object|null} paiementMois Paiement existant pour le mois affiché.
+ */
+function setPaiementForm(paiementMois) {
+    if (!can_validate_paiement) {
+        form_paiement.hidden = true
+        return
+    }
+
+    form_paiement.hidden = false
+
+    const { moisApi } = cleMois(selected_year, current_month)
+    const heures = Number(datas.heuresValidees?.[moisApi] ?? 0)
+    const suggestion = suggestionMontant(selected_year, current_month)
+
+    if (Number.isFinite(heures) && heures > 0 && suggestion !== null) {
+        paiement_estimation.textContent = `Estimation : ${formatHeures(heures)} h validées × ${formatTaux(datas.tauxHoraire)} €/h = ${formatTaux(suggestion)} € (ajustable)`
+        paiement_estimation.hidden = false
+    } else if (Number.isFinite(heures) && heures > 0) {
+        paiement_estimation.textContent = `Heures validées : ${formatHeures(heures)} h (taux horaire non renseigné, montant à saisir)`
+        paiement_estimation.hidden = false
+    } else {
+        paiement_estimation.textContent = "Aucune heure validée pour ce mois : saisissez le montant."
+        paiement_estimation.hidden = false
+    }
+
+    input_montant.value = paiementMois
+        ? formatTaux(paiementMois.PAI_MONTANT)
+        : (suggestion !== null ? formatTaux(suggestion) : '')
+    input_montant.classList.remove('invalid')
+
+    const statutExistant = String(paiementMois?.PAI_STATUT ?? '').trim()
+    select_statut.value = STATUTS_PAIEMENT.includes(statutExistant) ? statutExistant : 'Prevu'
+
+    input_date.value = paiementMois?.PAI_DATE_PAIEMENT
+        ? String(paiementMois.PAI_DATE_PAIEMENT).slice(0, 10)
+        : ''
+
+    toggleDatePaiement()
+    showPaiementFeedback('')
 }
 
 /** Affiche le mois courant, le montant, le statut et le dossier du vacataire. */
@@ -176,9 +312,12 @@ function setMonth() {
     main_container.classList.add("has-content")
     content.style.display = "flex"
     dossier.style.display = "flex"
+    taux_bloc.style.display = "flex"
     paiement.style.display = "flex"
 
     setDossier()
+    setTaux()
+    setPaiementForm(paiementMois)
     setEcheancier()
 }
 
@@ -202,6 +341,38 @@ function setDossier() {
         dossier_container.appendChild(line)
         i++
     })
+}
+
+/** Formate un taux horaire pour le champ de saisie (virgule décimale). */
+function formatTaux(valeur) {
+    if (valeur === null || valeur === undefined || valeur === '') return ''
+    const nombre = Number(valeur)
+    if (!Number.isFinite(nombre)) return ''
+
+    return nombre.toFixed(2).replace('.', ',')
+}
+
+/** Affiche ou masque le message de retour du bloc taux horaire. */
+function showTauxFeedback(message, type = '') {
+    if (!message) {
+        taux_feedback.hidden = true
+        taux_feedback.textContent = ''
+        taux_feedback.className = 'taux-feedback'
+        return
+    }
+
+    taux_feedback.textContent = message
+    taux_feedback.className = `taux-feedback ${type}`.trim()
+    taux_feedback.hidden = false
+}
+
+/** Préremplit le bloc taux horaire depuis les données du vacataire. */
+function setTaux() {
+    input_taux.value = formatTaux(datas.tauxHoraire)
+    input_taux.classList.remove('invalid')
+    input_taux.disabled = is_user_vac
+    btn_taux.hidden = is_user_vac
+    showTauxFeedback('')
 }
 
 /** Place les dix mois de l'année scolaire sur la frise chronologique. */
@@ -235,12 +406,134 @@ select_annee.addEventListener('change', () => {
     setMonth()
 })
 
+input_taux.addEventListener('input', () => {
+    input_taux.classList.remove('invalid')
+})
+
+form_taux.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (envoi_taux || is_user_vac || !current_vac?.id) return
+
+    const brut = input_taux.value.trim()
+    if (brut !== '' && !/^\d{1,5}([.,]\d{1,2})?$/.test(brut)) {
+        input_taux.classList.add('invalid')
+        showTauxFeedback("Taux horaire invalide : nombre positif avec au plus 2 décimales attendu.", 'error')
+        return
+    }
+
+    envoi_taux = true
+    btn_taux.disabled = true
+    showTauxFeedback('')
+
+    const { data, error, errorMessage, status } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/dossierspaiements/taux-horaire', { id: current_vac.id, taux: brut })
+    )
+
+    envoi_taux = false
+    btn_taux.disabled = false
+
+    if (status === 401) {
+        window.location.assign('/login')
+        return
+    }
+
+    if (error || !data) {
+        showTauxFeedback(errorMessage || "Impossible d'enregistrer le taux horaire.", 'error')
+        return
+    }
+
+    datas.tauxHoraire = data.tauxHoraire !== null && data.tauxHoraire !== undefined ? Number(data.tauxHoraire) : null
+    input_taux.value = formatTaux(datas.tauxHoraire)
+    showTauxFeedback(data.message || 'Taux horaire enregistré.', 'success')
+
+    // La suggestion et le préremplissage dépendent du taux : on rafraîchit le formulaire.
+    if (can_validate_paiement && selected_year !== null) {
+        const paiementMois = paiementDuMois(selected_year, current_month)
+        setPaiementForm(paiementMois)
+        showTauxFeedback(data.message || 'Taux horaire enregistré.', 'success')
+    }
+})
+
+select_statut.addEventListener('change', toggleDatePaiement)
+
+input_montant.addEventListener('input', () => {
+    input_montant.classList.remove('invalid')
+})
+
+input_date.addEventListener('input', () => {
+    input_date.classList.remove('invalid')
+})
+
+form_paiement.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (!can_validate_paiement || envoi_paiement || !current_vac?.id || selected_year === null) return
+
+    const montantBrut = input_montant.value.trim()
+    const montantNombre = Number(montantBrut.replace(',', '.'))
+    if (!/^\d{1,8}([.,]\d{1,2})?$/.test(montantBrut) || !Number.isFinite(montantNombre) || montantNombre <= 0) {
+        input_montant.classList.add('invalid')
+        showPaiementFeedback("Montant invalide : nombre positif avec au plus 2 décimales attendu.", 'error')
+        return
+    }
+
+    const statut = select_statut.value
+    if (!STATUTS_PAIEMENT.includes(statut)) {
+        showPaiementFeedback("Statut invalide.", 'error')
+        return
+    }
+
+    const date = input_date.value.trim()
+    if (statut === 'Paye' && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        input_date.classList.add('invalid')
+        showPaiementFeedback("Date de paiement requise lorsque le statut vaut Payé.", 'error')
+        return
+    }
+
+    const { moisApi, dateSql } = cleMois(selected_year, current_month)
+
+    envoi_paiement = true
+    btn_paiement.disabled = true
+    showPaiementFeedback('')
+
+    const { data, error, errorMessage, status } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/dossierspaiements/paiement', {
+            id: current_vac.id,
+            mois: moisApi,
+            montant: montantBrut,
+            statut,
+            datePaiement: statut === 'Paye' ? date : '',
+        })
+    )
+
+    envoi_paiement = false
+    btn_paiement.disabled = false
+
+    if (status === 401) {
+        window.location.assign('/login')
+        return
+    }
+
+    if (error || !data) {
+        showPaiementFeedback(errorMessage || "Impossible d'enregistrer le paiement.", 'error')
+        return
+    }
+
+    if (data.paiement) {
+        datas.paie = datas.paie.filter(p => String(p.PAI_MOIS ?? '').slice(0, 10) !== dateSql)
+        datas.paie.push(data.paiement)
+    }
+
+    setMonth()
+    showPaiementFeedback(data.message || 'Paiement enregistré.', 'success')
+})
+
 const currentUser = apiHelper.auth.getUser() ?? await apiHelper.auth.me()
 const currentRoles = roleIdsOf(currentUser)
 
 // Un compte cumulant un rôle de gestion conserve le sélecteur de vacataire,
 // même s'il possède aussi le rôle vacataire (503).
 is_user_vac = currentRoles.includes('503') && !isManager(currentRoles)
+can_validate_paiement = currentRoles.includes('305')
 
 if (is_user_vac) {
     const currentUserId = currentUser.id ?? currentUser.PER_ID
@@ -274,7 +567,7 @@ if (is_user_vac) {
         selectedValue: current_vac?.id,
         onSelect: async vac => {
             current_vac = vac
-            datas = { paie: [], dossier: [] }
+            datas = { paie: [], dossier: [], tauxHoraire: null, heuresValidees: {} }
             current_month = 0
 
             const loaded = await loadDatas()
