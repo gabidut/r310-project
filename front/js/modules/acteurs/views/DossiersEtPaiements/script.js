@@ -105,8 +105,7 @@ async function loadDatas() {
     if (!current_vac?.id) return false
 
     const { data, error, errorMessage } = await apiHelper.safe(() =>
-        apiHelper.get("acteurs/dossierspaiements/getfromvac", { id: current_vac.id })
-    )
+        apiHelper.get("acteurs/dossierspaiements/getfromvac", { id: current_vac.id }))
 
     if (error || !data || typeof data !== 'object') {
         if (error) console.warn("Erreur : " + errorMessage)
@@ -117,12 +116,8 @@ async function loadDatas() {
     datas = {
         paie: Array.isArray(data.paie) ? data.paie : [],
         dossier: Array.isArray(data.dossier) ? data.dossier : [],
-        tauxHoraire: data.tauxHoraire !== null && data.tauxHoraire !== undefined && data.tauxHoraire !== ''
-            ? Number(data.tauxHoraire)
-            : null,
-        heuresValidees: data.heuresValidees && typeof data.heuresValidees === 'object' && !Array.isArray(data.heuresValidees)
-            ? data.heuresValidees
-            : {},
+        tauxHoraire: data.tauxHoraire !== null && data.tauxHoraire !== undefined && data.tauxHoraire !== '' ? Number(data.tauxHoraire) : null,
+        heuresValidees: data.heuresValidees && typeof data.heuresValidees === 'object' && !Array.isArray(data.heuresValidees) ? data.heuresValidees : {},
     }
 
     return true
@@ -251,7 +246,8 @@ function toggleDatePaiement() {
  * @param {object|null} paiementMois Paiement existant pour le mois affiché.
  */
 function setPaiementForm(paiementMois) {
-    if (!can_validate_paiement) {
+    // Un paiement déjà payé est figé : plus de formulaire de validation.
+    if (!can_validate_paiement || paiementMois?.PAI_STATUT === 'Paye') {
         form_paiement.hidden = true
         return
     }
@@ -273,17 +269,13 @@ function setPaiementForm(paiementMois) {
         paiement_estimation.hidden = false
     }
 
-    input_montant.value = paiementMois
-        ? formatTaux(paiementMois.PAI_MONTANT)
-        : (suggestion !== null ? formatTaux(suggestion) : '')
+    input_montant.value = paiementMois ? formatTaux(paiementMois.PAI_MONTANT) : (suggestion !== null ? formatTaux(suggestion) : '')
     input_montant.classList.remove('invalid')
 
     const statutExistant = String(paiementMois?.PAI_STATUT ?? '').trim()
     select_statut.value = STATUTS_PAIEMENT.includes(statutExistant) ? statutExistant : 'Prevu'
 
-    input_date.value = paiementMois?.PAI_DATE_PAIEMENT
-        ? String(paiementMois.PAI_DATE_PAIEMENT).slice(0, 10)
-        : ''
+    input_date.value = paiementMois?.PAI_DATE_PAIEMENT ? String(paiementMois.PAI_DATE_PAIEMENT).slice(0, 10) : ''
 
     toggleDatePaiement()
     showPaiementFeedback('')
@@ -502,8 +494,7 @@ form_paiement.addEventListener('submit', async event => {
             montant: montantBrut,
             statut,
             datePaiement: statut === 'Paye' ? date : '',
-        })
-    )
+        }))
 
     envoi_paiement = false
     btn_paiement.disabled = false

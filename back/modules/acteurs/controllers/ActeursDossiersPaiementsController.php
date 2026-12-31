@@ -82,7 +82,8 @@ class ActeursDossiersPaiementsController extends Controller
      * statut, datePaiement }`. Le montant est enregistré pour ce mois et n'est
      * plus recalculé depuis le taux horaire : un changement de taux ultérieur
      * ne modifie pas l'historique. La date est requise lorsque le statut vaut
-     * « Paye » et ignorée sinon.
+     * « Paye » et ignorée sinon. Un paiement déjà au statut « Paye » est figé :
+     * toute nouvelle modification est refusée (409).
      *
      * @return void
      */
@@ -95,39 +96,32 @@ class ActeursDossiersPaiementsController extends Controller
         if ($id === '') Resource::error("Identifiant manquant", 400);
 
         $moisBrut = trim((string) ($inputs['mois'] ?? ''));
-        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])(?:-01)?$/', $moisBrut)) {
-            Resource::error("Mois invalide : format AAAA-MM attendu.", 400);
-        }
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])(?:-01)?$/', $moisBrut)) Resource::error("Mois invalide : format AAAA-MM attendu.", 400);
         $mois = substr($moisBrut, 0, 7) . '-01';
 
         $brut = $inputs['montant'] ?? '';
-        if (is_int($brut) || is_float($brut)) {
-            $brut = (string) $brut;
-        }
+        if (is_int($brut) || is_float($brut)) $brut = (string) $brut;
         if (!is_string($brut)) Resource::error("Montant invalide.", 400);
 
         $texte = str_replace(',', '.', trim($brut));
-        if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $texte) || (float) $texte > 99999999.99 || (float) $texte <= 0) {
-            Resource::error("Montant invalide : nombre positif avec au plus 2 décimales attendu.", 400);
-        }
+        if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $texte) || (float) $texte > 99999999.99 || (float) $texte <= 0) Resource::error("Montant invalide : nombre positif avec au plus 2 décimales attendu.", 400);
         $montant = round((float) $texte, 2);
 
         $statut = trim((string) ($inputs['statut'] ?? ''));
-        if (!in_array($statut, self::STATUTS, true)) {
-            Resource::error("Statut invalide.", 400);
-        }
+        if (!in_array($statut, self::STATUTS, true)) Resource::error("Statut invalide.", 400);
 
         $dateBrut = trim((string) ($inputs['datePaiement'] ?? ''));
         $date = null;
         if ($statut === 'Paye') {
-            if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dateBrut, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
-                Resource::error("Date de paiement requise et valide (AAAA-MM-JJ) lorsque le statut vaut Paye.", 400);
-            }
+            if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dateBrut, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) Resource::error("Date de paiement requise et valide (AAAA-MM-JJ) lorsque le statut vaut Paye.", 400);
             $date = $dateBrut;
         }
 
         $vac = Vacataire::findById($id);
         if ($vac === null) Resource::error("Vacataire introuvable", 404);
+
+        $existant = PaiementVacataire::findByKey($id, $mois);
+        if ($existant !== null && $existant->PAI_STATUT === 'Paye') Resource::error("Ce paiement est déjà payé et ne peut plus être modifié.", 409);
 
         $paiement = PaiementVacataire::enregistrer($id, $mois, $montant, $statut, $date);
 
@@ -152,9 +146,7 @@ class ActeursDossiersPaiementsController extends Controller
         $this->requireRole(self::ACCESS_ROLES);
 
         $user = $this->session->getUser();
-        if (!$this->possedeRole($this->rolesUtilisateur($user), self::MANAGER_ROLES)) {
-            Resource::error("Accès refusé : la modification du taux horaire est réservée aux gestionnaires.", 403);
-        }
+        if (!$this->possedeRole($this->rolesUtilisateur($user), self::MANAGER_ROLES)) Resource::error("Accès refusé : la modification du taux horaire est réservée aux gestionnaires.", 403);
 
         $inputs = $this->getInput();
         $id = trim((string) ($inputs['id'] ?? ''));
@@ -162,16 +154,12 @@ class ActeursDossiersPaiementsController extends Controller
 
         $brut = $inputs['taux'] ?? '';
         $taux = null;
-        if (is_int($brut) || is_float($brut)) {
-            $brut = (string) $brut;
-        }
+        if (is_int($brut) || is_float($brut)) $brut = (string) $brut;
         if (!is_string($brut)) Resource::error("Taux horaire invalide.", 400);
 
         $texte = str_replace(',', '.', trim($brut));
         if ($texte !== '') {
-            if (!preg_match('/^\d{1,5}(?:\.\d{1,2})?$/', $texte) || (float) $texte > 99999.99) {
-                Resource::error("Taux horaire invalide : nombre positif avec au plus 2 décimales attendu.", 400);
-            }
+            if (!preg_match('/^\d{1,5}(?:\.\d{1,2})?$/', $texte) || (float) $texte > 99999.99) Resource::error("Taux horaire invalide : nombre positif avec au plus 2 décimales attendu.", 400);
             $taux = round((float) $texte, 2);
         }
 

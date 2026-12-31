@@ -153,8 +153,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function upsertLigne(int $annee, string $matId, string $semId, int $typeId, float $pn, float $local): void
     {
-        $stmt = $this->db->prepare('INSERT INTO TD_MAQUETTE (ANS_ID, MAT_ID, SEM_ID, TYP_COU_ID, MAQ_PN_HEURES, MAQ_LOCAL_HEURES)
-                                    VALUES (?, ?, ?, ?, ?, ?)
+        $stmt = $this->db->prepare('INSERT INTO TD_MAQUETTE (ANS_ID, MAT_ID, SEM_ID, TYP_COU_ID, MAQ_PN_HEURES, MAQ_LOCAL_HEURES) VALUES (?, ?, ?, ?, ?, ?)
                                     ON DUPLICATE KEY UPDATE MAQ_PN_HEURES = VALUES(MAQ_PN_HEURES), MAQ_LOCAL_HEURES = VALUES(MAQ_LOCAL_HEURES)');
         $stmt->execute([$annee, $matId, $semId, $typeId, $pn, $local]);
     }
@@ -170,8 +169,7 @@ class ActeursProgrammeNationalModel extends Model
      */
     public function ajouterLignesMaquette(int $annee, string $matId, string $semId): void
     {
-        $stmt = $this->db->prepare('INSERT IGNORE INTO TD_MAQUETTE (ANS_ID, MAT_ID, SEM_ID, TYP_COU_ID, MAQ_PN_HEURES, MAQ_LOCAL_HEURES)
-                                    VALUES (?, ?, ?, 1, 0, 0), (?, ?, ?, 2, 0, 0), (?, ?, ?, 3, 0, 0)');
+        $stmt = $this->db->prepare('INSERT IGNORE INTO TD_MAQUETTE (ANS_ID, MAT_ID, SEM_ID, TYP_COU_ID, MAQ_PN_HEURES, MAQ_LOCAL_HEURES) VALUES (?, ?, ?, 1, 0, 0), (?, ?, ?, 2, 0, 0), (?, ?, ?, 3, 0, 0)');
         $stmt->execute([$annee, $matId, $semId, $annee, $matId, $semId, $annee, $matId, $semId]);
     }
 

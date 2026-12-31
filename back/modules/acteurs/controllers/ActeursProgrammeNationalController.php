@@ -158,9 +158,7 @@ class ActeursProgrammeNationalController extends Controller
 
         try {
             Database::getInstance()->transaction(function () use ($model, $annee, $matId, $semId, $valeurs): void {
-                foreach ($valeurs as $typeId => $heures) {
-                    $model->upsertLigne($annee, $matId, $semId, $typeId, $heures['pn'], $heures['local']);
-                }
+                foreach ($valeurs as $typeId => $heures) $model->upsertLigne($annee, $matId, $semId, $typeId, $heures['pn'], $heures['local']);
             });
         } catch (Throwable $e) {
             Resource::error("Impossible d'enregistrer la ressource : " . $e->getMessage(), 400);
@@ -209,9 +207,7 @@ class ActeursProgrammeNationalController extends Controller
         }
 
         $label = $nouvelle . '-' . ($nouvelle + 1);
-        $message = $source !== null
-            ? "Année scolaire " . $label . " créée à partir de " . $source . '-' . ($source + 1) . '.'
-            : "Année scolaire " . $label . " créée.";
+        $message = $source !== null ? "Année scolaire " . $label . " créée à partir de " . $source . '-' . ($source + 1) . '.' : "Année scolaire " . $label . " créée.";
 
         Resource::success(200, [
             'annee'   => $nouvelle,

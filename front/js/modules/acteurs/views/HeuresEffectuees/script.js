@@ -121,9 +121,7 @@ function intervenantsValides(ressource) {
 function renderDeroule(ressource) {
     const intervenants = intervenantsValides(ressource)
 
-    if (intervenants.length === 0) {
-        return '<p class="deroule-vide">Aucun intervenant pour cette ressource.</p>'
-    }
+    if (intervenants.length === 0) return '<p class="deroule-vide">Aucun intervenant pour cette ressource.</p>'
 
     const realise = ressource.realise ?? {}
 
