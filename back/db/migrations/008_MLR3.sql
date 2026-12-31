@@ -39,3 +39,13 @@ INSERT INTO TD_AIDE_CROUS (ACR_ID, ACR_RUBRIQUE, ACR_TITRE, ACR_DESCRIPTION, ACR
                                                                                                                                       ('ACR_03', 'Aides',    'Aide à la mobilité',           'Soutien financier pour les stages ou études hors académie.',           'https://www.crous-normandie.fr',           NULL,         'Brouillon', '2026-09-03 09:15:00'),
                                                                                                                                       ('ACR_04', 'Logement', 'Se loger près du campus',      'Consultez les résidences universitaires proches du Campus 3.',        'https://trouverunlogement.lescrous.fr',    NULL,         'Publié',    '2026-10-20 16:45:00');
 
+alter table TD_RDV_SSE add column RDV_MOTIF text null;
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Consultation médicale générale' WHERE RDV_ID = 'RDV_01';
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Entretien avec le psychologue' WHERE RDV_ID = 'RDV_02';
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Renouvellement d''ordonnance' WHERE RDV_ID = 'RDV_03';
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Vaccination / Rappel vaccinal' WHERE RDV_ID = 'RDV_04';
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Certificat médical pour le sport' WHERE RDV_ID = 'RDV_05';
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Bilan de santé / Fatigue passagère' WHERE RDV_ID = 'RDV_06';
+UPDATE TD_RDV_SSE SET RDV_MOTIF = 'Suivi infirmier et conseils prévention' WHERE RDV_ID = 'RDV_07';
+
+
