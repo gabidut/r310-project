@@ -8,9 +8,10 @@ return [
         ['GET', 've/bde/info', 'modules\vieetudiante\controllers\BdeController@getInfo'],
         ['GET', 've/ru/info', 'modules\vieetudiante\controllers\RuController@getInfo'],
         ['GET', 've/ru/help', 'modules\vieetudiante\controllers\RuController@getHelp'],
+        //todo tout rdv sse (sse)
 
         /*post*/
-        //todo post prendre rdv sse (etudiant)
+        ['POST', 've/sse/rdv', 'modules\vieetudiante\controllers\SseController@takeAppointment'],
         //todo nouveau event (bde)
         //todo nouvelle fermeture ru (crous)
 
