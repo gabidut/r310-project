@@ -3,6 +3,7 @@
 namespace models\vieetudiante;
 
 use core\Model;
+use core\Resource;
 use Database;
 use models\acteurs\Etudiant;
 use models\acteurs\Personne;
@@ -21,6 +22,8 @@ class RdvSse extends Model
     public string $RDV_DATE_DEBUT;
     public string $RDV_DATE_FIN;
     public string $RDV_STATUT;
+
+    public string $RDV_MOTIF;
 
     /**
      * Instancie et hydrate le modèle à partir d'un tableau associatif.
@@ -115,6 +118,61 @@ class RdvSse extends Model
             return null;
         }
         return Etudiant::findById($this->PER_ID_1);
+    }
+
+    /**
+     * Crée un nouveau rendez-vous SSE si un médecin est disponible sur le créneau demandé.
+     *
+     * @param string $date      Date et heure du créneau (format 'Y-m-d H:i:s')
+     * @param string $raison    Motif du rendez-vous
+     * @param Etudiant $etudiantId Identifiant de l'étudiant (PER_ID_1)
+     * @return RdvSse
+     */
+    public static function newAppointment(string $date,string $raison, Etudiant $student): RdvSse
+    {
+        $db = Database::getInstance();
+        $stmtMedecin = $db->prepare('
+            SELECT m.PER_ID
+            FROM TD_RDV_SSE m
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM TD_RDV_SSE r
+                WHERE r.PER_ID = m.PER_ID
+                  AND ? BETWEEN r.RDV_DATE_DEBUT AND r.RDV_DATE_FIN
+            )
+            LIMIT 1
+        ');
+        $stmtMedecin->execute([$date]);
+        $medecin = $stmtMedecin->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$medecin) {
+            Resource::error('Aucun médecin disponible pour ce créneau.', 404);
+        }
+        $newId = self::generateNextId();
+
+        $dateDebut = (new \DateTimeImmutable($date))->format('Y-m-d H:i:s');
+        $dateFin   = (new \DateTimeImmutable($date))->modify('+30 minutes')->format('Y-m-d H:i:s');
+
+        $stmtInsert = $db->prepare('
+            INSERT INTO TD_RDV_SSE (RDV_ID, PER_ID, PER_ID_1, RDV_DATE_DEBUT,RDV_DATE_FIN,RDV_STATUT, RDV_MOTIF)
+            VALUES (?, ?, ?, ?, ?,?,?)
+        ');
+        $stmtInsert->execute([$newId,$medecin['PER_ID'], $student->PER_ID,$dateDebut,$dateFin,'En attente',$raison]);
+
+        return self::findById($newId);
+    }
+
+    /**
+     * Génère l'id suivant pour la table TD_RDV_SSE
+     *
+     * @return string nouvelle id créer
+     */
+    public static function generateNextId(): string
+    {
+        $stmt = Database::getInstance()->query("SELECT MAX(CAST(SUBSTRING(RDV_ID, 5) AS UNSIGNED)) AS max_id FROM TD_RDV_SSE WHERE RDV_ID LIKE 'RDV_%'");
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $nextNumber = ($row && $row['max_id'] !== null) ? ((int) $row['max_id'] + 1) : 1;
+        return 'RDV_' . str_pad((string) $nextNumber, 2, '0', STR_PAD_LEFT);
     }
 
 }
