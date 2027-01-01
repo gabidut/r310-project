@@ -35,6 +35,22 @@ class DecisionResource extends Resource
                 fn(array $motCle): array => (new KeywordResource($motCle))->toArray(),
                 $r['motsCles'] ?? []
             ),
+            'historique' => array_map(
+                fn(array $entree): array => [
+                    'date' => str_replace(' ', 'T', (string) ($entree['JDE_DATE_MODIF'] ?? '')),
+                    'type' => $entree['JDE_TYPE'] ?? null,
+                    'description' => $entree['JDE_DESCRIPTION'] ?? null,
+                    'nom' => $entree['JDE_NOM'] ?? null,
+                    'public' => (bool) ((int) ($entree['JDE_PUBLIC'] ?? 0)),
+                    'archive' => (bool) ((int) ($entree['JDE_ARCHIVE'] ?? 0)),
+                    'auteur' => [
+                        'id' => $entree['JDE_AUTEUR'] ?? null,
+                        'nom' => $entree['AUTEUR_NOM'] ?? null,
+                        'prenom' => $entree['AUTEUR_PRENOM'] ?? null,
+                    ],
+                ],
+                $r['historique'] ?? []
+            ),
         ];
     }
 }
