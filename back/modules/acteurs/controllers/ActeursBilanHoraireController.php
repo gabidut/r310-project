@@ -374,9 +374,23 @@ class ActeursBilanHoraireController extends Controller
         $chef = trim((string) ($_ENV['BILAN_CHEF_DEP_MAIL'] ?? getenv('BILAN_CHEF_DEP_MAIL') ?: ''));
         if (filter_var($chef, FILTER_VALIDATE_EMAIL) === false) Resource::error("Email du chef de département manquant dans le fichier .env", 500);
 
-        $rows = (new ActeursBilanHoraireModel())->getVacMails($order);
+        $model = new ActeursBilanHoraireModel();
+        $rows = $model->getVacMails($order);
         $mails = [];
         foreach ($rows as $row) $mails[$row['PER_ID']] = $row;
+
+        // Copie systématique aux porteurs des rôles expéditeurs détenus par
+        // l'utilisateur connecté (secrétaire 304, représentant des vacataires 305).
+        $rolesExpediteurs = array_values(array_intersect($this->rolesUtilisateur(), ['304', '305']));
+        $cc = [];
+        if ($rolesExpediteurs !== []) {
+            foreach ($model->getMailsParRoles($rolesExpediteurs) as $personne) {
+                $mailCc = trim((string) ($personne['PER_MAIL'] ?? ''));
+                if (filter_var($mailCc, FILTER_VALIDATE_EMAIL) === false) continue;
+                $nomCc = trim(($personne['PER_PRENOM'] ?? '') . ' ' . ($personne['PER_NOM'] ?? ''));
+                $cc[$mailCc] = $nomCc !== '' ? $nomCc : $mailCc;
+            }
+        }
 
         $envoyes = 0;
         $echecs = [];
@@ -389,11 +403,14 @@ class ActeursBilanHoraireController extends Controller
                 . "<p>Veuillez trouver ci-joint le bilan horaire des vacataires de $libelle."
                 . "<br><br>"
                 . "<i>Ce mail vous a été adressé depuis le site Campus 3, aucune réponse de votre part ne pourra être traitée.</i>",
-                ['attachments' => [[
-                    'content' => $complet,
-                    'name'    => "bilan_horaire_$slug.xlsx",
-                    'mime'    => self::XLSX_MIME
-                ]]]
+                [
+                    'cc' => $cc,
+                    'attachments' => [[
+                        'content' => $complet,
+                        'name'    => "bilan_horaire_$slug.xlsx",
+                        'mime'    => self::XLSX_MIME
+                    ]],
+                ]
             );
 
             $envoyes++;
@@ -424,11 +441,14 @@ class ActeursBilanHoraireController extends Controller
                     . "<p>Veuillez trouver ci-joint votre bilan horaire de $libelle.</p>"
                     . "<br><br>"
                     . "<i>Ce mail vous a été adressé depuis le site Campus 3, aucune réponse de votre part ne pourra être traitée.</i>",
-                    ['attachments' => [[
-                        'content' => $files[$id],
-                        'name'    => "bilan_horaire_{$slug}_{$id}.xlsx",
-                        'mime'    => self::XLSX_MIME
-                    ]]]
+                    [
+                        'cc' => $cc,
+                        'attachments' => [[
+                            'content' => $files[$id],
+                            'name'    => "bilan_horaire_{$slug}_{$id}.xlsx",
+                            'mime'    => self::XLSX_MIME
+                        ]],
+                    ]
                 );
 
                 $envoyes++;

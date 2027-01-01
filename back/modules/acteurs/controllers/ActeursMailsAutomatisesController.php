@@ -4,9 +4,13 @@ namespace modules\acteurs\controllers;
 
 use core\Controller;
 use core\Resource;
+use DateTimeImmutable;
 use modules\acteurs\models\ActeursMailsModel;
 use modules\acteurs\resources\MailResource;
+use modules\acteurs\services\ActeursMailsEnvoiService;
 use Throwable;
+
+require_once __DIR__ . '/../services/ActeursMailsEnvoiService.php';
 
 /**
  * Contrôleur des mails automatisés du service des vacataires.
@@ -20,14 +24,16 @@ use Throwable;
  * - liste des gabarits (construction des boutons) ;
  * - chargement d'un gabarit et de ses pièces jointes ;
  * - enregistrement du corps et des pièces jointes, nouveaux fichiers compris ;
- * - envoi personnalisé à tous les vacataires.
+ * - envoi manuel aux destinataires du gabarit (avec copie au rôle 305) ;
+ * - lecture et enregistrement du planning d'envoi récurrent (date-heure,
+ *   périodicité annuelle ou mensuelle, actif/inactif).
  *
  * La consultation est réservée aux rôles admin (101), chef de département
- * (301, lecture seule) et représentant des vacataires (305). L'enregistrement
- * et l'envoi sont réservés aux rôles 101 et 305.
+ * (301, lecture seule) et représentant des vacataires (305). L'enregistrement,
+ * l'envoi et la planification sont réservés au seul rôle 305.
  *
  * @author  joang
- * @version 1.2
+ * @version 1.3
  */
 class ActeursMailsAutomatisesController extends Controller
 {
@@ -36,14 +42,11 @@ class ActeursMailsAutomatisesController extends Controller
     /** Rôles autorisés à consulter : admin (101), chef de département (301) et représentant des vacataires (305). */
     private const ACCESS_ROLES = ['101', '301', '305'];
 
-    /** Rôles autorisés à enregistrer et envoyer : admin (101) et représentant des vacataires (305). */
-    private const WRITE_ROLES = ['101', '305'];
+    /** Rôles autorisés à enregistrer, envoyer et planifier : représentant des vacataires (305). */
+    private const WRITE_ROLES = ['305'];
 
     /** Gabarits existants exposés par le service (TEM_NUM => libellé de la page). */
-    private const TEMPLATES = [
-        '3' => 'Démarches annuelles',
-        '5' => 'Rappel de saisie des notes',
-    ];
+    private const TEMPLATES = ActeursMailsEnvoiService::TEMPLATES;
 
     /** Longueur maximale du corps HTML enregistré (caractères). */
     private const MAX_CORPS_LENGTH = 100000;
@@ -71,6 +74,14 @@ class ActeursMailsAutomatisesController extends Controller
     public function getTemplates(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
+
+        // Repli paresseux : si le planificateur système n'a pas encore tourné,
+        // l'ouverture de la page déclenche les envois arrivés à échéance.
+        try {
+            (new ActeursMailsEnvoiService())->runDue();
+        } catch (Throwable $e) {
+            // Ne jamais bloquer l'affichage de la page à cause d'un envoi planifié.
+        }
 
         $model = new ActeursMailsModel();
         $existants = array_map(
@@ -217,64 +228,106 @@ class ActeursMailsAutomatisesController extends Controller
         $id = $this->allowedTemplateId($inputs['id'] ?? null);
         if ($id === null) Resource::error('Gabarit inconnu', 400);
 
+        $corps = null;
+        if (is_string($inputs['corps'] ?? null)) {
+            $corps = $this->sanitizeHtml($inputs['corps']);
+            if (strlen($corps) > self::MAX_CORPS_LENGTH) Resource::error('Le corps du mail est trop long', 400);
+        }
+
+        try {
+            $resultat = (new ActeursMailsEnvoiService())->envoyer($id, $corps);
+        } catch (Throwable $e) {
+            $code = (int) $e->getCode();
+            Resource::error($e->getMessage(), in_array($code, [400, 404, 502], true) ? $code : 500);
+        }
+
+        Resource::success(200, $resultat);
+    }
+
+    /**
+     * Renvoie le planning d'envoi récurrent d'un gabarit.
+     *
+     * Si aucune ligne n'existe encore en base, renvoie les valeurs par défaut
+     * du gabarit (périodicité annuelle pour le mail 3, mensuelle pour le 5,
+     * planification inactive) sans rien écrire.
+     *
+     * @return void
+     */
+    public function getPlanning(): void
+    {
+        $this->requireRole(self::ACCESS_ROLES);
+
+        $id = $this->allowedTemplateId($_GET['id'] ?? null);
+        if ($id === null) Resource::error('Gabarit inconnu', 400);
+
+        $model = new ActeursMailsModel();
+        $planning = $model->getPlanning($id);
+
+        if ($planning === null) {
+            $planning = [
+                'TEM_NUM'          => $id,
+                'PLA_DATE_ENVOI'   => null,
+                'PLA_PERIODICITE'  => ActeursMailsEnvoiService::PERIODICITE_DEFAUT[$id] ?? 'annuelle',
+                'PLA_ACTIF'        => 0,
+            ];
+        }
+
+        (new MailResource(['planning' => $planning]))->send(200);
+    }
+
+    /**
+     * Enregistre le planning d'envoi récurrent d'un gabarit.
+     *
+     * Reçoit l'identifiant du gabarit, la date-heure d'envoi, la périodicité
+     * (`annuelle` ou `mensuelle`) et l'état actif. Réservé au rôle 305.
+     *
+     * @return void
+     */
+    public function savePlanning(): void
+    {
+        $this->requireRole(self::WRITE_ROLES);
+
+        $inputs = $this->getInput();
+
+        $id = $this->allowedTemplateId($inputs['id'] ?? null);
+        if ($id === null) Resource::error('Gabarit inconnu', 400);
+
+        $dateBrute = trim((string) ($inputs['dateEnvoi'] ?? ''));
+        $date = $this->parseDateEnvoi($dateBrute);
+        if ($date === null) Resource::error("Date d'envoi invalide, format attendu AAAA-MM-JJ HH:MM", 400);
+
+        $periodicite = strtolower(trim((string) ($inputs['periodicite'] ?? '')));
+        if (!in_array($periodicite, ActeursMailsEnvoiService::PERIODICITES, true)) Resource::error('Périodicité invalide (annuelle ou mensuelle)', 400);
+
+        $actif = filter_var($inputs['actif'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
         $model = new ActeursMailsModel();
         $template = $model->getTemplate($id);
         if ($template === null) Resource::error('Gabarit introuvable', 404);
 
-        $corpsSource = is_string($inputs['corps'] ?? null) ? $inputs['corps'] : (string) ($template['TEM_CORPS'] ?? '');
-        $corps = $this->sanitizeHtml($corpsSource);
-        if (strlen($corps) > self::MAX_CORPS_LENGTH) Resource::error('Le corps du mail est trop long', 400);
-        if (trim(strip_tags($corps)) === '') Resource::error('Le corps du mail est vide', 400);
+        $planning = $model->savePlanning($id, $date->format('Y-m-d H:i:s'), $periodicite, $actif);
 
-        $objet = trim((string) ($template['TEM_OBJET'] ?? ''));
-        if ($objet === '') $objet = 'Information';
+        (new MailResource(['planning' => $planning]))->send(200);
+    }
 
-        $vacataires = $model->getVacataires();
-        if ($vacataires === []) Resource::error('Aucun vacataire destinataire', 400);
+    /**
+     * Analyse une date-heure reçue du client (formats HTML et SQL courants).
+     *
+     * @param string $valeur Date-heure reçue.
+     * @return DateTimeImmutable|null Date valide, ou null.
+     */
+    private function parseDateEnvoi(string $valeur): ?DateTimeImmutable
+    {
+        $valeur = str_replace('T', ' ', $valeur);
 
-        [$piecesJointes, $ignorees] = $this->buildAttachments($model->getPiecesJointes($id));
+        foreach (['Y-m-d H:i', 'Y-m-d H:i:s'] as $format) {
+            $date = DateTimeImmutable::createFromFormat('!' . $format, $valeur);
+            $erreurs = DateTimeImmutable::getLastErrors();
 
-        $envoyes = 0;
-        $echecs = [];
-
-        foreach ($vacataires as $vacataire) {
-            $mail = trim((string) ($vacataire['PER_MAIL'] ?? ''));
-            if (filter_var($mail, FILTER_VALIDATE_EMAIL) === false) {
-                $echecs[] = ['id' => (string) ($vacataire['PER_ID'] ?? ''), 'motif' => 'Adresse mail absente ou invalide'];
-                continue;
-            }
-
-            $prenom = (string) ($vacataire['PER_PRENOM'] ?? '');
-            $nom = (string) ($vacataire['PER_NOM'] ?? '');
-            $nomComplet = trim($prenom . ' ' . $nom);
-
-            try {
-                $this->smtp()->sendHtml(
-                    [$mail => $nomComplet !== '' ? $nomComplet : $mail],
-                    $this->replaceVariables($objet, $prenom, $nom),
-                    $this->wrapHtml($this->replaceVariables($corps, $prenom, $nom)),
-                    ['attachments' => $piecesJointes]
-                );
-
-                $envoyes++;
-            } catch (Throwable $e) {
-                $echecs[] = ['id' => (string) ($vacataire['PER_ID'] ?? ''), 'motif' => $e->getMessage()];
-            }
+            if ($date !== false && ($erreurs === false || ($erreurs['warning_count'] === 0 && $erreurs['error_count'] === 0))) return $date;
         }
 
-        if ($envoyes === 0) {
-            $details = array_map(
-                static fn(array $echec): string => trim(($echec['id'] ?? '?') . ' : ' . ($echec['motif'] ?? 'motif inconnu')),
-                array_slice($echecs, 0, 2)
-            );
-            Resource::error("Aucun mail n'a pu être envoyé — " . implode(' | ', $details), 502);
-        }
-
-        Resource::success(200, [
-            'envoyes'   => $envoyes,
-            'echecs'    => $echecs,
-            'ignorees'  => $ignorees,
-        ]);
+        return null;
     }
 
     /**
@@ -385,89 +438,6 @@ class ActeursMailsAutomatisesController extends Controller
         $clean = preg_replace('/expression\s*\(/i', '', $clean) ?? $clean;
 
         return trim($clean);
-    }
-
-    /**
-     * Construit la liste des pièces jointes réellement présentes sur le disque.
-     *
-     * @param array<int, array<string, mixed>> $piecesJointes Lignes TD_PIECE_JOINTE.
-     * @return array{0: array<int, array{path: string, name: string, mime: string}>, 1: string[]}
-     *         Les pièces jointes exploitables et les noms de celles ignorées.
-     */
-    private function buildAttachments(array $piecesJointes): array
-    {
-        $attachments = [];
-        $ignorees = [];
-
-        foreach ($piecesJointes as $piece) {
-            $nom = (string) ($piece['PJ_NOM_FICHIER'] ?? '');
-            $chemin = $this->diskPath($piece['PJ_CHEMIN'] ?? null);
-
-            if ($chemin === '' || !is_file($chemin) || !is_readable($chemin)) {
-                $ignorees[] = $nom !== '' ? $nom : 'pièce jointe sans nom';
-                continue;
-            }
-
-            $attachments[] = [
-                'path' => $chemin,
-                'name' => $nom !== '' ? $nom : basename($chemin),
-                'mime' => (string) ($piece['PJ_MIME_TYPE'] ?? 'application/octet-stream'),
-            ];
-        }
-
-        return [$attachments, $ignorees];
-    }
-
-    /**
-     * Remplace les variables de personnalisation du gabarit.
-     *
-     * @param string $texte  Texte contenant les variables.
-     * @param string $prenom Prénom du destinataire.
-     * @param string $nom    Nom du destinataire.
-     * @return string Texte personnalisé.
-     */
-    private function replaceVariables(string $texte, string $prenom, string $nom): string
-    {
-        return str_replace(
-            ['{{prenom}}', '{{nom}}', '{{date}}', '{{salle}}'],
-            [
-                htmlspecialchars($prenom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                htmlspecialchars($nom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                date('d/m/Y'),
-                '',
-            ],
-            $texte
-        );
-    }
-
-    /**
-     * Encapsule le corps dans un document HTML minimal pour l'e-mail.
-     *
-     * @param string $corps Corps HTML personnalisé.
-     * @return string Document HTML complet.
-     */
-    private function wrapHtml(string $corps): string
-    {
-        return '<!doctype html><html lang="fr"><head><meta charset="utf-8"></head>'
-            . '<body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #111111; line-height: 1.6;">'
-            . $corps
-            . '</body></html>';
-    }
-
-    /**
-     * Traduit un chemin stocké en base (`/uploads/...`) en chemin disque absolu.
-     *
-     * @param mixed $chemin Chemin enregistré dans TD_PIECE_JOINTE.
-     * @return string Chemin absolu, ou chaîne vide.
-     */
-    private function diskPath(mixed $chemin): string
-    {
-        $chemin = trim((string) $chemin);
-        if ($chemin === '') return '';
-
-        $relatif = ltrim(str_replace('\\', '/', $chemin), '/');
-
-        return dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relatif);
     }
 
     /**

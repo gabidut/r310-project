@@ -9,10 +9,11 @@ use core\Resource;
  *
  * Gère :
  * - la liste des gabarits disponibles ;
- * - le détail d'un gabarit et ses pièces jointes.
+ * - le détail d'un gabarit et ses pièces jointes ;
+ * - le planning d'envoi récurrent d'un gabarit.
  *
  * @author joang
- * @version 1.0
+ * @version 1.1
  */
 class MailResource extends Resource
 {
@@ -25,6 +26,9 @@ class MailResource extends Resource
     {
         // Liste des gabarits.
         if (array_key_exists('templates', $this->resource)) return ['templates' => $this->formatTemplates($this->resource['templates'])];
+
+        // Planning d'envoi récurrent d'un gabarit.
+        if (array_key_exists('planning', $this->resource)) return ['planning' => $this->formatPlanning($this->resource['planning'])];
 
         // Détail d'un gabarit.
         $template = $this->resource['template'] ?? [];
@@ -69,6 +73,24 @@ class MailResource extends Resource
         }
 
         return $result;
+    }
+
+    /**
+     * Formate un planning d'envoi.
+     *
+     * @param array<string, mixed> $planning Ligne TD_MAIL_PLANIFIE.
+     * @return array{id: string, dateEnvoi: string, periodicite: string, actif: bool}
+     */
+    private function formatPlanning(array $planning): array
+    {
+        $date = trim((string) ($planning['PLA_DATE_ENVOI'] ?? ''));
+
+        return [
+            'id' => (string) ($planning['TEM_NUM'] ?? ''),
+            'dateEnvoi' => $date !== '' ? substr($date, 0, 16) : '',
+            'periodicite' => (string) ($planning['PLA_PERIODICITE'] ?? 'annuelle'),
+            'actif' => (bool) ((int) ($planning['PLA_ACTIF'] ?? 0)),
+        ];
     }
 
     /**

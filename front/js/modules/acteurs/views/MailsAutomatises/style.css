@@ -302,6 +302,91 @@
 }
 
 
+.planning-area {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 100%;
+    border-top: 1px solid #cfe6df;
+}
+
+
+.planning-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+
+.planning-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #1b2b29;
+    font-size: 12px;
+}
+
+
+.planning-row input,
+.planning-row select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #cfe6df;
+    border-radius: 6px;
+    background-color: #f7faf9;
+    color: #1b2b29;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+
+.planning-row input:disabled,
+.planning-row select:disabled {
+    background-color: #eef2f1;
+    color: #5b7a75;
+    cursor: not-allowed;
+}
+
+
+.planning-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #1b2b29;
+    font-size: 13px;
+}
+
+
+.planning-check input:disabled {
+    cursor: not-allowed;
+}
+
+
+.planning-state {
+    min-height: 16px;
+    margin: 0;
+    color: #5b6770;
+    font-size: 12px;
+}
+
+
+.planning-state.is-ok {
+    color: #1b5e43;
+}
+
+
+.planning-state.is-err {
+    color: #8b1c1c;
+}
+
+
+.planning-save {
+    align-self: center;
+    height: 32px;
+}
+
+
 .pj-actions {
     display: flex;
     flex: none;
@@ -363,6 +448,10 @@
 
     .pj-area .spacer {
         flex: 0 0 auto;
+    }
+
+    .planning-fields {
+        padding: 8px 10px;
     }
 
     .pj-actions {

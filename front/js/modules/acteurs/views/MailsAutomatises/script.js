@@ -4,7 +4,7 @@ import { roleIdsOf } from "../acteurs-common.js"
 
 await guardViewAccess(['101', '301', '305'])
 const roleIds = roleIdsOf(apiHelper.getUser())
-const lectureSeule = !roleIds.some(role => ['101', '305'].includes(role))
+const lectureSeule = !roleIds.includes('305')
 
 /**
  * Vue « Mails automatisés » du service des vacataires.
@@ -41,6 +41,12 @@ const pjAddButton = document.querySelector('.pj-add')
 
 const saveButton = document.querySelector('.save')
 const sendButton = document.querySelector('.send')
+
+const planningDate = document.querySelector('.planning-date')
+const planningPeriodicite = document.querySelector('.planning-periodicite')
+const planningActif = document.querySelector('.planning-actif')
+const planningState = document.querySelector('.planning-state')
+const planningSaveButton = document.querySelector('.planning-save')
 
 /** Taille maximale d'une pièce jointe, alignée sur le back (10 Mo). */
 const MAX_UPLOAD_BYTES = 10485760
@@ -104,6 +110,7 @@ function setBusy(busy) {
     sendButton.disabled = busy
     pjAddButton.disabled = busy
     pjFile.disabled = busy
+    planningSaveButton.disabled = busy || lectureSeule
 
     choiceButtons.forEach(button => { if (button.dataset.templateId) button.disabled = busy })
 }
@@ -272,6 +279,127 @@ function applyTemplate(template) {
     textZone.scrollTop = 0
     renderPiecesJointes()
     updateToolbarState()
+    loadPlanning(state.currentId)
+}
+
+/**
+ * Formate une date-heure SQL (`AAAA-MM-JJ HH:MM`) pour un champ datetime-local.
+ *
+ * @param {string} valeur Date-heure reçue de l'API.
+ * @returns {string} Valeur au format `AAAA-MM-JJTHH:MM`.
+ */
+function toDatetimeLocal(valeur) {
+    return String(valeur || '').trim().replace(' ', 'T').slice(0, 16)
+}
+
+/**
+ * Formate une date-heure `AAAA-MM-JJTHH:MM` pour l'affichage lisible.
+ *
+ * @param {string} valeur Date-heure du champ datetime-local.
+ * @returns {string} Date lisible (`JJ/MM/AAAA HH:MM`), ou chaîne vide.
+ */
+function formatDatetimeLisible(valeur) {
+    const [date, heure] = toDatetimeLocal(valeur).split('T')
+    if (!date || !heure) return ''
+
+    const [annee, mois, jour] = date.split('-')
+    return `${jour}/${mois}/${annee} ${heure}`
+}
+
+/**
+ * Affiche l'état lisible du planning courant.
+ *
+ * @param {{dateEnvoi: string, periodicite: string, actif: boolean}} planning Planning affiché.
+ * @returns {void}
+ */
+function renderPlanningState(planning) {
+    const periodicite = planning.periodicite === 'mensuelle' ? 'tous les mois' : 'tous les ans'
+    const date = formatDatetimeLisible(planning.dateEnvoi)
+
+    if (planning.actif) {
+        planningState.textContent = date ? `Planification active (${periodicite}) — prochain envoi le ${date}.` : `Planification active (${periodicite}) — date à définir.`
+        planningState.className = 'planning-state is-ok'
+    } else {
+        planningState.textContent = date ? `Planification désactivée (${periodicite}, date prévue le ${date}).` : 'Planification désactivée.'
+        planningState.className = 'planning-state'
+    }
+}
+
+/**
+ * Charge le planning d'envoi d'un gabarit depuis l'API.
+ *
+ * @param {string} id Identifiant du gabarit.
+ * @returns {Promise<void>}
+ */
+async function loadPlanning(id) {
+    planningState.textContent = 'Chargement du planning…'
+    planningState.className = 'planning-state'
+
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.get('acteurs/mailsautomatises/planning', { id }))
+
+    if (state.currentId !== id) return
+
+    if (error || !data?.planning) {
+        planningState.textContent = errorMessage || 'Impossible de charger le planning.'
+        planningState.className = 'planning-state is-err'
+        return
+    }
+
+    const planning = data.planning
+    planningDate.value = toDatetimeLocal(planning.dateEnvoi)
+    planningPeriodicite.value = planning.periodicite === 'mensuelle' ? 'mensuelle' : 'annuelle'
+    planningActif.checked = Boolean(planning.actif)
+    renderPlanningState(planning)
+}
+
+/**
+ * Enregistre le planning d'envoi du gabarit courant.
+ *
+ * @returns {Promise<void>}
+ */
+async function savePlanning() {
+    if (lectureSeule || state.busy) return
+
+    if (!state.currentId) {
+        planningState.textContent = 'Sélectionnez d’abord un mail.'
+        planningState.className = 'planning-state is-err'
+        return
+    }
+
+    if (!planningDate.value) {
+        planningState.textContent = 'Renseignez une date et une heure d’envoi.'
+        planningState.className = 'planning-state is-err'
+        planningDate.focus()
+        return
+    }
+
+    setBusy(true)
+    planningState.textContent = 'Enregistrement du planning…'
+    planningState.className = 'planning-state'
+
+    const { data, error, errorMessage } = await apiHelper.safe(() =>
+        apiHelper.post('acteurs/mailsautomatises/planning', {
+            id: state.currentId,
+            dateEnvoi: planningDate.value,
+            periodicite: planningPeriodicite.value,
+            actif: planningActif.checked,
+        }))
+
+    setBusy(false)
+
+    if (error || !data?.planning) {
+        planningState.textContent = errorMessage || 'Échec de l’enregistrement du planning.'
+        planningState.className = 'planning-state is-err'
+        return
+    }
+
+    planningDate.value = toDatetimeLocal(data.planning.dateEnvoi)
+    planningPeriodicite.value = data.planning.periodicite === 'mensuelle' ? 'mensuelle' : 'annuelle'
+    planningActif.checked = Boolean(data.planning.actif)
+    renderPlanningState(data.planning)
+    planningState.textContent = 'Planning enregistré. ' + planningState.textContent
+    planningState.className = 'planning-state is-ok'
 }
 
 /**
@@ -505,7 +633,8 @@ async function send() {
     }
 
     const libelle = currentLibelle()
-    if (!window.confirm(`Envoyer « ${libelle} » à tous les vacataires ?`)) return
+    const cible = state.currentId === '5' ? 'aux vacataires de l’année universitaire en cours' : 'à tous les vacataires'
+    if (!window.confirm(`Envoyer « ${libelle} » ${cible} ?`)) return
 
     setBusy(true)
     setStatus('Envoi en cours…', 'busy')
@@ -586,6 +715,7 @@ pjFile.addEventListener('change', () => {
 
 saveButton.addEventListener('click', save)
 sendButton.addEventListener('click', send)
+planningSaveButton.addEventListener('click', savePlanning)
 
 if (lectureSeule) {
     textZone.setAttribute('contenteditable', 'false')
@@ -594,6 +724,10 @@ if (lectureSeule) {
     pjAddButton.hidden = true
     saveButton.hidden = true
     sendButton.hidden = true
+    planningDate.disabled = true
+    planningPeriodicite.disabled = true
+    planningActif.disabled = true
+    planningSaveButton.hidden = true
 }
 
 await loadTemplates()

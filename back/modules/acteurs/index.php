@@ -48,6 +48,8 @@ return [
         ['GET', 'acteurs/mailsautomatises/get', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getOne'],
         ['POST', 'acteurs/mailsautomatises/save', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@save'],
         ['POST', 'acteurs/mailsautomatises/send', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@sendAll'],
+        ['GET', 'acteurs/mailsautomatises/planning', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@getPlanning'],
+        ['POST', 'acteurs/mailsautomatises/planning', 'modules\acteurs\controllers\ActeursMailsAutomatisesController@savePlanning'],
 
         // Déclaration des heures
         ['GET', 'acteurs/declarationheures/getallens', 'modules\acteurs\controllers\ActeursDeclarationHeuresController@getAllEns'],

@@ -80,6 +80,107 @@ class ActeursMailsModel extends Model
     }
 
     /**
+     * Récupère les vacataires rattachés à une année universitaire.
+     *
+     * Un vacataire est retenu s'il a au moins une ligne d'enseignement dans
+     * l'année : un cours rattaché à un semestre `SEM_<année>_%` ou un stage
+     * ancré sur septembre (`ANNEE = <année>-09`, natures 4 et 5), comme pour le
+     * bilan horaire.
+     *
+     * @param int $annee Année de début de l'année universitaire.
+     * @return array<int, array<string, mixed>> Lignes PER_ID, PER_NOM, PER_PRENOM, PER_MAIL.
+     */
+    public function getVacatairesAnnee(int $annee): array
+    {
+        $stmt = $this->db->prepare("SELECT DISTINCT PER_ID, PER_NOM, PER_PRENOM, PER_MAIL
+                                    FROM TD_PERSONNE
+                                    JOIN TD_VACATAIRE USING (PER_ID)
+                                    JOIN ENSEIGNER USING(PER_ID)
+                                    WHERE (MAT_ID IS NOT NULL AND SEM_ID LIKE ?) OR (MAT_ID IS NULL AND SEM_ID IS NULL AND ANNEE = ? AND TYP_COU_ID IN (4, 5))
+                                    ORDER BY PER_NOM, PER_PRENOM, PER_ID");
+        $stmt->execute(["SEM_{$annee}_%", "{$annee}-09"]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Récupère les plannings des gabarits demandés.
+     *
+     * @param string[] $ids Numéros de gabarit autorisés.
+     * @return array<int, array<string, mixed>> Lignes TEM_NUM, PLA_DATE_ENVOI, PLA_PERIODICITE, PLA_ACTIF.
+     */
+    public function getPlannings(array $ids): array
+    {
+        if ($ids === []) return [];
+
+        $markers = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->db->prepare("SELECT TEM_NUM, PLA_DATE_ENVOI, PLA_PERIODICITE, PLA_ACTIF FROM TD_MAIL_PLANIFIE WHERE TEM_NUM IN ($markers) ORDER BY TEM_NUM");
+        $stmt->execute(array_values($ids));
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Récupère le planning d'un gabarit.
+     *
+     * @param string $id Numéro de gabarit.
+     * @return array<string, mixed>|null Ligne de planning, ou null.
+     */
+    public function getPlanning(string $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT TEM_NUM, PLA_DATE_ENVOI, PLA_PERIODICITE, PLA_ACTIF FROM TD_MAIL_PLANIFIE WHERE TEM_NUM = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+
+        return $row ?: null;
+    }
+
+    /**
+     * Enregistre (ou met à jour) le planning d'un gabarit.
+     *
+     * @param string $id            Numéro de gabarit.
+     * @param string $dateEnvoi     Date-heure au format Y-m-d H:i:s.
+     * @param string $periodicite   `annuelle` ou `mensuelle`.
+     * @param bool   $actif         Vrai si la planification est active.
+     * @return array<string, mixed>|null Ligne enregistrée.
+     */
+    public function savePlanning(string $id, string $dateEnvoi, string $periodicite, bool $actif): ?array
+    {
+        $stmt = $this->db->prepare('INSERT INTO TD_MAIL_PLANIFIE (TEM_NUM, PLA_DATE_ENVOI, PLA_PERIODICITE, PLA_ACTIF) VALUES (?, ?, ?, ?)
+                                    ON DUPLICATE KEY UPDATE PLA_DATE_ENVOI = VALUES(PLA_DATE_ENVOI), PLA_PERIODICITE = VALUES(PLA_PERIODICITE), PLA_ACTIF = VALUES(PLA_ACTIF)');
+        $stmt->execute([$id, $dateEnvoi, $periodicite, $actif ? 1 : 0]);
+
+        return $this->getPlanning($id);
+    }
+
+    /**
+     * Récupère les plannings actifs dont l'échéance est atteinte.
+     *
+     * @param string $maintenant Date-heure courante au format Y-m-d H:i:s.
+     * @return array<int, array<string, mixed>> Lignes de planning dues.
+     */
+    public function getPlanningsDus(string $maintenant): array
+    {
+        $stmt = $this->db->prepare('SELECT TEM_NUM, PLA_DATE_ENVOI, PLA_PERIODICITE, PLA_ACTIF FROM TD_MAIL_PLANIFIE WHERE PLA_ACTIF = 1 AND PLA_DATE_ENVOI <= ? ORDER BY TEM_NUM');
+        $stmt->execute([$maintenant]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Met à jour la date-heure du prochain envoi d'un gabarit.
+     *
+     * @param string $id       Numéro de gabarit.
+     * @param string $prochaine Date-heure au format Y-m-d H:i:s.
+     * @return void
+     */
+    public function updateProchaineDate(string $id, string $prochaine): void
+    {
+        $stmt = $this->db->prepare('UPDATE TD_MAIL_PLANIFIE SET PLA_DATE_ENVOI = ? WHERE TEM_NUM = ?');
+        $stmt->execute([$prochaine, $id]);
+    }
+
+    /**
      * Ne conserve que les identifiants de pièces jointes réellement existants.
      *
      * @param array<int, mixed> $ids Identifiants reçus du client.
@@ -131,9 +232,7 @@ class ActeursMailsModel extends Model
             $crees = [];
 
             if ($nouvellesPieces !== []) {
-                $nextId = (int) $this->db
-                    ->query('SELECT COALESCE(MAX(PJ_ID), 0) FROM TD_PIECE_JOINTE')
-                    ->fetchColumn();
+                $nextId = (int) $this->db->query('SELECT COALESCE(MAX(PJ_ID), 0) FROM TD_PIECE_JOINTE')->fetchColumn();
 
                 $insertPiece = $this->db->prepare('INSERT INTO TD_PIECE_JOINTE (PJ_ID, PJ_NOM_FICHIER, PJ_CHEMIN, PJ_MIME_TYPE, PJ_TAILLE_OCTET, PJ_DATE_DEPOT) VALUES (?, ?, ?, ?, ?, ?)');
 

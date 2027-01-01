@@ -77,6 +77,29 @@
 
             <div class="spacer"></div>
 
+            <div class="planning-area">
+                <h2>Envoi planifié</h2>
+                <div class="planning-fields">
+                    <label class="planning-row">
+                        <span>Date et heure d'envoi</span>
+                        <input type="datetime-local" class="planning-date">
+                    </label>
+                    <label class="planning-row">
+                        <span>Périodicité</span>
+                        <select class="planning-periodicite">
+                            <option value="annuelle">Tous les ans</option>
+                            <option value="mensuelle">Tous les mois</option>
+                        </select>
+                    </label>
+                    <label class="planning-check">
+                        <input type="checkbox" class="planning-actif">
+                        <span>Planification active</span>
+                    </label>
+                    <p class="planning-state" role="status" aria-live="polite"></p>
+                    <button type="button" class="btn btn-outline btn-sm planning-save">Enregistrer le planning</button>
+                </div>
+            </div>
+
             <div class="pj-actions">
                 <button type="button" class="btn btn-outline btn-sm save">Enregistrer</button>
                 <button type="button" class="btn btn-primary btn-sm send">Envoyer</button>
