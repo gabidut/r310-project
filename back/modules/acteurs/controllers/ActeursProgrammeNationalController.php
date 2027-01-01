@@ -18,9 +18,10 @@ use modules\acteurs\resources\NormalisePersonne;
  * et le niveau d'année (déduit du numéro de semestre) sont calculés.
  *
  * Règles d'accès :
- * - rôles autorisés sur la page : 101 (administrateur) et 201 (responsable
- *   des heures) ;
- * - l'administrateur consulte uniquement (lecture seule) ;
+ * - rôles autorisés sur la page : 101 (administrateur), 201 (responsable
+ *   des heures) et 301 (chef de département) ;
+ * - l'administrateur et le chef de département consultent uniquement
+ *   (lecture seule) ;
  * - seul le rôle 201 peut enregistrer la maquette, ajouter une année scolaire
  *   ou ajouter une ressource.
  *
@@ -33,7 +34,7 @@ class ActeursProgrammeNationalController extends Controller
     use NormalisePersonne;
 
     /** Rôles autorisés à consulter la page. */
-    private const ACCESS_ROLES = ['101', '201'];
+    private const ACCESS_ROLES = ['101', '201', '301'];
 
     /** Rôles autorisés à modifier la maquette. */
     private const WRITE_ROLES = ['201'];
@@ -126,7 +127,7 @@ class ActeursProgrammeNationalController extends Controller
     public function enregistrer(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
-        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès administrateur en lecture seule : la modification du programme national et des adaptations est réservée au responsable des heures.", 403);
+        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès en lecture seule : la modification du programme national et des adaptations est réservée au responsable des heures.", 403);
 
         $inputs = $this->getInput();
         $annee = $this->lireAnnee($inputs['annee'] ?? null);
@@ -181,7 +182,7 @@ class ActeursProgrammeNationalController extends Controller
     public function ajouterAnnee(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
-        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès administrateur en lecture seule : l'ajout d'une année scolaire est réservé au responsable des heures.", 403);
+        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès en lecture seule : l'ajout d'une année scolaire est réservé au responsable des heures.", 403);
 
         $model = new ActeursProgrammeNationalModel();
         $derniere = $model->getDerniereAnnee();
@@ -228,7 +229,7 @@ class ActeursProgrammeNationalController extends Controller
     public function ajouterRessource(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
-        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès administrateur en lecture seule : l'ajout d'une ressource est réservé au responsable des heures.", 403);
+        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès en lecture seule : l'ajout d'une ressource est réservé au responsable des heures.", 403);
 
         $inputs = $this->getInput();
         $annee = $this->lireAnnee($inputs['annee'] ?? null);
@@ -308,7 +309,7 @@ class ActeursProgrammeNationalController extends Controller
     public function modifierRessource(): void
     {
         $this->requireRole(self::ACCESS_ROLES);
-        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès administrateur en lecture seule : la modification d'une ressource est réservée au responsable des heures.", 403);
+        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès en lecture seule : la modification d'une ressource est réservée au responsable des heures.", 403);
 
         $inputs = $this->getInput();
         $annee = $this->lireAnnee($inputs['annee'] ?? null);

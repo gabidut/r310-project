@@ -92,6 +92,27 @@
     cursor: not-allowed;
 }
 
+.taux.read-only {
+    background-color: #f4f6f6;
+    border-color: #dde3e2;
+}
+
+.taux.read-only h2 {
+    background-color: #eef1f0;
+    border-bottom-color: #dde3e2;
+    color: #5b6b68;
+}
+
+.taux.read-only .taux-form label {
+    color: #6b7a77;
+}
+
+.taux.read-only .taux-champs input:disabled {
+    background-color: #e9efee;
+    border-color: #cfd9d7;
+    color: #5b6b68;
+}
+
 
 .taux-champs input.invalid {
     border-color: #c0392b;

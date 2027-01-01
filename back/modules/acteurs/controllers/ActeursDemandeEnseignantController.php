@@ -17,11 +17,12 @@ use modules\acteurs\resources\NormalisePersonne;
  * Règles d'accès : toutes les actions sont réservées aux enseignants
  * (présents dans TD_ENSEIGNANT) qui sont responsables d'au moins une
  * ressource, c'est-à-dire dont l'identifiant figure dans TD_MATIERE, ainsi
- * qu'à l'administrateur (rôle 101). L'administrateur dispose d'un accès
- * restreint en lecture seule : il voit toutes les ressources et peut
- * consulter la page, mais le bouton d'envoi est grisé et l'envoi d'une
- * demande lui est refusé (403). Un utilisateur authentifié qui n'est ni
- * administrateur ni responsable reçoit une erreur 403.
+ * qu'à l'administrateur (rôle 101) et au chef de département (rôle 301).
+ * Ces deux rôles disposent d'un accès restreint en lecture seule : ils
+ * voient toutes les ressources et peuvent consulter la page, mais le bouton
+ * d'envoi est grisé et l'envoi d'une demande leur est refusé (403). Un
+ * utilisateur authentifié qui n'est ni administrateur, ni chef de
+ * département, ni responsable reçoit une erreur 403.
  *
  * @author  joang
  * @version 1.3
@@ -31,8 +32,8 @@ class ActeursDemandeEnseignantController extends Controller
     use ActeursControllerHelpers;
     use NormalisePersonne;
 
-    /** Rôle administrateur de la plateforme, autorisé en lecture seule. */
-    private const ADMIN_ROLE = '101';
+    /** Rôles autorisés en lecture seule : administrateur (101) et chef de département (301). */
+    private const ADMIN_ROLES = ['101', '301'];
 
     /** Type de demande : ajout d'un enseignant titulaire. */
     private const TYPE_TITULAIRE = 'titulaire';
@@ -131,7 +132,7 @@ class ActeursDemandeEnseignantController extends Controller
     {
         $model = new ActeursDemandeEnseignantModel();
         $acces = $this->exigerAcces($model);
-        if ($acces['admin']) Resource::error("Les administrateurs disposent d'un accès en lecture seule : seul le responsable de la ressource peut envoyer la demande.", 403);
+        if ($acces['admin']) Resource::error("Accès en lecture seule : seul le responsable de la ressource peut envoyer la demande.", 403);
 
         $user = $this->session->getUser();
         $inputs = $this->getInput();
@@ -289,7 +290,7 @@ class ActeursDemandeEnseignantController extends Controller
         if ($user === null) Resource::error("Authentification requise", 401);
 
         $perId = (string) ($user->PER_ID ?? '');
-        $admin = $this->possedeRole($this->rolesUtilisateur($user), [self::ADMIN_ROLE]);
+        $admin = $this->possedeRole($this->rolesUtilisateur($user), self::ADMIN_ROLES);
 
         if (!$admin && ($perId === '' || !$model->estEnseignantResponsable($perId))) Resource::error("Accès refusé", 403);
 

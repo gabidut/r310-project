@@ -1,7 +1,10 @@
 import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
+import { roleIdsOf } from "../acteurs-common.js"
 
-await guardViewAccess(['101', '305'])
+await guardViewAccess(['101', '301', '305'])
+const roleIds = roleIdsOf(apiHelper.getUser())
+const lectureSeule = !roleIds.some(role => ['101', '305'].includes(role))
 
 /**
  * Vue « Mails automatisés » du service des vacataires.
@@ -218,15 +221,19 @@ function renderPiecesJointes() {
         taille.className = 'pj-size'
         taille.textContent = formatSize(piece.taille)
 
-        const retirer = document.createElement('button')
-        retirer.type = 'button'
-        retirer.className = 'pj-remove'
-        retirer.title = 'Retirer la pièce jointe'
-        retirer.setAttribute('aria-label', `Retirer ${piece.nom}`)
-        retirer.innerHTML = '<i class="bi bi-x-lg"></i>'
-        retirer.addEventListener('click', () => retirerPiece(piece))
+        ligne.append(icone, nom, taille)
 
-        ligne.append(icone, nom, taille, retirer)
+        if (!lectureSeule) {
+            const retirer = document.createElement('button')
+            retirer.type = 'button'
+            retirer.className = 'pj-remove'
+            retirer.title = 'Retirer la pièce jointe'
+            retirer.setAttribute('aria-label', `Retirer ${piece.nom}`)
+            retirer.innerHTML = '<i class="bi bi-x-lg"></i>'
+            retirer.addEventListener('click', () => retirerPiece(piece))
+            ligne.appendChild(retirer)
+        }
+
         pjContainer.appendChild(ligne)
     })
 }
@@ -398,7 +405,7 @@ async function loadTemplates() {
  * @returns {Promise<void>}
  */
 async function save() {
-    if (state.busy) return
+    if (lectureSeule || state.busy) return
 
     if (!state.currentId) {
         setStatus('Sélectionnez d’abord un mail.', 'err')
@@ -446,7 +453,7 @@ async function save() {
  * @returns {void}
  */
 function addPendingPiece(file) {
-    if (state.busy || !state.currentId) return
+    if (lectureSeule || state.busy || !state.currentId) return
 
     if (file.size <= 0) {
         setStatus('Le fichier est vide.', 'err')
@@ -479,7 +486,7 @@ function addPendingPiece(file) {
  * @returns {Promise<void>}
  */
 async function send() {
-    if (state.busy) return
+    if (lectureSeule || state.busy) return
 
     if (!state.currentId) {
         setStatus('Sélectionnez d’abord un mail.', 'err')
@@ -532,6 +539,7 @@ choiceButtons.forEach(button => {
 })
 
 editor.addEventListener('mousedown', event => {
+    if (lectureSeule) return
     const button = event.target.closest('button[data-cmd]')
     if (!button) return
 
@@ -546,7 +554,7 @@ editor.addEventListener('mousedown', event => {
 })
 
 formatSelect.addEventListener('change', () => {
-    if (state.busy) return
+    if (lectureSeule || state.busy) return
 
     textZone.focus()
     document.execCommand('formatBlock', false, formatSelect.value)
@@ -558,7 +566,7 @@ textZone.addEventListener('input', markDirty)
 document.addEventListener('selectionchange', updateToolbarState)
 
 pjAddButton.addEventListener('click', () => {
-    if (state.busy) return
+    if (lectureSeule || state.busy) return
 
     if (!state.currentId) {
         setStatus('Sélectionnez d’abord un mail.', 'err')
@@ -569,6 +577,7 @@ pjAddButton.addEventListener('click', () => {
 })
 
 pjFile.addEventListener('change', () => {
+    if (lectureSeule) return
     const file = pjFile.files?.[0]
     pjFile.value = ''
 
@@ -577,5 +586,14 @@ pjFile.addEventListener('change', () => {
 
 saveButton.addEventListener('click', save)
 sendButton.addEventListener('click', send)
+
+if (lectureSeule) {
+    textZone.setAttribute('contenteditable', 'false')
+    textZone.classList.add('read-only')
+    editor.querySelectorAll('button, select').forEach(el => { el.disabled = true })
+    pjAddButton.hidden = true
+    saveButton.hidden = true
+    sendButton.hidden = true
+}
 
 await loadTemplates()

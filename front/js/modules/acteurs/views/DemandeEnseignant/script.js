@@ -6,7 +6,8 @@ const { setSelecterLabel, attachSelecter } = createGlobalSelecter()
 /**
  * Contrôle d'accès de la page : seuls les enseignants responsables d'au moins
  * une ressource (identifiant présent dans TD_MATIERE) peuvent l'utiliser,
- * ainsi que l'administrateur (101) en lecture seule. Le back renvoie 403 pour
+ * ainsi que l'administrateur (101) et le chef de département (301) en lecture
+ * seule. Le back renvoie 403 pour
  * les autres ; on affiche alors un message de refus.
  */
 const { data: reponseRessources, error: ressourcesError, status: ressourcesStatus } = await apiHelper.safe(() =>
@@ -32,7 +33,7 @@ if (ressourcesError || !ressources || ressources.length === 0) {
     await new Promise(() => {})
 }
 
-// Administrateur (101) : accès restreint en lecture seule, envoi impossible.
+// Administrateur (101) ou chef de département (301) : accès restreint en lecture seule, envoi impossible.
 const lectureSeule = Boolean(reponseRessources?.lectureSeule)
 
 const want_ens = document.querySelector('#want_tit')
@@ -57,15 +58,15 @@ const new_mail = document.querySelector('#new_mail')
 const new_tel = document.querySelector('#new_tel')
 const champsNouveau = [new_nom, new_prenom, new_mail, new_tel]
 
-// Administrateur (101) : bouton d'envoi grisé et message explicatif.
+// Administrateur (101) ou chef de département (301) : bouton d'envoi grisé et message explicatif.
 if (lectureSeule && boutonEnvoyer) {
     boutonEnvoyer.disabled = true
     boutonEnvoyer.setAttribute('aria-disabled', 'true')
-    boutonEnvoyer.title = "Accès administrateur en lecture seule : l'envoi est réservé au responsable de la ressource."
+    boutonEnvoyer.title = "Accès en lecture seule : l'envoi est réservé au responsable de la ressource."
 
     const message = document.createElement('p')
     message.className = 'lecture-seule'
-    message.textContent = "Accès administrateur en lecture seule : l'envoi de la demande est réservé au responsable de la ressource."
+    message.textContent = "Accès en lecture seule : l'envoi de la demande est réservé au responsable de la ressource."
     boutonEnvoyer.before(message)
 }
 

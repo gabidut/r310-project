@@ -14,8 +14,8 @@ use modules\acteurs\models\ActeursHeuresEffectueesModel;
  * détaille les intervenants par type de cours. Les heures en attente sont
  * affichées à part, les heures rejetées sont exclues.
  *
- * Règles d'accès : 101 (administrateur) et 201 (responsable des heures), en
- * lecture seule pour les deux rôles.
+ * Règles d'accès : 101 (administrateur), 201 (responsable des heures) et 301
+ * (chef de département), en lecture seule pour ces trois rôles.
  *
  * @author  joang
  * @version 1.0
@@ -25,7 +25,7 @@ class ActeursHeuresEffectueesController extends Controller
     use RequiresRole;
 
     /** Rôles autorisés à consulter la page. */
-    private const ACCESS_ROLES = ['101', '201'];
+    private const ACCESS_ROLES = ['101', '201', '301'];
 
     /** Rôle autorisé à générer la maquette XLSX (responsable des heures). */
     private const EXPORT_ROLE = '201';

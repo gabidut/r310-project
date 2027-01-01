@@ -22,8 +22,9 @@ use Throwable;
  * - enregistrement du corps et des pièces jointes, nouveaux fichiers compris ;
  * - envoi personnalisé à tous les vacataires.
  *
- * Toutes les actions sont réservées aux rôles admin (101) et représentant des
- * vacataires (305).
+ * La consultation est réservée aux rôles admin (101), chef de département
+ * (301, lecture seule) et représentant des vacataires (305). L'enregistrement
+ * et l'envoi sont réservés aux rôles 101 et 305.
  *
  * @author  joang
  * @version 1.2
@@ -32,8 +33,11 @@ class ActeursMailsAutomatisesController extends Controller
 {
     use RequiresRole;
 
-    /** Rôles autorisés : admin (101) et représentant des vacataires (305). */
-    private const ACCESS_ROLES = ['101', '305'];
+    /** Rôles autorisés à consulter : admin (101), chef de département (301) et représentant des vacataires (305). */
+    private const ACCESS_ROLES = ['101', '301', '305'];
+
+    /** Rôles autorisés à enregistrer et envoyer : admin (101) et représentant des vacataires (305). */
+    private const WRITE_ROLES = ['101', '305'];
 
     /** Gabarits existants exposés par le service (TEM_NUM => libellé de la page). */
     private const TEMPLATES = [
@@ -119,7 +123,7 @@ class ActeursMailsAutomatisesController extends Controller
      */
     public function save(): void
     {
-        $this->requireRole(self::ACCESS_ROLES);
+        $this->requireRole(self::WRITE_ROLES);
 
         $inputs = $this->getInput();
 
@@ -206,7 +210,7 @@ class ActeursMailsAutomatisesController extends Controller
      */
     public function sendAll(): void
     {
-        $this->requireRole(self::ACCESS_ROLES);
+        $this->requireRole(self::WRITE_ROLES);
 
         $inputs = $this->getInput();
 

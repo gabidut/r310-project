@@ -2,7 +2,7 @@ import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
 import { academicStartYear, roleIdsOf, createGlobalSelecter } from "../acteurs-common.js"
 
-await guardViewAccess(['101', '305', '503'])
+await guardViewAccess(['101', '301', '305', '503'])
 
 /**
  * Vue « Dossiers et paiements des enseignants vacataires ».
@@ -61,6 +61,7 @@ let current_month = 0
 let current_vac = null
 let is_user_vac = false
 let can_validate_paiement = false
+let can_edit_taux = false
 
 let datas = { paie: [], dossier: [], tauxHoraire: null, heuresValidees: {} }
 let selected_year = null
@@ -74,7 +75,7 @@ let envoi_paiement = false
  * @returns {boolean}
  */
 function isManager(roles) {
-    return roles.some(role => ['101', '305'].includes(role))
+    return roles.some(role => ['101', '301', '305'].includes(role))
 }
 
 /**
@@ -423,8 +424,9 @@ function showTauxFeedback(message, type = '') {
 function setTaux() {
     input_taux.value = formatTaux(datas.tauxHoraire)
     input_taux.classList.remove('invalid')
-    input_taux.disabled = is_user_vac
-    btn_taux.hidden = is_user_vac
+    input_taux.disabled = !can_edit_taux
+    btn_taux.hidden = !can_edit_taux
+    taux_bloc.classList.toggle('read-only', !can_edit_taux)
     showTauxFeedback('')
 }
 
@@ -465,7 +467,7 @@ input_taux.addEventListener('input', () => {
 
 form_taux.addEventListener('submit', async event => {
     event.preventDefault()
-    if (envoi_taux || is_user_vac || !current_vac?.id) return
+    if (envoi_taux || is_user_vac || !can_edit_taux || !current_vac?.id) return
 
     const brut = input_taux.value.trim()
     if (brut !== '' && !/^\d{1,5}([.,]\d{1,2})?$/.test(brut)) {
@@ -586,6 +588,14 @@ const currentRoles = roleIdsOf(currentUser)
 // même s'il possède aussi le rôle vacataire (503).
 is_user_vac = currentRoles.includes('503') && !isManager(currentRoles)
 can_validate_paiement = currentRoles.includes('305')
+can_edit_taux = currentRoles.includes('101') || currentRoles.includes('305')
+
+// Chef de département (301) et vacataire (503) : taux horaire en lecture seule.
+if (!can_edit_taux) {
+    input_taux.disabled = true
+    btn_taux.hidden = true
+    taux_bloc.classList.add('read-only')
+}
 
 if (is_user_vac) {
     const currentUserId = currentUser.id ?? currentUser.PER_ID

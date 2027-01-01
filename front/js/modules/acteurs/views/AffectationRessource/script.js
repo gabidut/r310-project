@@ -13,7 +13,7 @@ import {
     createGlobalSelecter,
 } from "../acteurs-common.js"
 
-await guardViewAccess(['101', '201'])
+await guardViewAccess(['101', '201', '301'])
 
 /**
  * Vue « Affectation des enseignants aux ressources ».
@@ -365,7 +365,7 @@ function updateToolbar() {
     const modifie = isDirty()
     btnEnregistrer.disabled = lectureSeule || occupe || !modifie || !currentAnnee
 
-    if (lectureSeule) btnEnregistrer.title = "Accès administrateur en lecture seule : l'enregistrement est réservé au responsable des heures."
+    if (lectureSeule) btnEnregistrer.title = "Accès en lecture seule : l'enregistrement est réservé au responsable des heures."
     else if (occupe) btnEnregistrer.title = 'Opération en cours…'
     else if (!modifie) btnEnregistrer.title = 'Aucune modification à enregistrer'
     else btnEnregistrer.title = ''

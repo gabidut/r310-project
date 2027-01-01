@@ -16,7 +16,7 @@ import {
     createGlobalSelecter,
 } from "../acteurs-common.js"
 
-await guardViewAccess(['101', '201'])
+await guardViewAccess(['101', '201', '301'])
 
 /**
  * Vue « Heures effectuées par ressource ».

@@ -18,10 +18,11 @@ use modules\acteurs\resources\NormalisePersonne;
  * de l'année universitaire (cours et stages).
  *
  * Règles d'accès :
- * - rôles autorisés sur la page : 101 (administrateur) et 201 (responsable
- *   de la validation des heures) ;
- * - l'administrateur dispose d'un accès en lecture seule : il consulte les
- *   affectations, mais l'enregistrement lui est refusé (403) ;
+ * - rôles autorisés sur la page : 101 (administrateur), 201 (responsable
+ *   de la validation des heures) et 301 (chef de département) ;
+ * - l'administrateur (101) et le chef de département (301) disposent d'un
+ *   accès en lecture seule : ils consultent les affectations, mais
+ *   l'enregistrement leur est refusé (403) ;
  * - seul le rôle 201 peut enregistrer les affectations.
  *
  * @author  joang
@@ -33,7 +34,7 @@ class ActeursAffectationRessourceController extends Controller
     use NormalisePersonne;
 
     /** Rôles autorisés à consulter la page. */
-    private const ACCESS_ROLES = ['101', '201'];
+    private const ACCESS_ROLES = ['101', '201', '301'];
 
     /** Rôles autorisés à enregistrer les affectations. */
     private const WRITE_ROLES = ['201'];
@@ -162,7 +163,7 @@ class ActeursAffectationRessourceController extends Controller
     {
         $this->requireRole(self::ACCESS_ROLES);
 
-        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Les administrateurs disposent d'un accès en lecture seule : l'enregistrement des affectations est réservé au responsable des heures.", 403);
+        if (!$this->possedeRole($this->rolesUtilisateur(), self::WRITE_ROLES)) Resource::error("Accès en lecture seule : l'enregistrement des affectations est réservé au responsable des heures.", 403);
 
         $inputs = $this->getInput();
         $annee = $this->lireAnnee($inputs['annee'] ?? null, "Année universitaire invalide");

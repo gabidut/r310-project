@@ -21,10 +21,11 @@ use DateTimeImmutable;
  * supprimée ici.
  *
  * Règles d'accès :
- * - rôles autorisés sur la page : admin (101), secrétaire (304) et
- *   représentant des vacataires (305) ;
- * - l'administrateur (101) est en lecture seule : la modification des heures
- *   et l'envoi des bilans lui sont refusés (403) ;
+ * - rôles autorisés sur la page : admin (101), chef de département (301),
+ *   secrétaire (304) et représentant des vacataires (305) ;
+ * - l'administrateur (101) et le chef de département (301) sont en lecture
+ *   seule : la modification des heures et l'envoi des bilans leur sont
+ *   refusés (403) ;
  * - seuls les rôles 304 et 305 peuvent modifier les heures et envoyer les
  *   bilans ; chaque modification remet la ligne en attente de validation.
  *
@@ -36,7 +37,7 @@ class ActeursBilanHoraireController extends Controller
     use RequiresRole;
 
     /** Rôles autorisés : admin (superutilisateur), secrétaire, représentant des vacataires. */
-    private const ACCESS_ROLES = ['101', '304', '305'];
+    private const ACCESS_ROLES = ['101', '301', '304', '305'];
 
     /** Rôles autorisés à modifier les heures et à envoyer les bilans. */
     private const WRITE_ROLES = ['304', '305'];

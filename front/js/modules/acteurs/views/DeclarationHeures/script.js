@@ -11,7 +11,7 @@ import {
     createGlobalSelecter,
 } from "../acteurs-common.js"
 
-const ACCESS_ROLES = ['101', '201', '502', '503', '504']
+const ACCESS_ROLES = ['101', '201', '301', '502', '503', '504']
 await guardViewAccess(ACCESS_ROLES)
 
 /**
@@ -97,8 +97,8 @@ const TEACHER_ROLES = ['502', '503', '504']
 /** Rôles autorisés à déclarer des heures de stage. */
 const STAGE_ROLES = ['502', '504']
 
-/** Admin (101) : consultation de tous les enseignants. */
-const isAdmin = roleIds.includes('101')
+/** Admin (101) et chef de département (301) : consultation de tous les enseignants en lecture seule. */
+const isAdmin = roleIds.includes('101') || roleIds.includes('301')
 /** Validateur (201) : peut valider, modifier et rejeter les déclarations. */
 const isValidator = roleIds.includes('201')
 /** Admin et validateur disposent du sélecteur de tous les enseignants. */

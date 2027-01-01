@@ -16,9 +16,10 @@ use modules\acteurs\resources\DossierPaiementResource;
  * administratif (table TD_DOSSIER_VACATAIRE jointe à TD_CHECKLIST) et ses
  * paiements mensuels (table TD_PAIEMENT_VACATAIRE).
  *
- * Les actions sont réservées aux rôles admin (101), représentant des
- * vacataires (305) et vacataire (503). Un compte qui n'a que le rôle
- * vacataire ne peut consulter que son propre dossier.
+ * Les actions sont réservées aux rôles admin (101), chef de département
+ * (301, lecture seule), représentant des vacataires (305) et vacataire
+ * (503). Un compte qui n'a que le rôle vacataire ne peut consulter que son
+ * propre dossier.
  *
  * @author  joang
  * @version 1.2
@@ -27,11 +28,14 @@ class ActeursDossiersPaiementsController extends Controller
 {
     use RequiresRole;
 
-    /** Rôles autorisés : admin (101), représentant des vacataires (305) et vacataire (503). */
-    private const ACCESS_ROLES = ['101', '305', '503'];
+    /** Rôles autorisés : admin (101), chef de département (301), représentant des vacataires (305) et vacataire (503). */
+    private const ACCESS_ROLES = ['101', '301', '305', '503'];
 
     /** Rôles autorisés à consulter le dossier de n'importe quel vacataire. */
-    private const MANAGER_ROLES = ['101', '305'];
+    private const MANAGER_ROLES = ['101', '301', '305'];
+
+    /** Rôles autorisés à modifier le taux horaire (101 et 305 ; 301 en lecture seule). */
+    private const TAUX_WRITE_ROLES = ['101', '305'];
 
     /** Rôle autorisé à valider le paiement mensuel (manuellement). */
     private const VALIDATOR_ROLES = ['305'];
@@ -176,9 +180,9 @@ class ActeursDossiersPaiementsController extends Controller
     /**
      * Met à jour le taux horaire brut d'un vacataire.
      *
-     * Réservé aux rôles de gestion (101 et 305) ; le vacataire (503) ne peut
-     * pas modifier son propre taux. Reçoit `{ id, taux }` ; un taux vide efface
-     * la valeur.
+     * Réservé aux rôles de gestion (101 et 305) ; le chef de département
+     * (301) et le vacataire (503) ne peuvent pas modifier le taux. Reçoit
+     * `{ id, taux }` ; un taux vide efface la valeur.
      *
      * @return void
      */
@@ -187,7 +191,7 @@ class ActeursDossiersPaiementsController extends Controller
         $this->requireRole(self::ACCESS_ROLES);
 
         $user = $this->session->getUser();
-        if (!$this->possedeRole($this->rolesUtilisateur($user), self::MANAGER_ROLES)) Resource::error("Accès refusé : la modification du taux horaire est réservée aux gestionnaires.", 403);
+        if (!$this->possedeRole($this->rolesUtilisateur($user), self::TAUX_WRITE_ROLES)) Resource::error("Accès refusé : la modification du taux horaire est réservée aux gestionnaires.", 403);
 
         $inputs = $this->getInput();
         $id = trim((string) ($inputs['id'] ?? ''));

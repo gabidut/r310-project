@@ -15,7 +15,7 @@ import {
     createGlobalSelecter,
 } from "../acteurs-common.js"
 
-await guardViewAccess(['101', '304', '305'])
+await guardViewAccess(['101', '301', '304', '305'])
 
 /**
  * Vue « Bilan horaire des vacataires ».

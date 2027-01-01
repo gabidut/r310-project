@@ -17,9 +17,9 @@ use Throwable;
  * classique (CM / TD / TP) ou pour un stage (STAGE_2A / STAGE_3A).
  *
  * Règles d'accès :
- * - rôles autorisés sur la page : 101, 201, 502, 503, 504 ;
- * - admin 101 : lecture seule (consultation de tous les enseignants, aucun
- *   droit d'action) ;
+ * - rôles autorisés sur la page : 101, 201, 301, 502, 503, 504 ;
+ * - admin 101 et chef de département 301 : lecture seule (consultation de
+ *   tous les enseignants, aucun droit d'action) ;
  * - déclarant : personne présente dans TD_ENSEIGNANT avec un rôle
  *   enseignant (502, 503, 504), pour elle-même ;
  * - validateur : 201 uniquement;
@@ -42,13 +42,13 @@ class ActeursDeclarationHeuresController extends Controller
     use RequiresRole;
 
     /** Rôles autorisés à accéder à la page. */
-    private const ACCESS_ROLES = ['101', '201', '502', '503', '504'];
+    private const ACCESS_ROLES = ['101', '201', '301', '502', '503', '504'];
 
     /** Rôles validateurs. */
     private const VALIDATOR_ROLES = ['201'];
 
     /** Rôles autorisés à consulter les déclarations de tous les enseignants. */
-    private const READ_ALL_ROLES = ['101', '201'];
+    private const READ_ALL_ROLES = ['101', '201', '301'];
 
     /** Rôles "enseignant" autorisés à déclarer des heures. */
     private const TEACHER_ROLES = ['502', '503', '504'];
@@ -796,7 +796,8 @@ class ActeursDeclarationHeuresController extends Controller
 
     /**
      * Indique si l'utilisateur peut consulter les déclarations de tous les
-     * enseignants (admin 101 en lecture seule ou validateur 201).
+     * enseignants (admin 101 ou chef de département 301 en lecture seule, ou
+     * validateur 201).
      *
      * @param string[] $roles
      * @return bool
