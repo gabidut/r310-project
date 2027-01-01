@@ -10,5 +10,7 @@ return [
         ['POST', 'scolarite/absences', 'modules\\scolarite\\controllers\\AbsenceController@store'],
         ['PUT', 'scolarite/absences/:id/statut', 'modules\\scolarite\\controllers\\AbsenceController@updateStatut'],
         ['PUT', 'scolarite/absences/:id/justificatif', 'modules\\scolarite\\controllers\\AbsenceController@updateJustificatif'],
+        ['GET', 'scolarite/groupes', 'modules\\scolarite\\controllers\\GroupeController@listeGroupes'],
+        ['GET', 'scolarite/groupes/:id/etudiants', 'modules\\scolarite\\controllers\\GroupeController@etudiants'],
     ]
 ];
