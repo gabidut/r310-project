@@ -941,6 +941,30 @@
     color: #6b7280;
 }
 
+.decision-upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 22px 16px;
+    border: 1px dashed #cbd5e1;
+    border-radius: var(--radius-md, 8px);
+    background-color: #f9fafb;
+    text-align: center;
+    cursor: not-allowed;
+}
+
+.decision-upload-input {
+    display: none;
+}
+
+.decision-upload-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #4b5563;
+}
+
 @media (width <= 640px) {
     .decision-form-actions {
         flex-direction: column;

@@ -1,5 +1,6 @@
 import apiHelper from "../../../api/index.js";
 import { escapeHtml, formatDate } from "../utils/helpers.js";
+import { renderUploadPlaceholder } from "./upload-placeholder.js";
 
 export function renderCompteRenduForm({ mode, meta, compteRendu = null }) {
     const estEdition = mode === "edition";
@@ -71,6 +72,8 @@ export function renderCompteRenduForm({ mode, meta, compteRendu = null }) {
                         Indiquez un lien ou la référence du document officiel.
                     </p>
                 </div>
+
+                ${renderUploadPlaceholder()}
 
                 <div class="form-group decision-form-field-wide">
                     <span class="form-label">Décisions liées</span>
