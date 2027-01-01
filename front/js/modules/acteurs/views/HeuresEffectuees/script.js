@@ -1,7 +1,7 @@
 import apiHelper from "../../../../api/index.js"
 import { guardViewAccess } from "../../access.js"
 import { buildXlsx } from "../xlsx.js"
-import { buildMaquetteSheets } from "../exportWorkbook.js"
+import { buildFichesServiceSheets, buildMaquetteSheets } from "../exportWorkbook.js"
 import {
     EPSILON,
     escapeHtml,
@@ -26,9 +26,11 @@ await guardViewAccess(['101', '201'])
  * total des heures, les heures couvertes (déclarations validées), l'écart et le
  * statut. Le déroulé détaille les intervenants par CM / TD / TP / Total. Les
  * heures en attente sont affichées à part ; les heures rejetées sont exclues.
- * Le bouton « Générer la maquette » produit un classeur XLSX (synthèse,
- * récapitulatif des enseignants et une feuille par enseignant) ; il n'est
- * proposé qu'au responsable des heures (rôle 201).
+ * Deux exports XLSX sont proposés au responsable des heures (rôle 201) :
+ *   - « Générer les fiches de service » : une feuille par enseignant dans un
+ *     même classeur, fidèle à la fiche de service historique ;
+ *   - « Générer la maquette » : une feuille par année (1A / 2A / 3A) avec les
+ *     trois volets Référentiel National / Adaptation locale / Réalisé.
  *
  * Accès : 101 et 201, en lecture seule.
  */
@@ -45,7 +47,8 @@ const STATUTS = {
 const arrayEl = document.querySelector('.array')
 const feedbackEl = document.querySelector('.feedback')
 const yearSelect = document.getElementById('year-select')
-const exportBtn = document.getElementById('btn-export')
+const exportFichesBtn = document.getElementById('btn-export-fiches')
+const exportMaquetteBtn = document.getElementById('btn-export-maquette')
 
 /* ---------- État de la page ---------- */
 
@@ -85,7 +88,9 @@ function hideFeedback() {
 function setOccupe(valeur) {
     occupe = Boolean(valeur)
     arrayEl.classList.toggle('busy', occupe)
-    exportBtn.disabled = occupe || !donnees || !peutGenererMaquette
+    const exportsDesactives = occupe || !donnees || !peutGenererMaquette
+    exportFichesBtn.disabled = exportsDesactives
+    exportMaquetteBtn.disabled = exportsDesactives
     yearSelect.classList.toggle('disabled', occupe)
 }
 
@@ -324,8 +329,11 @@ async function chargerDonnees(annee) {
 
 /** Met à jour la barre d'outils selon l'état. */
 function updateToolbar() {
-    exportBtn.hidden = !peutGenererMaquette
-    exportBtn.disabled = occupe || !donnees || !peutGenererMaquette
+    const exportsDesactives = occupe || !donnees || !peutGenererMaquette
+    exportFichesBtn.hidden = !peutGenererMaquette
+    exportMaquetteBtn.hidden = !peutGenererMaquette
+    exportFichesBtn.disabled = exportsDesactives
+    exportMaquetteBtn.disabled = exportsDesactives
     yearSelect.classList.toggle('disabled', occupe)
     if (currentAnnee !== null) setSelecterLabel(yearSelect, formatAnnee(currentAnnee))
 }
@@ -349,13 +357,41 @@ async function changerAnnee(annee) {
 
 /* ---------- Export XLSX ---------- */
 
-/** Génère et télécharge la maquette XLSX de l'année courante. */
-function genererMaquette() {
-    if (occupe || !donnees) return
+/** Indique si l'export XLSX est autorisé et possible pour l'année affichée. */
+function exportPossible() {
+    if (occupe || !donnees) return false
     if (!peutGenererMaquette) {
-        showFeedback('Seul le responsable des heures peut générer la maquette.', 'error')
+        showFeedback('Seul le responsable des heures peut générer les exports.', 'error')
+        return false
+    }
+    return true
+}
+
+/** Génère et télécharge les fiches de service XLSX de l'année courante. */
+function genererFichesService() {
+    if (!exportPossible()) return
+
+    const ressources = niveaux.flatMap(niveau => Array.isArray(niveau.ressources) ? niveau.ressources : [])
+    if (ressources.length === 0) {
+        showFeedback('Aucune ressource à exporter pour cette année scolaire.', 'info')
         return
     }
+
+    try {
+        const bytes = buildXlsx(buildFichesServiceSheets(donnees))
+        const label = `${currentAnnee}-${Number(currentAnnee) + 1}`
+        const filename = `fiches_de_service_${label}.xlsx`
+        downloadBytes(bytes, filename)
+        showFeedback(`Fiches de service ${filename} téléchargées.`, 'success')
+    } catch (error) {
+        console.warn(error)
+        showFeedback("Une erreur est survenue, les fiches de service n'ont pas pu être générées.", 'error')
+    }
+}
+
+/** Génère et télécharge la maquette trois volets XLSX de l'année courante. */
+function genererMaquette() {
+    if (!exportPossible()) return
 
     const ressources = niveaux.flatMap(niveau => Array.isArray(niveau.ressources) ? niveau.ressources : [])
     if (ressources.length === 0) {
@@ -393,7 +429,8 @@ function bindEvents() {
         },
     }))
 
-    exportBtn.addEventListener('click', genererMaquette)
+    exportFichesBtn.addEventListener('click', genererFichesService)
+    exportMaquetteBtn.addEventListener('click', genererMaquette)
 
     arrayEl.addEventListener('click', event => {
         const cible = event.target.closest('[data-action]')

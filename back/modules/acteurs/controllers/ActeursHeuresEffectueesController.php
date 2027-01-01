@@ -98,6 +98,7 @@ class ActeursHeuresEffectueesController extends Controller
                 );
             }
             $indexParMatiere[$matId] = $cle;
+            $ressources[$cle]['pn'][$colonne] = round($ressources[$cle]['pn'][$colonne] + (float) ($row['MAQ_PN_HEURES'] ?? 0), 2);
             $ressources[$cle]['cible'][$colonne] = round($ressources[$cle]['cible'][$colonne] + (float) $row['MAQ_LOCAL_HEURES'], 2);
         }
 
@@ -153,6 +154,7 @@ class ActeursHeuresEffectueesController extends Controller
         /* Totaux, écart et statut de chaque ressource. */
         $parNiveau = [];
         foreach ($ressources as &$ressource) {
+            $ressource['pn']['total'] = round($ressource['pn']['CM'] + $ressource['pn']['TD'] + $ressource['pn']['TP'], 2);
             $ressource['cible']['total'] = round($ressource['cible']['CM'] + $ressource['cible']['TD'] + $ressource['cible']['TP'], 2);
             $ressource['realise']['total'] = round($ressource['realise']['CM'] + $ressource['realise']['TD'] + $ressource['realise']['TP'], 2);
             $ressource['attente']['total'] = round($ressource['attente']['CM'] + $ressource['attente']['TD'] + $ressource['attente']['TP'], 2);
@@ -223,6 +225,7 @@ class ActeursHeuresEffectueesController extends Controller
             'semId'        => $semId,
             'semestre'     => $semestre,
             'niveau'       => $niveau,
+            'pn'           => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
             'cible'        => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
             'realise'      => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],
             'attente'      => ['CM' => 0.0, 'TD' => 0.0, 'TP' => 0.0, 'total' => 0.0],

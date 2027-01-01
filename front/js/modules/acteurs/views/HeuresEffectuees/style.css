@@ -3,6 +3,13 @@
 }
 
 
+.toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+
 .ressource-head {
     display: grid;
     grid-template-columns: 20px minmax(0, 1fr) auto auto;

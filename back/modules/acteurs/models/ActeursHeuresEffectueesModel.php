@@ -49,7 +49,7 @@ class ActeursHeuresEffectueesModel extends Model
     public function getMaquette(int $annee): array
     {
         $stmt = $this->db->prepare("SELECT q.MAT_ID, m.MAT_NOM, m.MAT_CODE_PN, q.SEM_ID, s.SEM_NUMERO,
-                                           q.TYP_COU_ID, q.MAQ_LOCAL_HEURES
+                                           q.TYP_COU_ID, q.MAQ_PN_HEURES, q.MAQ_LOCAL_HEURES
                                     FROM TD_MAQUETTE q
                                     JOIN TD_MATIERE m ON m.MAT_ID = q.MAT_ID
                                     LEFT JOIN TD_SEMESTRE s ON s.SEM_ID = q.SEM_ID
