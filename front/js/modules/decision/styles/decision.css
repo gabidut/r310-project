@@ -965,6 +965,23 @@
     color: #4b5563;
 }
 
+.decision-agenda-section {
+    margin-top: 28px;
+}
+
+.decision-agenda-form {
+    margin-bottom: 20px;
+}
+
+.decision-agenda-form[hidden] {
+    display: none;
+}
+
+.decision-result-description .bi {
+    margin-right: 4px;
+    color: var(--color-primary, #1e5250);
+}
+
 @media (width <= 640px) {
     .decision-form-actions {
         flex-direction: column;

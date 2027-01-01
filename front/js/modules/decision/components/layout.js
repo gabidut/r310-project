@@ -10,6 +10,7 @@ export const NAVIGATION_ITEMS = [
     {key: "recherche", label: "Recherche", href: "/decision/recherche", icon: "bi-search"},
     {key: "decisions", label: "Décisions", href: "/decision/decisions", icon: "bi-journal-check"},
     {key: "comptes-rendus", label: "Comptes rendus", href: "/decision/comptes-rendus", icon: "bi-journal-text"},
+    {key: "agenda", label: "Agenda", href: "/decision/agenda", icon: "bi-calendar-event"},
 ];
 
 export function renderShell(root, options) {

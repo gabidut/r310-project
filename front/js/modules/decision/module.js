@@ -1,5 +1,6 @@
 import Route from "../../router/route.js";
 import Module from "../module.js";
+import {initAgenda} from "./pages/agenda.js";
 import {initCompteRendu} from "./pages/compte-rendu.js";
 import {initComptesRendus} from "./pages/comptes-rendus.js";
 import {initHome} from "./pages/home.js";
@@ -35,6 +36,10 @@ const PAGES = {
         active: "comptes-rendus",
         init: initCompteRendu,
     },
+    agenda: {
+        active: "agenda",
+        init: initAgenda,
+    },
 };
 
 export default class ModuleDecision extends Module {
@@ -48,6 +53,7 @@ export default class ModuleDecision extends Module {
             new Route("/decision/decisions/:id", `${VIEWS_PATH}/decision.html`, ["navbar"]),
             new Route("/decision/comptes-rendus", `${VIEWS_PATH}/comptes-rendus.html`, ["navbar"]),
             new Route("/decision/comptes-rendus/:id", `${VIEWS_PATH}/compte-rendu.html`, ["navbar"]),
+            new Route("/decision/agenda", `${VIEWS_PATH}/agenda.html`, ["navbar"]),
         ];
 
         this.defineApi({
@@ -86,6 +92,12 @@ export default class ModuleDecision extends Module {
             },
             supprimerCompteRendu(id) {
                 return this.delete(`comptes-rendus/${encodeURIComponent(id)}`);
+            },
+            agenda() {
+                return this.get("agenda");
+            },
+            creerReunion(data) {
+                return this.post("reunions", data);
             },
         });
 
