@@ -105,8 +105,28 @@ class DecisionModel extends Model
         }
 
         $row['motsCles'] = $this->getKeywordsByDecisionIds([$id])[$id] ?? [];
+        $row['historique'] = $this->getHistorique($id);
 
         return $row;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function getHistorique(string $id): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT J.JDE_DATE_MODIF, J.DEC_ID, J.JDE_NOM, J.JDE_DATE, J.JDE_DESCRIPTION,
+                    J.JDE_DOCUMENT, J.JDE_PUBLIC, J.JDE_ARCHIVE, J.JDE_TYPE, J.JDE_AUTEUR,
+                    P.PER_NOM AS AUTEUR_NOM, P.PER_PRENOM AS AUTEUR_PRENOM
+             FROM TD_JOURNAL_DECISION J
+             LEFT JOIN TD_PERSONNE P ON P.PER_ID = J.JDE_AUTEUR
+             WHERE J.DEC_ID = ?
+             ORDER BY J.JDE_DATE_MODIF DESC'
+        );
+        $stmt->execute([$id]);
+
+        return $stmt->fetchAll();
     }
 
     public function compteRenduExists(string $id): bool

@@ -21,6 +21,18 @@ export function extraireCollection(reponse) {
         .map((cle) => reponse[cle]);
 }
 
+export function naviguerVers(url) {
+    if (typeof window !== "undefined" && window.router?.navigateTo) {
+        return window.router.navigateTo(url);
+    }
+
+    if (typeof window !== "undefined") {
+        window.location.href = url;
+    }
+
+    return Promise.resolve();
+}
+
 export function formatDate(value) {
     if (!value) return "—";
     const texte = String(value);
