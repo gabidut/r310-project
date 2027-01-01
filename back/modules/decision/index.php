@@ -13,6 +13,7 @@ return [
         ['GET', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@show'],
         ['GET', 'decision/agenda', 'modules\decision\controllers\AgendaController@index'],
         ['POST', 'decision/reunions', 'modules\decision\controllers\AgendaController@storeReunion'],
+        ['GET', 'decision/audit', 'modules\decision\controllers\AuditController@index'],
         ['POST', 'decision/comptes-rendus', 'modules\decision\controllers\CompteRenduController@store'],
         ['PUT', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@update'],
         ['DELETE', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@delete'],

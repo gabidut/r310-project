@@ -982,6 +982,32 @@
     color: var(--color-primary, #1e5250);
 }
 
+.decision-audit-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.decision-audit-cta .decision-card-title {
+    margin-bottom: 4px;
+}
+
+.decision-audit-cta .decision-hint {
+    margin-top: 0;
+}
+
+.decision-history-link {
+    color: var(--color-primary, #1e5250);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.decision-history-link:hover {
+    text-decoration: underline;
+}
+
 @media (width <= 640px) {
     .decision-form-actions {
         flex-direction: column;
