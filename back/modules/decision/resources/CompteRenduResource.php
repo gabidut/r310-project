@@ -40,6 +40,22 @@ class CompteRenduResource extends Resource
                 ],
                 $r['decisions'] ?? []
             ),
+            'historique' => array_map(
+                fn(array $entree): array => [
+                    'date' => str_replace(' ', 'T', (string) ($entree['JCR_DATE_MODIF'] ?? '')),
+                    'type' => $entree['JCR_TYPE'] ?? null,
+                    'description' => $entree['JCR_DESCRIPTION'] ?? null,
+                    'document' => $entree['JCR_DOCUMENT'] ?? null,
+                    'public' => (bool) ((int) ($entree['JCR_PUBLIC'] ?? 0)),
+                    'archive' => (bool) ((int) ($entree['JCR_ARCHIVE'] ?? 0)),
+                    'auteur' => [
+                        'id' => $entree['JCR_AUTEUR'] ?? null,
+                        'nom' => $entree['AUTEUR_NOM'] ?? null,
+                        'prenom' => $entree['AUTEUR_PRENOM'] ?? null,
+                    ],
+                ],
+                $r['historique'] ?? []
+            ),
         ];
     }
 }
