@@ -1,6 +1,8 @@
 import Route from "../../router/route.js";
 import Module from "../module.js";
 import {initHome} from "./pages/home.js";
+import {initDecision} from "./pages/decision.js";
+import {initDecisions} from "./pages/decisions.js";
 import {initPlaceholder} from "./pages/placeholder.js";
 import {initRecherche} from "./pages/recherche.js";
 
@@ -17,25 +19,11 @@ const PAGES = {
     },
     decisions: {
         active: "decisions",
-        title: "Décisions",
-        subtitle: "Consultez les décisions officielles et les archives du département.",
-        icon: "bi-journal-check",
-        description: "La liste, les filtres et le détail des décisions seront disponibles dans cette interface.",
-        nextStep: "Étape 8 — interface décisions",
-        action: {
-            label: "Nouvelle décision",
-            href: "/decision/decisions?action=nouvelle",
-            icon: "bi-plus-lg",
-        },
-        actionRestreinte: "La création et la modification des décisions sont réservées aux gestionnaires du département.",
+        init: initDecisions,
     },
     decision: {
         active: "decisions",
-        title: "Détail d'une décision",
-        subtitle: "Consultez les informations complètes d'une décision.",
-        icon: "bi-file-earmark-text",
-        description: "La fiche détaillée d'une décision, ses mots-clés, son document et son historique seront affichés ici.",
-        nextStep: "Étape 8 — interface décisions",
+        init: initDecision,
     },
     "comptes-rendus": {
         active: "comptes-rendus",
