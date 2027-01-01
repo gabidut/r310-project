@@ -136,11 +136,19 @@ class RechercheModel extends Model
         }
 
         if (!empty($filtres['motCleId'])) {
-            $conditions[] = 'EXISTS (
+            $condition = 'EXISTS (
                 SELECT 1 FROM TD_DECISION DC
                 JOIN INCLURE IC ON IC.DEC_ID = DC.DEC_ID
-                WHERE DC.COM_ID = C.COM_ID AND IC.KEY_ID = ?
-            )';
+                WHERE DC.COM_ID = C.COM_ID AND IC.KEY_ID = ?';
+
+            if ($niveau === 'public') {
+                $condition .= ' AND DC.DEC_ARCHIVE = 0 AND DC.DEC_PUBLIC = 1';
+            } elseif ($niveau === 'interne') {
+                $condition .= ' AND DC.DEC_ARCHIVE = 0';
+            }
+
+            $condition .= ')';
+            $conditions[] = $condition;
             $params[] = $filtres['motCleId'];
         }
 

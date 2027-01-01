@@ -17,7 +17,7 @@ class DecisionModel extends Model
             D.DEC_DESCRIPTION, D.DEC_DOCUMENT, D.DEC_PUBLIC, D.DEC_ARCHIVE,
             T.TYD_LIBELLE,
             P.PER_NOM AS AUTEUR_NOM, P.PER_PRENOM AS AUTEUR_PRENOM,
-            C.COM_NOM
+            C.COM_NOM, C.COM_PUBLIC, C.COM_ARCHIVE
         FROM TD_DECISION D
         JOIN TD_TYPE_DECISION T ON T.TYD_ID = D.TYD_ID
         JOIN TD_PERSONNE P ON P.PER_ID = D.PER_ID
@@ -87,14 +87,15 @@ class DecisionModel extends Model
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
+        $rows = $this->filtrerComptesRendusInaccessibles($stmt->fetchAll(), $niveau);
 
-        return $this->ajouterMotsCles($stmt->fetchAll());
+        return $this->ajouterMotsCles($rows);
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function findById(string $id): ?array
+    public function findById(string $id, string $niveau = 'public'): ?array
     {
         $stmt = $this->db->prepare(self::SELECT . ' WHERE D.DEC_ID = ? LIMIT 1');
         $stmt->execute([$id]);
@@ -104,10 +105,46 @@ class DecisionModel extends Model
             return null;
         }
 
+        $row = $this->filtrerComptesRendusInaccessibles([$row], $niveau)[0];
         $row['motsCles'] = $this->getKeywordsByDecisionIds([$id])[$id] ?? [];
         $row['historique'] = $this->getHistorique($id);
 
         return $row;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function filtrerComptesRendusInaccessibles(array $rows, string $niveau): array
+    {
+        if (!in_array($niveau, ['gestion', 'interne', 'public'], true)) {
+            $niveau = 'public';
+        }
+
+        if ($niveau === 'gestion') {
+            return $rows;
+        }
+
+        foreach ($rows as &$row) {
+            if (empty($row['COM_ID'])) {
+                continue;
+            }
+
+            $archive = (int) ($row['COM_ARCHIVE'] ?? 0);
+            $public = (int) ($row['COM_PUBLIC'] ?? 0);
+            $accessible = $archive === 0 && ($niveau === 'interne' || $public === 1);
+
+            if (!$accessible) {
+                $row['COM_ID'] = null;
+                $row['COM_NOM'] = null;
+                $row['COM_PUBLIC'] = null;
+                $row['COM_ARCHIVE'] = null;
+            }
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /**

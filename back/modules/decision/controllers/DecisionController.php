@@ -22,7 +22,7 @@ class DecisionController extends BaseDecisionController
     public function show(string $id): void
     {
         $user = $this->session->getUser();
-        $decision = (new DecisionModel())->findById($id);
+        $decision = (new DecisionModel())->findById($id, $this->niveauLecture($user));
 
         if ($decision === null) {
             Resource::error("Décision introuvable : {$id}", 404);
@@ -44,14 +44,14 @@ class DecisionController extends BaseDecisionController
 
         $model->create($id, $champs['data'], $champs['motsCles'] ?? [], $user->PER_ID);
 
-        (new DecisionResource($model->findById($id)))->send(201);
+        (new DecisionResource($model->findById($id, 'gestion')))->send(201);
     }
 
     public function update(string $id): void
     {
         $user = $this->requireGestion();
         $model = new DecisionModel();
-        $existant = $model->findById($id);
+        $existant = $model->findById($id, 'gestion');
 
         if ($existant === null) {
             Resource::error("Décision introuvable : {$id}", 404);
@@ -66,14 +66,14 @@ class DecisionController extends BaseDecisionController
         $typeJournal = $this->typeJournal($champs['data'], $existant);
         $model->update($id, $champs['data'], $champs['motsCles'], $user->PER_ID, $typeJournal);
 
-        (new DecisionResource($model->findById($id)))->send(200);
+        (new DecisionResource($model->findById($id, 'gestion')))->send(200);
     }
 
     public function delete(string $id): void
     {
         $this->requireGestion();
         $model = new DecisionModel();
-        $existant = $model->findById($id);
+        $existant = $model->findById($id, 'gestion');
 
         if ($existant === null) {
             Resource::error("Décision introuvable : {$id}", 404);

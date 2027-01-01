@@ -118,7 +118,7 @@ class DiffusionController extends BaseDecisionController
     private function chargerCible(string $entite, string $id): array
     {
         if ($entite === 'decision') {
-            $decision = (new DecisionModel())->findById($id);
+            $decision = (new DecisionModel())->findById($id, 'gestion');
 
             if ($decision === null) {
                 Resource::error("Décision introuvable : {$id}", 404);
@@ -133,7 +133,7 @@ class DiffusionController extends BaseDecisionController
             ];
         }
 
-        $compteRendu = (new CompteRenduModel())->findById($id);
+        $compteRendu = (new CompteRenduModel())->findById($id, 'gestion');
 
         if ($compteRendu === null) {
             Resource::error("Compte rendu introuvable : {$id}", 404);

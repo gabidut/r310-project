@@ -22,7 +22,7 @@ class CompteRenduController extends BaseDecisionController
     public function show(string $id): void
     {
         $user = $this->session->getUser();
-        $compteRendu = (new CompteRenduModel())->findById($id);
+        $compteRendu = (new CompteRenduModel())->findById($id, $this->niveauLecture($user));
 
         if ($compteRendu === null) {
             Resource::error("Compte rendu introuvable : {$id}", 404);
@@ -44,14 +44,14 @@ class CompteRenduController extends BaseDecisionController
 
         $model->create($id, $data, $user->PER_ID);
 
-        (new CompteRenduResource($model->findById($id)))->send(201);
+        (new CompteRenduResource($model->findById($id, 'gestion')))->send(201);
     }
 
     public function update(string $id): void
     {
         $user = $this->requireGestion();
         $model = new CompteRenduModel();
-        $existant = $model->findById($id);
+        $existant = $model->findById($id, 'gestion');
 
         if ($existant === null) {
             Resource::error("Compte rendu introuvable : {$id}", 404);
@@ -66,14 +66,14 @@ class CompteRenduController extends BaseDecisionController
         $typeJournal = $this->typeJournal($data, $existant);
         $model->update($id, $data, $user->PER_ID, $typeJournal);
 
-        (new CompteRenduResource($model->findById($id)))->send(200);
+        (new CompteRenduResource($model->findById($id, 'gestion')))->send(200);
     }
 
     public function delete(string $id): void
     {
         $this->requireGestion();
         $model = new CompteRenduModel();
-        $existant = $model->findById($id);
+        $existant = $model->findById($id, 'gestion');
 
         if ($existant === null) {
             Resource::error("Compte rendu introuvable : {$id}", 404);

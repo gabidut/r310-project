@@ -79,7 +79,7 @@ class CompteRenduModel extends Model
     /**
      * @return array<string, mixed>|null
      */
-    public function findById(string $id): ?array
+    public function findById(string $id, string $niveau = 'public'): ?array
     {
         $stmt = $this->db->prepare(self::SELECT . ' WHERE C.COM_ID = ? LIMIT 1');
         $stmt->execute([$id]);
@@ -89,7 +89,7 @@ class CompteRenduModel extends Model
             return null;
         }
 
-        $row['decisions'] = $this->getDecisionsLiees($id);
+        $row['decisions'] = $this->getDecisionsLiees($id, $niveau);
         $row['historique'] = $this->getHistorique($id);
 
         return $row;
@@ -174,16 +174,30 @@ class CompteRenduModel extends Model
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function getDecisionsLiees(string $comId): array
+    private function getDecisionsLiees(string $comId, string $niveau): array
     {
+        if (!in_array($niveau, ['gestion', 'interne', 'public'], true)) {
+            $niveau = 'public';
+        }
+
+        $conditions = ['D.COM_ID = ?'];
+        $params = [$comId];
+
+        if ($niveau === 'public') {
+            $conditions[] = 'D.DEC_ARCHIVE = 0';
+            $conditions[] = 'D.DEC_PUBLIC = 1';
+        } elseif ($niveau === 'interne') {
+            $conditions[] = 'D.DEC_ARCHIVE = 0';
+        }
+
         $stmt = $this->db->prepare(
             'SELECT D.DEC_ID, D.DEC_NOM, D.DEC_DATE, D.TYD_ID, T.TYD_LIBELLE
              FROM TD_DECISION D
              JOIN TD_TYPE_DECISION T ON T.TYD_ID = D.TYD_ID
-             WHERE D.COM_ID = ?
+             WHERE ' . implode(' AND ', $conditions) . '
              ORDER BY D.DEC_DATE'
         );
-        $stmt->execute([$comId]);
+        $stmt->execute($params);
 
         return $stmt->fetchAll();
     }
