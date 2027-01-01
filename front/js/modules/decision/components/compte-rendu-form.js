@@ -92,18 +92,24 @@ export function renderCompteRenduForm({ mode, meta, compteRendu = null }) {
                                 </li>
                             `).join("")}
                         </ul>
-                        <p class="decision-hint">
-                            <i class="bi bi-info-circle"></i>
-                            Le rattachement des décisions s'effectue depuis la fiche de chaque décision.
-                        </p>
                     ` : `
                         <p class="decision-hint">
                             <i class="bi bi-info-circle"></i>
                             ${estEdition
-                                ? "Aucune décision liée. Rattachez une décision depuis sa fiche."
+                                ? "Aucune décision liée. Ajoutez-en une depuis le bouton ci-dessous."
                                 : "Les décisions pourront être rattachées depuis leur fiche après création."}
                         </p>
                     `}
+                    ${estEdition ? `
+                        <div class="decision-linked-actions">
+                            <a href="/decision/decisions?action=nouvelle&compteRenduId=${encodeURIComponent(compteRendu.id)}"
+                               data-link
+                               class="btn btn-secondary btn-sm">
+                                <i class="bi bi-plus-lg"></i>
+                                <span>Ajouter une décision</span>
+                            </a>
+                        </div>
+                    ` : ""}
                 </div>
 
                 <div class="form-group decision-form-field-wide">

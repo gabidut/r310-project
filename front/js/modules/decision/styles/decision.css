@@ -949,6 +949,12 @@
     color: #6b7280;
 }
 
+.decision-linked-actions {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 10px;
+}
+
 .decision-upload-placeholder {
     display: flex;
     flex-direction: column;

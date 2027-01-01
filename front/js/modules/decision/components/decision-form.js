@@ -2,13 +2,13 @@ import apiHelper from "../../../api/index.js";
 import { escapeHtml, formatDate } from "../utils/helpers.js";
 import { renderUploadPlaceholder } from "./upload-placeholder.js";
 
-export function renderDecisionForm({ mode, meta, comptesRendus = [], decision = null }) {
+export function renderDecisionForm({ mode, meta, comptesRendus = [], decision = null, compteRenduId = "" }) {
     const estEdition = mode === "edition";
     const typesDecision = Array.isArray(meta?.typesDecision) ? meta.typesDecision : [];
     const motsCles = Array.isArray(meta?.motsCles) ? meta.motsCles : [];
     const idsMotsCles = new Set((decision?.motsCles || []).map((mot) => String(mot.id)));
     const typeSelectionne = decision?.type?.id || "";
-    const compteRenduSelectionne = decision?.compteRendu?.id || "";
+    const compteRenduSelectionne = decision?.compteRendu?.id || compteRenduId || "";
     const dateValeur = decision?.date ? String(decision.date).slice(0, 16) : valeurDateMaintenant();
 
     return `

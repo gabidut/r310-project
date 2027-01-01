@@ -100,6 +100,12 @@ function renderDetail(meta, compteRendu, editionRefusee) {
                 <i class="bi bi-pencil"></i>
                 <span>Modifier</span>
             </a>
+            <a href="/decision/decisions?action=nouvelle&compteRenduId=${encodeURIComponent(compteRendu.id)}"
+               data-link
+               class="btn btn-secondary btn-sm">
+                <i class="bi bi-plus-lg"></i>
+                <span>Ajouter une décision</span>
+            </a>
             <button type="button" class="btn btn-secondary btn-sm" data-compte-rendu-action="public">
                 <i class="bi ${compteRendu.public ? "bi-eye-slash" : "bi-globe2"}"></i>
                 <span>${compteRendu.public ? "Dépublier" : "Publier"}</span>
