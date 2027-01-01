@@ -19,7 +19,7 @@ const GESTION = ["administrateur", "secretaire", "responsable_stage"];
 const CARTES = [
     { titre: "Calendrier de stage", texte: "Consultez les dates clés de la période de stage.", bouton: "Accéder au calendrier", href: "/stage-calendrier", profils: TOUS },
     { titre: "Protocole", texte: "Les règles et étapes à suivre pour avoir un stage.", bouton: "Accéder au protocole", href: "/stage-protocole", profils: TOUS },
-    { titre: "Fiche d'évaluation", texte: "Consultez la fiche d'évaluation.", bouton: "Accéder à la fiche", href: "/stage-evaluation", profils: TOUS },
+    { titre: "Fiche d'évaluation", texte: "Consultez la fiche d'évaluation.", bouton: "Accéder à la fiche", href: "/stage-evaluation", profils: ["administrateur", "secretaire", "responsable_stage", "enseignant", "representant_entreprise"] },
     { titre: "Infos générales", texte: "Toutes les informations utiles sur le déroulement du stage.", bouton: "Accéder aux infos", href: "/stage-infos", profils: TOUS },
     { titre: "Liste Entreprises", texte: "Consultez la liste des entreprises.", bouton: "Accéder à la liste", href: "/stage-entreprises", profils: ["administrateur", "secretaire", "responsable_stage", "enseignant", "etudiant"] },
     { titre: "Planning Soutenance", texte: "Consultez le planning de soutenance.", bouton: "Accéder au planning", href: "/stage-soutenances", profils: ["administrateur", "secretaire", "responsable_stage", "enseignant", "etudiant"] },

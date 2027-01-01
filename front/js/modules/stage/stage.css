@@ -81,6 +81,21 @@
 .stage-ens .stage-ens-libelle { font-size: 12px; font-weight: 600; color: #666; }
 .stage-ens .stage-ens-stagiaire { font-size: 15px; font-weight: 700; }
 
+/* Fiche d'évaluation */
+.stage-eval-critere { display: grid; grid-template-columns: 2fr 1fr; gap: 8px 16px; align-items: center; }
+.stage-eval-critere h3 { margin: 0 0 4px; font-size: 15px; }
+.stage-eval-critere p { margin: 0; font-size: 12px; color: #555; }
+.stage-eval-critere .stage-eval-ouvrir { justify-self: start; }
+.stage-eval-critere .stage-eval-note { font-size: 14px; font-weight: 700; color: var(--color-primary, #1E5250); }
+.stage-eval-choix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.stage-eval-choix[hidden] { display: none; }
+.stage-field textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--color-border-default, #C5C5C5); border-radius: 8px; background: var(--color-input-bg, #E4E2E2); font: inherit; resize: vertical; }
+.stage-eval-texte { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (width <= 640px) {
+    .stage-eval-critere { grid-template-columns: 1fr; }
+}
+
 @media (width <= 640px) {
     .stage-ens { grid-template-columns: 1fr; }
 }
