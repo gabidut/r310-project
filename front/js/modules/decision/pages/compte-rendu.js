@@ -11,6 +11,10 @@ import {
     renderCompteRenduForm,
 } from "../components/compte-rendu-form.js";
 import {
+    brancherDiffusionPanel,
+    renderDiffusionPanel,
+} from "../components/diffusion-panel.js";
+import {
     capacitesDepuisMeta,
     escapeHtml,
     formatDate,
@@ -73,6 +77,7 @@ export async function initCompteRendu(root) {
 
         updateContent(root, renderDetail(meta, compteRendu, edition && !capacites.gerer));
         brancherActionsDetail(root, compteRendu);
+        brancherDiffusionPanel(root, { entite: "compte-rendu", id: compteRendu.id, nom: compteRendu.nom });
     } catch (erreur) {
         updateContent(root, renderError(erreur?.message || "Erreur lors du chargement du compte rendu."));
         const bouton = root.querySelector("[data-decision-retry]");
@@ -95,6 +100,12 @@ function renderDetail(meta, compteRendu, editionRefusee) {
                 <i class="bi bi-pencil"></i>
                 <span>Modifier</span>
             </a>
+            <a href="/decision/decisions?action=nouvelle&compteRenduId=${encodeURIComponent(compteRendu.id)}"
+               data-link
+               class="btn btn-secondary btn-sm">
+                <i class="bi bi-plus-lg"></i>
+                <span>Ajouter une décision</span>
+            </a>
             <button type="button" class="btn btn-secondary btn-sm" data-compte-rendu-action="public">
                 <i class="bi ${compteRendu.public ? "bi-eye-slash" : "bi-globe2"}"></i>
                 <span>${compteRendu.public ? "Dépublier" : "Publier"}</span>
@@ -102,6 +113,10 @@ function renderDetail(meta, compteRendu, editionRefusee) {
             <button type="button" class="btn btn-secondary btn-sm" data-compte-rendu-action="archive">
                 <i class="bi ${compteRendu.archive ? "bi-arrow-up-square" : "bi-archive"}"></i>
                 <span>${compteRendu.archive ? "Désarchiver" : "Archiver"}</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-diffusion-toggle>
+                <i class="bi bi-envelope-paper"></i>
+                <span>Diffuser</span>
             </button>
             <button type="button" class="btn btn-danger btn-sm" data-compte-rendu-action="delete">
                 <i class="bi bi-trash"></i>
@@ -177,6 +192,8 @@ function renderDetail(meta, compteRendu, editionRefusee) {
 
             <div class="decision-form-message" data-compte-rendu-detail-message role="alert"></div>
         </article>
+
+        ${capacites.gerer ? renderDiffusionPanel() : ""}
 
         ${renderHistorique(compteRendu.historique)}
     `;

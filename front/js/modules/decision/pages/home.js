@@ -7,6 +7,7 @@ import {
     updateContent,
 } from "../components/layout.js";
 import {
+    capacitesDepuisMeta,
     escapeHtml,
 } from "../utils/helpers.js";
 
@@ -41,6 +42,7 @@ async function chargerAccueil(root) {
 }
 
 function renderAccueil(meta) {
+    const capacites = capacitesDepuisMeta(meta);
     const typesDecision = Array.isArray(meta?.typesDecision) ? meta.typesDecision : [];
     const typesCompteRendu = Array.isArray(meta?.typesCompteRendu) ? meta.typesCompteRendu : [];
     const motsCles = Array.isArray(meta?.motsCles) ? meta.motsCles : [];
@@ -82,6 +84,22 @@ function renderAccueil(meta) {
                 ${motsClesHtml}
             </section>
         </div>
+
+        ${capacites.gerer ? `
+            <section class="decision-card decision-audit-cta">
+                <div>
+                    <h2 class="decision-card-title">
+                        <i class="bi bi-shield-check"></i>
+                        Journal d'audit
+                    </h2>
+                    <p class="decision-hint">Consultez l'historique global des décisions et des comptes rendus.</p>
+                </div>
+                <a href="/decision/audit" data-link class="btn btn-secondary">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Ouvrir le journal</span>
+                </a>
+            </section>
+        ` : ""}
     `;
 }
 

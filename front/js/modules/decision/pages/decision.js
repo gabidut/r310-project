@@ -11,6 +11,10 @@ import {
     renderDecisionForm,
 } from "../components/decision-form.js";
 import {
+    brancherDiffusionPanel,
+    renderDiffusionPanel,
+} from "../components/diffusion-panel.js";
+import {
     capacitesDepuisMeta,
     escapeHtml,
     extraireCollection,
@@ -74,6 +78,7 @@ export async function initDecision(root) {
 
         updateContent(root, renderDetail(meta, decision, edition && !capacites.gerer));
         brancherActionsDetail(root, decision);
+        brancherDiffusionPanel(root, { entite: "decision", id: decision.id, nom: decision.nom });
     } catch (erreur) {
         updateContent(root, renderError(erreur?.message || "Erreur lors du chargement de la décision."));
         const bouton = root.querySelector("[data-decision-retry]");
@@ -104,6 +109,10 @@ function renderDetail(meta, decision, editionRefusee) {
             <button type="button" class="btn btn-secondary btn-sm" data-decision-action="archive">
                 <i class="bi ${decision.archive ? "bi-arrow-up-square" : "bi-archive"}"></i>
                 <span>${decision.archive ? "Désarchiver" : "Archiver"}</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-diffusion-toggle>
+                <i class="bi bi-envelope-paper"></i>
+                <span>Diffuser</span>
             </button>
             <button type="button" class="btn btn-danger btn-sm" data-decision-action="delete">
                 <i class="bi bi-trash"></i>
@@ -196,6 +205,8 @@ function renderDetail(meta, decision, editionRefusee) {
 
             <div class="decision-form-message" data-decision-detail-message role="alert"></div>
         </article>
+
+        ${capacites.gerer ? renderDiffusionPanel() : ""}
 
         ${renderHistorique(decision.historique)}
     `;

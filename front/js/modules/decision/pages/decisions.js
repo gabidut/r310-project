@@ -19,7 +19,9 @@ import {
 } from "../utils/helpers.js";
 
 export async function initDecisions(root) {
-    const creation = new URLSearchParams(window.location.search).get("action") === "nouvelle";
+    const params = new URLSearchParams(window.location.search);
+    const creation = params.get("action") === "nouvelle";
+    const compteRenduId = params.get("compteRenduId") || "";
 
     renderShell(root, {
         active: "decisions",
@@ -68,7 +70,7 @@ export async function initDecisions(root) {
                         <span>Retour à la liste</span>
                     </a>
                 </div>
-                ${renderDecisionForm({mode: "creation", meta, comptesRendus})}
+                ${renderDecisionForm({mode: "creation", meta, comptesRendus, compteRenduId})}
             `);
 
             brancherFormulaireDecision(root, {
@@ -102,7 +104,7 @@ function renderListePage(meta) {
                     <i class="bi bi-journal-check"></i>
                     Liste des décisions
                 </h2>
-                <p class="decision-hint">Filtrez les décisions par nom, type ou mot-clé.</p>
+                <p class="decision-hint">Filtrez les décisions par nom, type, mot-clé ou période.</p>
             </div>
             ${capacites.gerer ? `
                 <a href="/decision/decisions?action=nouvelle" data-link class="btn btn-primary">
@@ -146,6 +148,22 @@ function renderListePage(meta) {
                             <option value="${escapeHtml(mot.id)}">${escapeHtml(mot.motCle || mot.libelle || mot.id)}</option>
                         `).join("")}
                     </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="decision-list-date-debut" class="form-label">Date de début</label>
+                    <input type="date"
+                           id="decision-list-date-debut"
+                           name="dateDebut"
+                           class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="decision-list-date-fin" class="form-label">Date de fin</label>
+                    <input type="date"
+                           id="decision-list-date-fin"
+                           name="dateFin"
+                           class="form-control">
                 </div>
 
                 ${capacites.lireArchives ? `
