@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Faire l'appel</title>
+</head>
+<body>
+<link rel="stylesheet" href="/front/js/modules/scolarite/views/css/absences-appel.css">
+<div class="app-page">
+    <h1>Faire l'appel</h1>
+    <p id="message" role="status"></p>
+    <div class="app-formulaire">
+        <div class="app-champ">
+            <label for="groupe" class="form-label">Groupe</label>
+            <select id="groupe" class="form-control">
+                <option value="">Choisis un groupe</option>
+            </select>
+        </div>
+        <div class="app-champ">
+            <label for="debut" class="form-label">Début de la séance</label>
+            <input id="debut" type="datetime-local" class="form-control">
+        </div>
+        <div class="app-champ">
+            <label for="fin" class="form-label">Fin de la séance</label>
+            <input id="fin" type="datetime-local" class="form-control">
+        </div>
+    </div>
+    <div id="etudiants"></div>
+    <button id="envoyer" type="button" class="btn btn-primary">Envoyer l'appel</button>
+</div>
+<script type="module" src="/front/js/modules/scolarite/views/script/absences-appel.js"></script>
+</body>
+</html>
