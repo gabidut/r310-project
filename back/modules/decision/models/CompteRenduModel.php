@@ -90,6 +90,7 @@ class CompteRenduModel extends Model
         }
 
         $row['decisions'] = $this->getDecisionsLiees($id);
+        $row['historique'] = $this->getHistorique($id);
 
         return $row;
     }
@@ -183,6 +184,25 @@ class CompteRenduModel extends Model
              ORDER BY D.DEC_DATE'
         );
         $stmt->execute([$comId]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function getHistorique(string $id): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT J.JCR_DATE_MODIF, J.COM_ID, J.JCR_ORDRE, J.JCR_DATE, J.JCR_DESCRIPTION,
+                    J.JCR_DOCUMENT, J.JCR_PUBLIC, J.JCR_ARCHIVE, J.JCR_TYPE, J.JCR_AUTEUR,
+                    P.PER_NOM AS AUTEUR_NOM, P.PER_PRENOM AS AUTEUR_PRENOM
+             FROM TD_JOURNAL_COMPTE_RENDU J
+             LEFT JOIN TD_PERSONNE P ON P.PER_ID = J.JCR_AUTEUR
+             WHERE J.COM_ID = ?
+             ORDER BY J.JCR_DATE_MODIF DESC'
+        );
+        $stmt->execute([$id]);
 
         return $stmt->fetchAll();
     }
