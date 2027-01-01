@@ -108,6 +108,12 @@ export default class ModuleDecision extends Module {
             audit(params = {}) {
                 return this.get("audit", params);
             },
+            diffusionOptions() {
+                return this.get("diffusion/options");
+            },
+            envoyerDiffusion(data) {
+                return this.post("diffusion/envoyer", data);
+            },
         });
 
         this.chargerStyles();

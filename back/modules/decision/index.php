@@ -14,6 +14,8 @@ return [
         ['GET', 'decision/agenda', 'modules\decision\controllers\AgendaController@index'],
         ['POST', 'decision/reunions', 'modules\decision\controllers\AgendaController@storeReunion'],
         ['GET', 'decision/audit', 'modules\decision\controllers\AuditController@index'],
+        ['GET', 'decision/diffusion/options', 'modules\decision\controllers\DiffusionController@options'],
+        ['POST', 'decision/diffusion/envoyer', 'modules\decision\controllers\DiffusionController@envoyer'],
         ['POST', 'decision/comptes-rendus', 'modules\decision\controllers\CompteRenduController@store'],
         ['PUT', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@update'],
         ['DELETE', 'decision/comptes-rendus/:id', 'modules\decision\controllers\CompteRenduController@delete'],
