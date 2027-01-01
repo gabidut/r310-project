@@ -1,5 +1,7 @@
 import Route from "../../router/route.js";
 import Module from "../module.js";
+import {initCompteRendu} from "./pages/compte-rendu.js";
+import {initComptesRendus} from "./pages/comptes-rendus.js";
 import {initHome} from "./pages/home.js";
 import {initDecision} from "./pages/decision.js";
 import {initDecisions} from "./pages/decisions.js";
@@ -27,25 +29,11 @@ const PAGES = {
     },
     "comptes-rendus": {
         active: "comptes-rendus",
-        title: "Comptes rendus",
-        subtitle: "Consultez les comptes rendus des instances et les archives du département.",
-        icon: "bi-journal-text",
-        description: "La liste, les filtres et le détail des comptes rendus seront disponibles dans cette interface.",
-        nextStep: "Étape 9 — interface comptes rendus",
-        action: {
-            label: "Nouveau compte rendu",
-            href: "/decision/comptes-rendus?action=nouveau",
-            icon: "bi-plus-lg",
-        },
-        actionRestreinte: "La création et la modification des comptes rendus sont réservées aux gestionnaires du département.",
+        init: initComptesRendus,
     },
     "compte-rendu": {
         active: "comptes-rendus",
-        title: "Détail d'un compte rendu",
-        subtitle: "Consultez les informations complètes d'un compte rendu.",
-        icon: "bi-file-earmark-text",
-        description: "La fiche détaillée d'un compte rendu, ses décisions liées et son document seront affichés ici.",
-        nextStep: "Étape 9 — interface comptes rendus",
+        init: initCompteRendu,
     },
 };
 
