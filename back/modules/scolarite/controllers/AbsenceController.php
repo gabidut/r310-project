@@ -15,7 +15,7 @@ class AbsenceController extends Controller
 {
     use RequiresRoleScolarite;
 
-    private const ETUDIANTS = ['601', '602'];//etudiants et etudiants apprenti 
+    private const ETUDIANTS = ['601', '602', '603', '604'];
     private const ENSEIGNANTS = ['501', '502', '503'];//Directeur etude,enseignant titu et vac
     private const SECRETAIRE = '304';
     private const PERSONNEL = ['501', '502', '503', '304', '301'];//DE,ET,EV,S,CD

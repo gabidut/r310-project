@@ -122,7 +122,7 @@ class AmenagementController extends Controller
         $autorises = [];
         if ($actuel === 'En attente' && in_array(self::SECRETAIRE, $roles, true)) {
             $autorises = ['Valide', 'Refuse', 'Transmise au chef'];
-        } else if ($actuel === 'Transmise au chef' && in_array(self::CHEF, $roles, true)) {
+        } elseif ($actuel === 'Transmise au chef' && in_array(self::CHEF, $roles, true)) {
             $autorises = ['Valide', 'Refuse'];
         }
 
