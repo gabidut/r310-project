@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Contacts</title>
+</head>
+<body>
+    <h1>Contacts</h1>
+    <p id="message"></p>
+    <ul id="liste"></ul>
+
+    <script type="module">
+    const liste = document.getElementById("liste");
+    const message = document.getElementById("message");
+
+    async function charger() {
+        try {
+            const secretaires = await window.apiHelper.get("scolarite/contact");
+            for (const secretaire of secretaires) {
+                const ligne = document.createElement("li");
+                ligne.textContent = `${secretaire.nom} ${secretaire.prenom} - ${secretaire.email}`;
+                liste.append(ligne);
+            }
+        } catch (erreur) {
+            message.textContent = erreur.message;
+        }
+    }
+
+    charger();
+</script>
+</body>
+</html>

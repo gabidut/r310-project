@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Matières</title>
+</head>
+<body>
+    <h1>Matières</h1>
+    <p id="message"></p>
+    <ul id="liste"></ul>
+
+    <script type="module">
+    const liste = document.getElementById("liste");
+    const message = document.getElementById("message");
+
+    async function charger() {
+        try {
+            const matieres = await window.apiHelper.get("scolarite/matieres");
+            for (const matiere of matieres) {
+                let types = "";
+                for (const evaluation of matiere.evaluations) {
+                    if (types !== "") {
+                        types = types + ", ";
+                    }
+                    types = types + evaluation.TYE_LIBELLE;
+                }
+
+                const ligne = document.createElement("li");
+                ligne.textContent = `${matiere.nom} - ${matiere.nbHeure} heures - Évaluations : ${types}`;
+                liste.append(ligne);
+            }
+            if (matieres.length === 0) {
+            message.textContent = "Aucune matière.";
+            }
+        } catch (erreur) {
+            message.textContent = erreur.message;
+        }
+    }
+
+    charger();
+</script>
+</body>
+</html>

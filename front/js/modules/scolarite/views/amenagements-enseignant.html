@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Aménagements de mes étudiants</title>
+</head>
+<body>
+<link rel="stylesheet" href="/front/js/modules/scolarite/views/amenagements.css">
+<div class="ame-page">
+    <h1>Aménagements de mes étudiants</h1>
+    <p>Enseignant : à appliquer en cours et en examen.</p>
+    <p id="message" role="status"></p>
+    <div id="liste"></div>
+</div>
+<script type="module">
+    import {creerCarte} from "/front/js/modules/scolarite/views/amenagements-commun.js";
+
+    async function charger() {
+        const liste = document.getElementById("liste");
+        try {
+            const demandes = await window.apiHelper.get("scolarite/amenagements/groupes");
+            for (const demande of demandes) {
+                liste.append(creerCarte(demande));
+            }
+            if (demandes.length === 0) {
+                liste.textContent = "Aucun aménagement accordé.";
+            }
+        } catch (erreur) {
+            document.getElementById("message").textContent = erreur.message;
+        }
+    }
+
+    charger();
+</script>
+</body>
+</html>
